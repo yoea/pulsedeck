@@ -59,6 +59,7 @@ h1{font-size:24px;font-weight:700;letter-spacing:-.02em;margin:0}
 .theme-opt:hover{opacity:.75}
 .theme-opt.on{background:var(--blue);color:#fff}
 .theme-opt svg{width:14px;height:14px;stroke-width:2}
+.name-err{font-size:11px;color:var(--red);margin-top:4px;min-height:0}
 .created-at{font-size:11px;color:var(--sub);margin-top:4px}
 .login-overlay{z-index:40}
 .login-modal{max-width:360px}
@@ -272,10 +273,10 @@ svg.lucide{width:15px;height:15px;stroke-width:2}
 <div class="overlay" id="editOverlay" role="presentation"><div class="modal" role="dialog" aria-modal="true" aria-labelledby="editTitle">
   <h2 id="editTitle">编辑设备信息</h2><p class="desc" id="editName"></p>
   <label for="eName">设备名称</label><input type="text" id="eName" maxlength="60" data-enter="saveSettings()" oninput="onNameInput()">
+  <div class="name-err" id="eNameErr"></div>
   <div class="created-at" id="eCreated"></div>
   <label for="eUrl">上报 URL</label>
   <div class="urlrow"><input type="text" id="eUrl" readonly onfocus="this.select()" onclick="this.select()"><button class="iconbtn" onclick="copyText(document.getElementById('eUrl').value)" data-tip="复制" aria-label="复制"><i data-lucide="copy"></i></button><button class="iconbtn" onclick="resetUrl()" data-tip="重设" aria-label="重设"><i data-lucide="refresh-cw"></i></button></div>
-  <div id="eUrlHint" style="display:none;font-size:11px;color:var(--orange);margin-top:5px">设备名称已改，上报 URL 已变化，需在设备端更新后才可继续上报</div>
   <label for="eDesc">设备描述（100 字内）</label>
   <input type="text" id="eDesc" maxlength="100" placeholder="例如：办公室文件服务器" data-enter="saveSettings()">
   <label for="ePeriod">Period（秒）<span class="lhint">期望心跳间隔，超过这个时间未收到上报开始计时</span></label><input type="number" id="ePeriod" min="10" data-enter="saveSettings()">
@@ -397,7 +398,7 @@ function render(){
   var up=devs.filter(function(d){return statusOf(d)==='up';}).length;
   var down=devs.filter(function(d){return['down','late'].indexOf(statusOf(d))>=0;}).length;
   $('#stats').innerHTML='<div class="stat"><span class="num" style="color:var(--blue)">'+devs.length+'</span><span class="lbl">设备</span></div><div class="stat"><span class="num" style="color:var(--green)">'+up+'</span><span class="lbl">在线</span></div><div class="stat"><span class="num" style="color:var(--red)">'+down+'</span><span class="lbl">离线</span></div>';
-  var v=(CFG&&CFG.version)?CFG.version:'1.9.2';
+  var v=(CFG&&CFG.version)?CFG.version:'1.9.3';
   $('#foot').innerHTML='© 2026 PulseDeck · v'+v;
   $('#cards').innerHTML=devs.map(function(d){
     var st=statusOf(d);var evs=d.events.slice(0,5);
@@ -514,12 +515,13 @@ function histMonth(delta){
 function selHistDay(k){HIST.selDay=k;renderHistory();}
 function onNameInput(){
   var nm=$('#eName').value.trim();
-  var d=DATA.devices.find(function(x){return x.token===EDIT_TOKEN;});
-  if(!d)return;
-  var newName=nm||d.name;
-  $('#eUrl').value=baseUrl()+'/ping/'+encodeURIComponent(newName)+'/'+d.token;
-  var hint=$('#eUrlHint');
-  if(hint){hint.style.display=(nm!==d.name)?'block':'none';}
+  var err=$('#eNameErr');
+  if(!nm){err.textContent='设备名称不能为空';return;}
+  if(!/^[A-Za-z0-9_-]{1,40}$/.test(nm)){
+    err.textContent='不支持此字符或格式，仅允许字母、数字、下划线、连字符（1-40 位）';
+  }else{
+    err.textContent='';
+  }
 }
 function renderNotifyList(){
   var box=$('#notifyDevs');if(!box||!DATA)return;
@@ -545,28 +547,42 @@ function openEdit(token){
   $('#editName').textContent='ID: '+d.token;
   $('#eName').value=d.name;
   $('#eCreated').textContent=d.created_at?'添加于 '+fmtTime(d.created_at):'';
-  $('#eUrl').value=reportUrl(d);$('#eDesc').value=d.description||'';if($('#eUrlHint'))$('#eUrlHint').style.display='none';
-  $('#ePeriod').value=d.period;$('#eGrace').value=d.grace;$('#eErr').textContent='';
+  $('#eUrl').value=reportUrl(d);$('#eDesc').value=d.description||'';
+  $('#ePeriod').value=d.period;$('#eGrace').value=d.grace;$('#eErr').textContent='';$('#eNameErr').textContent='';
   renderTags();openModal('editOverlay');
 }
 async function saveSettings(keepOpen){
   var p=parseInt($('#ePeriod').value),g=parseInt($('#eGrace').value);
   if(!(p>=10)||!(g>=0)){$('#eErr').textContent='period 至少 10，grace 不能为负';return;}
   if(SEL_TAGS.length>10){$('#eErr').textContent='最多 10 个标签';return;}
+  var d=DATA.devices.find(function(x){return x.token===EDIT_TOKEN;});
+  if(!d)return;
+  var nm=$('#eName').value.trim();
+  if(!/^[A-Za-z0-9_-]{1,40}$/.test(nm)){$('#eErr').textContent='不支持此字符或格式，仅允许字母、数字、下划线、连字符（1-40 位）';return;}
+  var desc=$('#eDesc').value.trim();
+  var nameChanged=(nm!==d.name);
+  var tagsChanged=JSON.stringify(SEL_TAGS.slice().sort())!==JSON.stringify((d.tags||[]).slice().sort());
+  var changed=(nameChanged||p!==d.period||g!==d.grace||desc!==(d.description||'')||tagsChanged);
+  if(!changed){
+    if(!keepOpen)closeModal('editOverlay');
+    toast('没有进行任何更改');return;
+  }
+  if(nameChanged){
+    if(!confirm('更改设备名称后，上报 URL 也会同步更改。\n\n请确认已复制新的上报 URL，并在设备端更新定时任务，否则会停止上报。\n\n确定保存新名称？'))return;
+  }
   try{
-    var nm=$('#eName').value.trim();
-    if(!/^[A-Za-z0-9_-]{1,40}$/.test(nm)){$('#eErr').textContent='设备名只能字母数字下划线连字符，1-40 位';return;}
     var r=await api('/api/settings',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({token:EDIT_TOKEN,period:p,grace:g,tags:SEL_TAGS})});
     var j=await r.json();
     if(!j.ok){$('#eErr').textContent=j.error||('失败 '+r.status);return;}
-    if(nm!==DATA.devices.find(function(x){return x.token===EDIT_TOKEN;}).name){
+    if(nameChanged){
       var r2=await api('/api/rename',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({token:EDIT_TOKEN,name:nm})});
       var j2=await r2.json();
       if(!j2.ok){$('#eErr').textContent=j2.error||'改名失败';return;}
     }
-    var desc=$('#eDesc').value.trim();
-    var r3=await api('/api/description',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({token:EDIT_TOKEN,description:desc})});
-    var j3=await r3.json();if(!j3.ok){$('#eErr').textContent=j3.error||'描述保存失败';return;}
+    if(desc!==(d.description||'')){
+      var r3=await api('/api/description',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({token:EDIT_TOKEN,description:desc})});
+      var j3=await r3.json();if(!j3.ok){$('#eErr').textContent=j3.error||'描述保存失败';return;}
+    }
     if(!keepOpen)closeModal('editOverlay');toast('已保存');await load();
   }catch(e){$('#eErr').textContent='网络错误';}
 }

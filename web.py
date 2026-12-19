@@ -98,7 +98,7 @@ class Handler(BaseHTTPRequestHandler):
                     "created_at": d.get("created_at", 0),
                     "age_seconds": int(time.time() - d["last_seen"]) if d["last_seen"] else None,
                     "events": [{"kind": e["kind"], "ts": e["ts"], "duration": e["duration"]}
-                               for e in sorted(self.store.events(d["token"], limit=5), key=lambda x: x["ts"])],
+                               for e in sorted(self.store.events(d["token"], limit=100), key=lambda x: x["ts"])],
                 })
             self._json(200, {
                 "devices": devices,

@@ -59,8 +59,14 @@ h1{font-size:24px;font-weight:700;letter-spacing:-.02em;margin:0}
 .theme-opt:hover{opacity:.75}
 .theme-opt.on{background:var(--blue);color:#fff}
 .theme-opt svg{width:14px;height:14px;stroke-width:2}
+.desc-wrap{position:relative}
+.desc-wrap input{padding-right:52px!important}
+.desc-count{position:absolute;right:10px;top:50%;transform:translateY(-50%);font-size:10.5px;color:var(--sub);pointer-events:none}
+.desc-count.over{color:var(--red);font-weight:700;animation:blink .4s 3}
+@keyframes blink{50%{opacity:.25}}
 .name-err{font-size:11px;color:var(--red);margin-top:4px;min-height:0}
 .created-at{font-size:11px;color:var(--sub);margin-top:4px}
+.confirm-modal{max-width:400px}
 .login-overlay{z-index:40}
 .login-modal{max-width:360px}
 .login-modal input{font-size:16px}
@@ -76,7 +82,14 @@ h1{font-size:24px;font-weight:700;letter-spacing:-.02em;margin:0}
 .cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,420px));gap:10px;flex:1;min-height:0;grid-auto-rows:276px;align-content:start;overflow-y:auto;padding-right:2px;justify-content:start;width:100%}
 .card{background:var(--card);border-radius:12px;padding:11px 13px;display:flex;flex-direction:column;min-height:0;overflow:hidden}
 .card-head{display:flex;justify-content:space-between;align-items:flex-start;gap:6px}
-.card-name{font-size:15px;font-weight:600;line-height:1.3;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.card-name{font-size:15px;font-weight:700;line-height:1.3;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;cursor:pointer}
+.card-name:hover{opacity:.8}
+.timeline{display:flex;height:12px;border-radius:4px;overflow:hidden;background:var(--line);margin-top:8px;flex-shrink:0}
+.tl-seg{height:100%;flex-shrink:0}
+.tl-seg.up{background:var(--green)}
+.tl-seg.down{background:var(--red)}
+.tl-seg.unknown{background:var(--line)}
+.tl-legend{display:flex;justify-content:space-between;font-size:9.5px;color:var(--sub);margin-top:3px;opacity:.7}
 .badge{font-size:11.5px;font-weight:600;padding:3px 9px;border-radius:999px;white-space:nowrap;flex-shrink:0}
 .badge.up{background:var(--green-bg);color:var(--green)}.badge.down{background:var(--red-bg);color:var(--red)}
 .badge.new,.badge.late{background:var(--orange-bg);color:var(--orange)}
@@ -126,6 +139,7 @@ h1{font-size:24px;font-weight:700;letter-spacing:-.02em;margin:0}
 .tagopt{font-size:10.5px;padding:2px 7px;border-radius:5px;line-height:1.5;border:1px solid hsl(var(--h,210) 55% 80%);background:hsl(var(--h,210) 70% 94%);color:hsl(var(--h,210) 65% 28%);cursor:pointer;user-select:none}
 @media(prefers-color-scheme:dark){.tagopt{border-color:hsl(var(--h,210) 40% 35%);background:hsl(var(--h,210) 40% 20%);color:hsl(var(--h,210) 70% 82%)}}
 .tagopt:hover{border-color:var(--blue)}
+.tagopt.disabled{opacity:.35;cursor:not-allowed;pointer-events:none}
 .tagopt.on{background:hsl(var(--h,210) 70% 45%);border-color:hsl(var(--h,210) 70% 45%);color:#fff}
 @media(prefers-color-scheme:dark){.tagopt.on{background:hsl(var(--h,210) 65% 42%);border-color:hsl(var(--h,210) 65% 42%);color:#fff}}
 .danger-icon{color:var(--red)}
@@ -272,18 +286,18 @@ svg.lucide{width:15px;height:15px;stroke-width:2}
 
 <div class="overlay" id="editOverlay" role="presentation"><div class="modal" role="dialog" aria-modal="true" aria-labelledby="editTitle">
   <h2 id="editTitle">编辑设备信息</h2><p class="desc" id="editName"></p>
-  <label for="eName">设备名称</label><input type="text" id="eName" maxlength="60" data-enter="saveSettings()" oninput="onNameInput()">
+  <label for="eName">设备名称</label><input type="text" id="eName" maxlength="60" data-enter="saveSettings(true)" oninput="onNameInput()">
   <div class="name-err" id="eNameErr"></div>
   <div class="created-at" id="eCreated"></div>
   <label for="eUrl">上报 URL</label>
   <div class="urlrow"><input type="text" id="eUrl" readonly onfocus="this.select()" onclick="this.select()"><button class="iconbtn" onclick="copyText(document.getElementById('eUrl').value)" data-tip="复制" aria-label="复制"><i data-lucide="copy"></i></button><button class="iconbtn" onclick="resetUrl()" data-tip="重设" aria-label="重设"><i data-lucide="refresh-cw"></i></button></div>
-  <label for="eDesc">设备描述（100 字内）</label>
-  <input type="text" id="eDesc" maxlength="100" placeholder="例如：办公室文件服务器" data-enter="saveSettings()">
-  <label for="ePeriod">Period（秒）<span class="lhint">期望心跳间隔，超过这个时间未收到上报开始计时</span></label><input type="number" id="ePeriod" min="10" data-enter="saveSettings()">
-  <label for="eGrace">Grace（秒）<span class="lhint">宽限期，迟到的容忍时间，超过 Period + Grace 判离线</span></label><input type="number" id="eGrace" min="0" data-enter="saveSettings()">
+  <label for="eDesc">设备描述</label>
+  <div class="desc-wrap"><input type="text" id="eDesc" maxlength="100" placeholder="例如：办公室文件服务器" data-enter="saveSettings(true)" oninput="onDescInput()"><span class="desc-count" id="eDescCount">0/100</span></div>
+  <label for="ePeriod">Period（秒）<span class="lhint">期望心跳间隔，超过这个时间未收到上报开始计时</span></label><input type="number" id="ePeriod" min="10" data-enter="saveSettings(true)">
+  <label for="eGrace">Grace（秒）<span class="lhint">宽限期，迟到的容忍时间，超过 Period + Grace 判离线</span></label><input type="number" id="eGrace" min="0" data-enter="saveSettings(true)">
   <label id="eTagsLabel">标签（最多打 10 个）</label>
   <div class="tagpicker" id="eTagsSel" style="margin-bottom:6px;padding-bottom:6px;border-bottom:1px solid var(--line)"></div>
-  <label style="margin-top:2px;font-size:11px">可选标签</label>
+  <input type="text" id="eTagSearch" placeholder="输入文字检索标签..." oninput="renderTags()" style="margin-top:6px">
   <div class="tagpicker" id="eTags"></div>
   <div class="err" id="eErr"></div>
   <div class="actions">
@@ -334,6 +348,11 @@ svg.lucide{width:15px;height:15px;stroke-width:2}
   </div>
 </div></div>
 
+<div class="overlay" id="confirmOverlay"><div class="modal confirm-modal" role="alertdialog" aria-modal="true" aria-labelledby="cfTitle" aria-describedby="cfBody">
+  <h2 id="cfTitle">确认操作</h2><p class="desc" id="cfBody"></p>
+  <div class="actions"><button class="btn ghost" onclick="closeConfirmDialog(false)">取消</button><button class="btn" id="cfOk" onclick="closeConfirmDialog(true)">确定</button></div>
+</div></div>
+
 <div class="overlay login-overlay" id="loginOverlay"><div class="modal login-modal" role="dialog" aria-modal="true" aria-labelledby="loginTitle">
   <img src="/icon.svg" alt="" style="width:44px;height:44px;border-radius:10px;margin-bottom:12px">
   <h2 id="loginTitle">PulseDeck</h2><p class="desc">设备在线脉搏台 · 请输入访问令牌</p>
@@ -360,6 +379,20 @@ function api(path,opt){
 function fmtDur(sec){if(sec==null)return'进行中';sec=Math.round(sec);if(sec<60)return sec+'s';if(sec<3600)return Math.floor(sec/60)+'m';if(sec<86400)return Math.floor(sec/3600)+'h'+Math.floor(sec%3600/60)+'m';return Math.floor(sec/86400)+'d'+Math.floor(sec%86400/3600)+'h';}
 function fmtTime(ts){var d=new Date(ts*1000);var now=new Date();var y=d.getFullYear();var m=(d.getMonth()+1)+'月'+d.getDate()+'日';var hm=String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0');var yp='';if(y<now.getFullYear()){yp=(now.getFullYear()-y===1)?'去年':y+'年';}return yp+m+' '+hm;}
 function toast(m){var t=$('#toast');t.textContent=m;t.classList.add('show');setTimeout(function(){t.classList.remove('show');},1800);}
+var _confirmResolve=null;
+function askConfirm(title,body,okText){
+  return new Promise(function(resolve){
+    _confirmResolve=resolve;
+    $('#cfTitle').textContent=title;
+    $('#cfBody').textContent=body;
+    $('#cfOk').textContent=okText||'确定';
+    openModal('confirmOverlay');
+  });
+}
+function closeConfirmDialog(ok){
+  closeModal('confirmOverlay');
+  if(_confirmResolve){_confirmResolve(ok);_confirmResolve=null;}
+}
 function hideTip(){
   var t=$('#tipFloat'); if(t)t.classList.remove('show');
 }
@@ -391,6 +424,22 @@ function baseUrl(){return (CFG&&CFG.base_url)?CFG.base_url.replace(/\/$/,''):loc
 function reportUrl(d){return baseUrl()+'/ping/'+encodeURIComponent(d.name)+'/'+d.token;}
 function copyText(t){if(navigator.clipboard){navigator.clipboard.writeText(t).then(function(){toast('已复制');},function(){fallbackCopy(t);});}else fallbackCopy(t);}
 function fallbackCopy(t){var a=document.createElement('textarea');a.value=t;document.body.appendChild(a);a.select();try{document.execCommand('copy');toast('已复制');}catch(e){toast('复制失败，请手动选择');}document.body.removeChild(a);}
+function renderTimeline(evs){
+  var now=Date.now()/1000, span=86400, start=now-span;
+  var points=(evs||[]).filter(function(e){return e.ts>=start&&e.ts<=now;});
+  var before=(evs||[]).filter(function(e){return e.ts<start;}).slice(-1)[0];
+  var segs=[], cur=before?before.kind:null, t0=start;
+  points.forEach(function(e){
+    if(e.ts>t0)segs.push({s:t0,e:e.ts,k:cur});
+    cur=e.kind; t0=e.ts;
+  });
+  if(t0<now)segs.push({s:t0,e:now,k:cur});
+  if(!segs.length)segs.push({s:start,e:now,k:null});
+  return '<div class="timeline" title="近24小时在线状态">'+segs.map(function(g){
+    var w=Math.max(0,(g.e-g.s)/span*100);
+    return '<span class="tl-seg '+(g.k||'unknown')+'" style="width:'+w+'%"></span>';
+  }).join('')+'</div><div class="tl-legend"><span>24小时前</span><span>现在</span></div>';
+}
 function statusOf(d){if(d.status==='down')return'down';if(d.age_seconds==null)return'new';if(d.age_seconds>d.period+d.grace)return'late';return'up';}
 function render(){
   if(!DATA)return;
@@ -398,16 +447,15 @@ function render(){
   var up=devs.filter(function(d){return statusOf(d)==='up';}).length;
   var down=devs.filter(function(d){return['down','late'].indexOf(statusOf(d))>=0;}).length;
   $('#stats').innerHTML='<div class="stat"><span class="num" style="color:var(--blue)">'+devs.length+'</span><span class="lbl">设备</span></div><div class="stat"><span class="num" style="color:var(--green)">'+up+'</span><span class="lbl">在线</span></div><div class="stat"><span class="num" style="color:var(--red)">'+down+'</span><span class="lbl">离线</span></div>';
-  var v=(CFG&&CFG.version)?CFG.version:'1.9.3';
+  var v=(CFG&&CFG.version)?CFG.version:'2.0.0';
   $('#foot').innerHTML='© 2026 PulseDeck · v'+v;
   $('#cards').innerHTML=devs.map(function(d){
-    var st=statusOf(d);var evs=d.events.slice(0,5);
+    var st=statusOf(d);var allEvs=d.events||[];var evs=allEvs.slice(-3).reverse();
     var tags=(d.tags||[]).slice(0,8).map(function(t){return '<span class="tag" style="'+tagStyle(t)+'">'+t+'</span>';}).join('');
     var bars='<div class="nohistory">暂无动态</div>';
     if(evs.length){
-      var lastIdx=evs.length-1;
       bars='<div class="bars"><div class="bars-label"><span>最近动态</span><button class="mini-btn" onclick="openHistory(\''+d.token+'\')" data-tip="查看全部动态" aria-label="查看全部动态"><i data-lucide="calendar-clock"></i></button></div>'+evs.map(function(e,i){
-        var isUp=(e.kind==='up'); var old=(i<lastIdx);
+        var isUp=(e.kind==='up'); var old=(i>0);
         var durTxt = e.duration!=null ? fmtDur(e.duration) : fmtDur(Date.now()/1000-e.ts);
         var cls='bar '+(isUp?'up':'down')+(old?' old':'');
         var dcls='d'+(e.duration==null?' ongoing tick':'');
@@ -417,13 +465,20 @@ function render(){
     }
     var stText=(st==='up'?'在线':st==='down'?'离线':st==='late'?'迟到':'未上报');
     var stDesc=(st==='up'?'设备在线':st==='down'?'设备离线':st==='late'?'心跳迟到':'尚未上报');
-    return'<article class="card" role="article" aria-label="设备 '+d.name+'，状态 '+stDesc+'"><div class="card-head"><span class="card-name" title="'+d.name+'">'+d.name+'</span><span class="badge '+st+'" aria-label="状态：'+stDesc+'">'+stText+'</span></div><div class="tags">'+tags+'</div><div class="meta">'+(d.age_seconds==null?'从未上报':'心跳 '+fmtDur(d.age_seconds)+' 前')+'</div>'+bars+'<div class="card-foot"><button class="iconbtn" onclick="openEdit(\''+d.token+'\')" data-tip="编辑设备信息" aria-label="编辑设备信息"><i data-lucide="settings-2" aria-hidden="true"></i></button></div></article>';
+    return'<article class="card" role="article" aria-label="设备 '+d.name+'，状态 '+stDesc+'"><div class="card-head"><span class="card-name" title="'+d.name+'" onclick="openEdit(\''+d.token+'\')" role="button" aria-label="编辑 '+d.name+'">'+d.name+'</span><span class="badge '+st+'" aria-label="状态：'+stDesc+'">'+stText+'</span></div><div class="tags">'+tags+'</div><div class="meta">'+(d.age_seconds==null?'从未上报':'心跳 '+fmtDur(d.age_seconds)+' 前')+'</div>'+renderTimeline(allEvs)+bars+'<div class="card-foot"><button class="iconbtn" onclick="openEdit(\''+d.token+'\')" data-tip="编辑设备信息" aria-label="编辑设备信息"><i data-lucide="settings-2" aria-hidden="true"></i></button></div></article>';
   }).join('');
   icons();
 }
 function openModal(id){hideTip();var el=$('#'+id);el.classList.add('open');icons();var f=el.querySelector('input:not([readonly]),textarea,button');if(f)setTimeout(function(){try{f.focus();}catch(e){}},50);}
-function closeModal(id){$('#'+id).classList.remove('open');}
-document.querySelectorAll('.overlay').forEach(function(o){o.addEventListener('click',function(e){if(e.target===o)closeModal(o.id);});});
+function closeModal(id){
+  $('#'+id).classList.remove('open');
+  if(id==='confirmOverlay'&&_confirmResolve){_confirmResolve(false);_confirmResolve=null;}
+}
+var _downOnOverlay=null;
+document.querySelectorAll('.overlay').forEach(function(o){
+  o.addEventListener('mousedown',function(e){_downOnOverlay=(e.target===o)?o.id:null;});
+  o.addEventListener('mouseup',function(e){if(_downOnOverlay===o.id&&e.target===o)closeModal(o.id);_downOnOverlay=null;});
+});
 document.addEventListener('click',function(e){var pc=$('#delConfirm');if(pc.classList.contains('open')&&!pc.contains(e.target)&&e.target.closest('[onclick*=askDelete]')===null)pc.classList.remove('open');});
 document.addEventListener('keydown',function(e){
   if(e.key==='Escape'){document.querySelectorAll('.overlay.open').forEach(function(o){closeModal(o.id);});return;}
@@ -432,13 +487,43 @@ document.addEventListener('keydown',function(e){
   if(t.tagName==='TEXTAREA'){if(e.key==='Enter'&&(e.ctrlKey||e.metaKey)){e.preventDefault();eval(t.dataset.enter);}return;}
   if(e.key==='Enter'){e.preventDefault();eval(t.dataset.enter);}
 });
+const TAG_GROUPS=[
+  ['低性能','中性能','高性能'],
+  ['Windows','Linux','TencentOS','Armbian','macOS','Android'],
+  ['台式机','笔记本','服务器','小主机'],
+  ['公网','局域网'],
+  ['昆明','嘉兴','大理','办公室'],
+  ['ECS','CVM'],
+  ['ARM','Intel','AMD'],
+  ['无线','有线'],
+  ['开发机','测试机','生产机','备用机']
+];
+function tagDisabled(t){
+  if(SEL_TAGS.indexOf(t)>=0)return false;
+  for(var i=0;i<TAG_GROUPS.length;i++){
+    var g=TAG_GROUPS[i];
+    if(g.indexOf(t)>=0&&g.some(function(x){return SEL_TAGS.indexOf(x)>=0;}))return true;
+  }
+  return false;
+}
 function renderTags(){
   var sel=$('#eTagsSel'), box=$('#eTags');if(!sel||!box)return;
   var lib=(CFG&&CFG.tag_library)||[];
-  sel.innerHTML=SEL_TAGS.length?SEL_TAGS.map(function(t){return'<span class="tagopt on" style="'+tagStyle(t)+'" onclick="toggleTag(\''+t.replace(/'/g,"\\'")+'\',this)">'+t+' ×</span>';}).join(''):'<span style="font-size:12px;color:var(--sub)">未选择</span>';
-  box.innerHTML=lib.filter(function(t){return SEL_TAGS.indexOf(t)<0;}).map(function(t){return'<span class="tagopt" style="'+tagStyle(t)+'" onclick="toggleTag(\''+t.replace(/'/g,"\\'")+'\',this)">+ '+t+'</span>';}).join('');
+  sel.innerHTML=SEL_TAGS.length?SEL_TAGS.map(function(t){return'<span class="tagopt on" style="'+tagStyle(t)+'" onclick="toggleTag(\''+t.replace(/'/g,"\\'")+'\')">'+t+' ×</span>';}).join(''):'<span style="font-size:12px;color:var(--sub)">未选择</span>';
+  var q=($('#eTagSearch')&&$('#eTagSearch').value.trim().toLowerCase())||'';
+  box.innerHTML=lib.filter(function(t){return SEL_TAGS.indexOf(t)<0&&(!q||t.toLowerCase().indexOf(q)>=0);})
+    .map(function(t){var dis=tagDisabled(t);return'<span class="tagopt'+(dis?' disabled':'')+'" style="'+tagStyle(t)+'" onclick="toggleTag(\''+t.replace(/'/g,"\\'")+'\')">+ '+t+'</span>';}).join('');
 }
-function toggleTag(t){var i=SEL_TAGS.indexOf(t);if(i>=0){SEL_TAGS.splice(i,1);}else{if(SEL_TAGS.length>=10){toast('最多 10 个标签');return;}SEL_TAGS.push(t);}renderTags();}
+function toggleTag(t){
+  var i=SEL_TAGS.indexOf(t);
+  if(i>=0){SEL_TAGS.splice(i,1);}
+  else{
+    if(tagDisabled(t))return;
+    if(SEL_TAGS.length>=10){toast('最多 10 个标签');return;}
+    SEL_TAGS.push(t);
+  }
+  renderTags();
+}
 const THEMES=['system','light','dark'];
 function applyTheme(t){
   if(!THEMES.includes(t))t='system';
@@ -460,15 +545,14 @@ async function openHistory(token){
   HIST.token=token;HIST.all=[];HIST.selDay='';
   var dev=DATA.devices.find(function(x){return x.token===token;});
   $('#histName').textContent=(dev?dev.name:'')+' · 全部动态';
-  $('#histCal').innerHTML='<div class="hist-err">加载中…</div>';$('#histList').innerHTML='';
-  openModal('histOverlay');
   try{
     var r=await api('/api/events?token2='+encodeURIComponent(token));
     HIST.all=await r.json();
     if(HIST.all.length) HIST.ym=histMonKey(HIST.all[HIST.all.length-1].ts);
     else HIST.ym=histMonKey(Date.now()/1000);
-  }catch(e){}
+  }catch(e){HIST.ym=histMonKey(Date.now()/1000);}
   renderHistory();
+  openModal('histOverlay');
 }
 function renderHistory(){
   var all=HIST.all;
@@ -487,7 +571,7 @@ function renderHistory(){
   }
   cells+='</div>';
   var prev=new Date(yy,mm-2,1),next=new Date(yy,mm,1);
-  $('#histCal').innerHTML='<div class="cal-month"><button class="cal-nav" onclick="histMonth(-1)" aria-label="上个月" title="上个月" '+(prev.getFullYear()<2000?'disabled':'')+'>‹</button><span>'+yy+'年'+mm+'月</span><button class="cal-nav" onclick="histMonth(1)" aria-label="下个月" title="下个月">›</button></div>'+cells+'<div style="font-size:10.5px;color:var(--sub);margin-top:8px">有颜色的日期有动态，点击查看</div>';
+  $('#histCal').innerHTML='<div class="cal-month"><button class="cal-nav" onclick="histMonth(-1)" aria-label="上个月" title="上个月" '+(prev.getFullYear()<2000?'disabled':'')+'>‹</button><span>'+yy+'年'+mm+'月</span><button class="cal-nav" onclick="histMonth(1)" aria-label="下个月" title="下个月">›</button></div>'+cells;
   if(hasMonth&&!HIST.selDay){
     // 默认选本月最近一天
     var ms=all.filter(function(e){return histMonKey(e.ts)===HIST.ym;});
@@ -513,6 +597,11 @@ function histMonth(delta){
   renderHistory();
 }
 function selHistDay(k){HIST.selDay=k;renderHistory();}
+function onDescInput(){
+  var v=$('#eDesc').value, c=$('#eDescCount');
+  c.textContent=v.length+'/100';
+  c.classList.toggle('over',v.length>100);
+}
 function onNameInput(){
   var nm=$('#eName').value.trim();
   var err=$('#eNameErr');
@@ -547,7 +636,7 @@ function openEdit(token){
   $('#editName').textContent='ID: '+d.token;
   $('#eName').value=d.name;
   $('#eCreated').textContent=d.created_at?'添加于 '+fmtTime(d.created_at):'';
-  $('#eUrl').value=reportUrl(d);$('#eDesc').value=d.description||'';
+  $('#eUrl').value=reportUrl(d);$('#eDesc').value=d.description||'';onDescInput();
   $('#ePeriod').value=d.period;$('#eGrace').value=d.grace;$('#eErr').textContent='';$('#eNameErr').textContent='';
   renderTags();openModal('editOverlay');
 }
@@ -568,7 +657,7 @@ async function saveSettings(keepOpen){
     toast('没有进行任何更改');return;
   }
   if(nameChanged){
-    if(!confirm('更改设备名称后，上报 URL 也会同步更改。\n\n请确认已复制新的上报 URL，并在设备端更新定时任务，否则会停止上报。\n\n确定保存新名称？'))return;
+    if(!await askConfirm('更改设备名称','更改设备名称后，上报 URL 也会同步更改。请确认已复制新的上报 URL，并在设备端更新定时任务，否则会停止上报。','确认保存'))return;
   }
   try{
     var r=await api('/api/settings',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({token:EDIT_TOKEN,period:p,grace:g,tags:SEL_TAGS})});
@@ -587,7 +676,7 @@ async function saveSettings(keepOpen){
   }catch(e){$('#eErr').textContent='网络错误';}
 }
 async function resetUrl(){
-  if(!confirm('重设后旧 URL 立即失效，已配置在设备上的定时任务需同步更新。确定继续？'))return;
+  if(!await askConfirm('重设上报 URL','重设后旧 URL 立即失效，已配置在设备上的定时任务需同步更新。确定继续？','确认重设'))return;
   var r=await api('/api/reset-token',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({token:EDIT_TOKEN})});
   var j=await r.json();
   if(j.ok){EDIT_TOKEN=j.token;var d=DATA.devices.find(function(x){return x.token===j.token;});$('#eUrl').value=d?reportUrl(d):'';toast('已生成新 URL');await load();}
@@ -649,7 +738,7 @@ async function showSec(sec){
       '<div class="set-row"><div><div class="k">重要警告音量</div><div class="d">0-10，仅 critical 生效</div></div><select id="nVolume">'+Array.from({length:11},function(_,i){return '<option value="'+i+'"'+(i===(CFG.bark_volume!=null?CFG.bark_volume:5)?' selected':'')+'>'+i+'</option>';}).join('')+'</select></div>'+
       '<div class="set-row"><div><div class="k">循环响铃</div><div class="d">响铃 30 秒，仅 critical 生效</div></div><label class="sw"><input type="checkbox" role="switch" aria-checked="'+(CFG.bark_call==='1'?'true':'false')+'" id="nCall" aria-label="循环响铃"'+(CFG.bark_call==='1'?' checked':'')+'><span class="sw-track"><span class="sw-thumb"></span></span></label></div>'+
       '</div>'+
-      '<div class="set-row"><div><div class="k">提示音</div><div class="d">铃声名，留空用 App 默认</div></div><input type="text" id="nSound" list="soundList" value="'+(CFG.bark_sound||'').replace(/"/g,'&quot;')+'" placeholder="alarm"><datalist id="soundList"><option value="minuet"><option value="alarm"><option value="birdsong"><option value="bell"><option value="chimes"><option value="glass"></datalist></div>'+
+      '<div class="set-row"><div><div class="k">提示音</div><div class="d">铃声名，留空用 App 默认</div></div><input type="text" id="nSound" list="soundList" value="'+(CFG.bark_sound||'').replace(/"/g,'&quot;')+'" placeholder="alarm"><datalist id="soundList"><option value="mute"><option value="silence"><option value="alarm"><option value="anticipate"><option value="bell"><option value="birdsong"><option value="bloom"><option value="calypso"><option value="chime"><option value="choo"><option value="descent"><option value="electronic"><option value="fanfare"><option value="glass"><option value="gotosleep"><option value="healthnotification"><option value="horn"><option value="ladder"><option value="mailsent"><option value="minuet"><option value="multiwayinvitation"><option value="newmail"><option value="newsflash"><option value="noir"><option value="paymentsuccess"><option value="shake"><option value="sherwoodforest"><option value="spell"><option value="suspense"><option value="telegraph"><option value="tiptoes"><option value="typewriters"><option value="update"></datalist></div>'+
       '<div class="set-row"><div><div class="k">通知分组</div><div class="d">通知中心的折叠分组</div></div><input type="text" id="nGroup" value="'+(CFG.bark_group||'').replace(/"/g,'&quot;')+'" placeholder="pulsesdeck"></div>'+
       '</div>'+
       '<div class="set-group"><div class="sg-title">可选增强</div>'+
@@ -693,7 +782,7 @@ async function showSec(sec){
         '<div class="about-kv"><div class="ak">通知通道</div><div class="av">Bark</div></div>'+
         '<div class="about-kv"><div class="ak">部署方式</div><div class="av">单目录 · 无外部依赖</div></div>'+
       '</div>'+
-      (repo?'<a class="repo-link" href="'+repo+'" target="_blank" rel="noopener" data-tip="'+repo+'" aria-label="源代码仓库"><i data-lucide="github"></i></a>':'')+
+      (repo?'<a class="repo-link" href="'+repo+'" target="_blank" rel="noopener" data-tip="点击打开项目页面" aria-label="点击打开项目页面"><i data-lucide="github"></i></a>':'')+
       '</div>';
   }
   icons();
@@ -711,7 +800,7 @@ async function saveGeneral(){
   CFG.check_interval=ci;CFG.base_url=base;
   toast('已保存');
   if(base!==oldBase){
-    confirm('基础 URL 已更新。\n\n所有设备的上报 URL 前缀已变化，设备端定时任务里的地址需要同步更新，否则会停止上报。\n\n请到每台设备编辑弹窗复制新的上报 URL。');
+    await askConfirm('基础 URL 已更新','所有设备的上报 URL 前缀已变化，设备端定时任务里的地址需要同步更新，否则会停止上报。请到每台设备编辑弹窗复制新的上报 URL。','我知道了');
   }
 }
 function onLevelChange(){

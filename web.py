@@ -6,7 +6,7 @@ from http.server import BaseHTTPRequestHandler
 
 from config import ROOT, VERSION, log, valid_name
 from notify import send_bark
-from templates import PAGE, LOGIN_PAGE
+from templates import PAGE
 
 
 class Handler(BaseHTTPRequestHandler):
@@ -29,19 +29,14 @@ class Handler(BaseHTTPRequestHandler):
         expected = self.cfg.get("admin_token", "")
         return bool(expected) and token == expected
 
-    def _qtoken(self):
-        q = urllib.parse.parse_qs(urllib.parse.urlsplit(self.path).query)
-        return q.get("token", [""])[0]
+    def _htoken(self):
+        return self.headers.get("X-AUTH-TOKEN", "")
 
     def do_GET(self):
         parts = urllib.parse.urlsplit(self.path)
         path = parts.path
         if path == "/":
-            t = self._qtoken()
-            if self._auth(t):
-                self._respond(200, PAGE.replace("__AUTH_TOKEN__", t), "text/html; charset=utf-8")
-            else:
-                self._respond(200, LOGIN_PAGE, "text/html; charset=utf-8")
+            self._respond(200, PAGE, "text/html; charset=utf-8")
         elif path == "/icon.svg":
             with open(os.path.join(ROOT, "pulsedeck-icon.svg"), encoding="utf-8") as f:
                 self._respond(200, f.read(), "image/svg+xml; charset=utf-8")
@@ -89,7 +84,7 @@ class Handler(BaseHTTPRequestHandler):
                     "time": datetime.now().isoformat(timespec="seconds"),
                 })
         elif path == "/api/dashboard":
-            if not self._auth(self._qtoken()):
+            if not self._auth(self._htoken()):
                 self._json(401, {"error": "unauthorized"})
                 return
             devices = []
@@ -109,7 +104,7 @@ class Handler(BaseHTTPRequestHandler):
                 "stray_count": sum(s["cnt"] for s in self.store.stray_stats()),
             })
         elif path == "/api/strays":
-            if not self._auth(self._qtoken()):
+            if not self._auth(self._htoken()):
                 self._json(401, {"error": "unauthorized"})
                 return
             q = urllib.parse.parse_qs(parts.query)
@@ -119,7 +114,7 @@ class Handler(BaseHTTPRequestHandler):
             else:
                 self._json(200, self.store.stray_stats())
         elif path == "/api/events":
-            if not self._auth(self._qtoken()):
+            if not self._auth(self._htoken()):
                 self._json(401, {"error": "unauthorized"})
                 return
             q = urllib.parse.parse_qs(parts.query)
@@ -129,7 +124,7 @@ class Handler(BaseHTTPRequestHandler):
                 return
             self._json(200, self.store.events_history(tok))
         elif path == "/api/config":
-            if not self._auth(self._qtoken()):
+            if not self._auth(self._htoken()):
                 self._json(401, {"error": "unauthorized"})
                 return
             self._json(200, {
@@ -167,7 +162,7 @@ class Handler(BaseHTTPRequestHandler):
         except Exception as e:
             self._json(400, {"ok": False, "error": str(e)})
             return
-        if not self._auth(body.get("admin_token", "")):
+        if not self._auth(self._htoken()):
             self._json(403, {"ok": False, "error": "令牌错误"})
             return
         if path == "/api/register":

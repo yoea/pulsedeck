@@ -28,7 +28,7 @@ python3 app.py
 python3 app.py
 ```
 
-打开 `http://127.0.0.1:14600/`，输入 `admin_token` 进入面板。
+打开 `http://127.0.0.1:14600/`，输入 `admin_token` 进入面板。令牌保存在浏览器 localStorage，后续请求通过 `X-AUTH-TOKEN` 请求头传递，不出现在 URL 中。
 
 生成随机令牌：
 
@@ -157,4 +157,4 @@ templates.py    登录页与仪表盘 HTML
 | POST | `/api/test-notify` | 发送测试推送 |
 | POST | `/api/clear-events` / `/api/clear-strays` | 清空历史 |
 
-除 `/`、`/health`、`/ping/*` 外，所有接口都需要 `admin_token`（query 参数或 JSON body）。
+除 `/`、`/health`、`/ping/*` 外，所有接口都需要 `X-AUTH-TOKEN` 请求头携带 `admin_token`。令牌不通过 URL query 传递，避免进入浏览器历史、Referer 和代理日志。

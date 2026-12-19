@@ -18,7 +18,7 @@ button{margin-top:14px;width:100%;background:var(--blue);color:#fff;border:0;bor
 <input type="password" id="t" placeholder="admin_token" autofocus><div class="err" id="e"></div>
 <button onclick="go()">进入</button>
 </div><script>
-function go(){var t=document.getElementById('t').value.trim();if(!t){document.getElementById('e').textContent='请输入令牌';return;}location.href='/?token='+encodeURIComponent(t);}
+function go(){var t=document.getElementById('t').value.trim();if(!t){document.getElementById('e').textContent='请输入令牌';return;}localStorage.setItem('pd_token',t);location.reload();}
 document.getElementById('t').addEventListener('keydown',function(e){if(e.key==='Enter')go();});
 </script></body></html>"""
 
@@ -51,6 +51,10 @@ h1{font-size:24px;font-weight:700;letter-spacing:-.02em;margin:0}
 .stat .lbl{font-size:12px;color:var(--sub)}
 .iconbtn{background:var(--card);border:0;border-radius:9px;width:32px;height:32px;display:flex;align-items:center;justify-content:center;cursor:pointer;color:var(--ink);flex-shrink:0;position:relative}
 .iconbtn:hover{opacity:.8}
+.login-overlay{z-index:40}
+.login-modal{max-width:360px}
+.login-modal input{font-size:16px}
+.login-modal img{flex-shrink:0}
 .tip-float{position:fixed;z-index:50;background:var(--ink);color:var(--bg);font-size:11px;white-space:nowrap;padding:5px 9px;border-radius:6px;pointer-events:none;opacity:0;transition:opacity .12s;transform:translateX(-50%);box-shadow:0 4px 16px rgba(0,0,0,.18)}
 .tip-float.show{opacity:1}
 .iconbtn[data-tip],.mini-btn[data-tip]{position:relative}
@@ -309,13 +313,26 @@ svg.lucide{width:15px;height:15px;stroke-width:2}
   </div>
 </div></div>
 
+<div class="overlay login-overlay" id="loginOverlay"><div class="modal login-modal" role="dialog" aria-modal="true" aria-labelledby="loginTitle">
+  <img src="/icon.svg" alt="" style="width:44px;height:44px;border-radius:10px;margin-bottom:12px">
+  <h2 id="loginTitle">PulseDeck</h2><p class="desc">设备在线脉搏台 · 请输入访问令牌</p>
+  <input type="password" id="loginToken" placeholder="admin_token" autocomplete="current-password" data-enter="doLogin()">
+  <div class="err" id="loginErr"></div>
+  <div class="actions"><button class="btn" onclick="doLogin()">进入</button></div>
+</div></div>
+
 <div class="tip-float" id="tipFloat" role="tooltip"></div>
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 <script>
-const AUTH="__AUTH_TOKEN__";
 const $=s=>document.querySelector(s);
+let AUTH=localStorage.getItem('pd_token')||'';
 let DATA=null, EDIT_TOKEN='', CFG=null, SEL_TAGS=[];
-function api(path,opt){var sep=path.indexOf('?')>=0?'&':'?';return fetch(path+sep+'token='+encodeURIComponent(AUTH),opt);}
+function api(path,opt){
+  opt=opt||{};
+  opt.headers=Object.assign({},opt.headers||{});
+  if(AUTH)opt.headers['X-AUTH-TOKEN']=AUTH;
+  return fetch(path,opt);
+}
 function fmtDur(sec){if(sec==null)return'进行中';sec=Math.round(sec);if(sec<60)return sec+'s';if(sec<3600)return Math.floor(sec/60)+'m';if(sec<86400)return Math.floor(sec/3600)+'h'+Math.floor(sec%3600/60)+'m';return Math.floor(sec/86400)+'d'+Math.floor(sec%86400/3600)+'h';}
 function fmtTime(ts){var d=new Date(ts*1000);var now=new Date();var y=d.getFullYear();var m=(d.getMonth()+1)+'月'+d.getDate()+'日';var hm=String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0');var yp='';if(y<now.getFullYear()){yp=(now.getFullYear()-y===1)?'去年':y+'年';}return yp+m+' '+hm;}
 function toast(m){var t=$('#toast');t.textContent=m;t.classList.add('show');setTimeout(function(){t.classList.remove('show');},1800);}
@@ -353,7 +370,7 @@ function render(){
   var up=devs.filter(function(d){return statusOf(d)==='up';}).length;
   var down=devs.filter(function(d){return['down','late'].indexOf(statusOf(d))>=0;}).length;
   $('#stats').innerHTML='<div class="stat"><span class="num" style="color:var(--blue)">'+devs.length+'</span><span class="lbl">设备</span></div><div class="stat"><span class="num" style="color:var(--green)">'+up+'</span><span class="lbl">在线</span></div><div class="stat"><span class="num" style="color:var(--red)">'+down+'</span><span class="lbl">离线</span></div>';
-  var v=(CFG&&CFG.version)?CFG.version:'1.7.0';
+  var v=(CFG&&CFG.version)?CFG.version:'1.8.0';
   $('#foot').innerHTML='© 2026 PulseDeck · v'+v;
   $('#cards').innerHTML=devs.map(function(d){
     var st=statusOf(d);var evs=d.events.slice(0,5);
@@ -489,11 +506,11 @@ function renderNotifyList(){
   }).join('');
 }
 async function toggleNotify(token,enabled){
-  var r=await api('/api/notify',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({token:token,enabled:enabled,admin_token:AUTH})});
+  var r=await api('/api/notify',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({token:token,enabled:enabled})});
   if(r.ok){await load();renderNotifyList();}else toast('保存失败');
 }
 async function toggleAll(enabled){
-  var r=await api('/api/notify',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({all_enabled:enabled,admin_token:AUTH})});
+  var r=await api('/api/notify',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({all_enabled:enabled})});
   if(r.ok){await load();renderNotifyList();toast(enabled?'已全部开启':'已全部关闭');}else toast('保存失败');
 }
 function openEdit(token){
@@ -512,23 +529,23 @@ async function saveSettings(keepOpen){
   try{
     var nm=$('#eName').value.trim();
     if(!/^[A-Za-z0-9_-]{1,40}$/.test(nm)){$('#eErr').textContent='设备名只能字母数字下划线连字符，1-40 位';return;}
-    var r=await api('/api/settings',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({token:EDIT_TOKEN,period:p,grace:g,tags:SEL_TAGS,admin_token:AUTH})});
+    var r=await api('/api/settings',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({token:EDIT_TOKEN,period:p,grace:g,tags:SEL_TAGS})});
     var j=await r.json();
     if(!j.ok){$('#eErr').textContent=j.error||('失败 '+r.status);return;}
     if(nm!==DATA.devices.find(function(x){return x.token===EDIT_TOKEN;}).name){
-      var r2=await api('/api/rename',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({token:EDIT_TOKEN,name:nm,admin_token:AUTH})});
+      var r2=await api('/api/rename',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({token:EDIT_TOKEN,name:nm})});
       var j2=await r2.json();
       if(!j2.ok){$('#eErr').textContent=j2.error||'改名失败';return;}
     }
     var desc=$('#eDesc').value.trim();
-    var r3=await api('/api/description',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({token:EDIT_TOKEN,description:desc,admin_token:AUTH})});
+    var r3=await api('/api/description',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({token:EDIT_TOKEN,description:desc})});
     var j3=await r3.json();if(!j3.ok){$('#eErr').textContent=j3.error||'描述保存失败';return;}
     if(!keepOpen)closeModal('editOverlay');toast('已保存');await load();
   }catch(e){$('#eErr').textContent='网络错误';}
 }
 async function resetUrl(){
   if(!confirm('重设后旧 URL 立即失效，已配置在设备上的定时任务需同步更新。确定继续？'))return;
-  var r=await api('/api/reset-token',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({token:EDIT_TOKEN,admin_token:AUTH})});
+  var r=await api('/api/reset-token',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({token:EDIT_TOKEN})});
   var j=await r.json();
   if(j.ok){EDIT_TOKEN=j.token;var d=DATA.devices.find(function(x){return x.token===j.token;});$('#eUrl').value=d?reportUrl(d):'';toast('已生成新 URL');await load();}
   else toast(j.error||'失败');
@@ -539,7 +556,7 @@ async function addDevice(){
   if(!/^[A-Za-z0-9_-]{1,40}$/.test(name)){$('#aErr').textContent='设备名只能字母数字下划线连字符，1-40 位';return;}
   if(!(p>=10)||!(g>=0)){$('#aErr').textContent='period 至少 10，grace 不能为负';return;}
   try{
-    var r=await api('/api/register',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({name:name,period:p,grace:g,admin_token:AUTH})});
+    var r=await api('/api/register',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({name:name,period:p,grace:g})});
     var j=await r.json();
     if(j.ok){
       $('#aUrl').value=baseUrl()+'/ping/'+encodeURIComponent(name)+'/'+j.token;
@@ -560,7 +577,7 @@ function closeConfirm(){$('#delConfirm').classList.remove('open');}
 async function doDelete(){
   closeConfirm();
   try{
-    var r=await api('/api/delete',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({token:EDIT_TOKEN,admin_token:AUTH})});
+    var r=await api('/api/delete',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({token:EDIT_TOKEN})});
     var j=await r.json();
     if(j.ok){closeModal('editOverlay');toast('已删除');await load();}
     else toast(j.error||'删除失败');
@@ -634,7 +651,7 @@ async function saveGeneral(){
   var ci=parseInt($('#gCi').value);
   if(!(ci>=10)){toast('探测间隔至少 10 秒');return;}
   var base=$('#gBase')?$('#gBase').value.trim():'';
-  var body={admin_token:AUTH,check_interval:ci};
+  var body={check_interval:ci};
   if(base||CFG.base_url) body.base_url=base;
   var r=await api('/api/config',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});
   var j=await r.json();if(j.ok){CFG.check_interval=ci;CFG.base_url=base;toast('已保存');}else toast(j.error||'失败');
@@ -645,12 +662,12 @@ function onLevelChange(){
 }
 async function saveBark(){
   var u=$('#nBark').value.trim();
-  var body={admin_token:AUTH,bark_url:u,bark_level:$('#nLevel').value,bark_sound:$('#nSound').value.trim(),bark_group:$('#nGroup').value.trim(),bark_icon_offline:$('#nIconOff').value.trim(),bark_icon_online:$('#nIconOn').value.trim(),bark_click_url:$('#nClick').value.trim(),bark_volume:parseInt($('#nVolume').value),bark_call:$('#nCall').checked?'1':''};
+  var body={bark_url:u,bark_level:$('#nLevel').value,bark_sound:$('#nSound').value.trim(),bark_group:$('#nGroup').value.trim(),bark_icon_offline:$('#nIconOff').value.trim(),bark_icon_online:$('#nIconOn').value.trim(),bark_click_url:$('#nClick').value.trim(),bark_volume:parseInt($('#nVolume').value),bark_call:$('#nCall').checked?'1':''};
   var r=await api('/api/config',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});
-  var j=await r.json();if(j.ok){Object.assign(CFG,body);delete CFG.admin_token;toast('已保存');}else toast(j.error||'失败');
+  var j=await r.json();if(j.ok){Object.assign(CFG,body);toast('已保存');}else toast(j.error||'失败');
 }
 async function testNotify(){
-  var r=await api('/api/test-notify',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({admin_token:AUTH})});
+  var r=await api('/api/test-notify',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({})});
   if(r.ok)toast('测试推送已发出');else toast('推送失败');
 }
 async function loadStrays(){
@@ -667,31 +684,51 @@ async function showStray(token,row){
   row.parentNode.insertBefore(div,row.nextSibling);
 }
 async function clearStrays(){
-  var r=await api('/api/clear-strays',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({admin_token:AUTH})});
+  var r=await api('/api/clear-strays',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({})});
   if(r.ok){toast('已清空');showSec('data');load();}else toast('失败');
 }
 async function clearEvents(){
-  var r=await api('/api/clear-events',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({admin_token:AUTH})});
+  var r=await api('/api/clear-events',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({})});
   if(r.ok){toast('已清空');load();}else toast('失败');
 }
 async function changeToken(){
   var n=$('#sNew').value.trim();
   if(n.length<12){$('#sErr').textContent='新令牌至少 12 位';return;}
-  var r=await api('/api/change-token',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({admin_token:AUTH,new_token:n})});
+  var r=await api('/api/change-token',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({new_token:n})});
   var j=await r.json();
-  if(j.ok){toast('已修改，请用新令牌重新登录');setTimeout(function(){location.href='/';},1200);}
+  if(j.ok){toast('已修改，请用新令牌重新登录');AUTH='';localStorage.removeItem('pd_token');setTimeout(function(){showLogin();},1200);}
   else $('#sErr').textContent=j.error||'失败';
 }
 async function load(){
   try{
     var r=await api('/api/dashboard');
-    if(r.status===401){location.href='/';return;}
+    if(r.status===401){AUTH='';localStorage.removeItem('pd_token');showLogin();return;}
     DATA=await r.json();render();
   }catch(e){}
 }
 applyTheme(localStorage.getItem('pd_theme')||'system');
 initTips();
+function showLogin(){
+  $('#loginOverlay').classList.add('open');
+  $('#loginToken').value=''; $('#loginErr').textContent='';
+  setTimeout(function(){try{$('#loginToken').focus();}catch(e){}},50);
+}
+async function doLogin(){
+  var t=$('#loginToken').value.trim();
+  if(!t){$('#loginErr').textContent='请输入令牌';return;}
+  AUTH=t;
+  try{
+    var r=await api('/api/dashboard');
+    if(r.status===401){AUTH='';$('#loginErr').textContent='令牌错误';return;}
+    localStorage.setItem('pd_token',t);
+    DATA=await r.json();
+    $('#loginOverlay').classList.remove('open');
+    render();
+    await boot();
+  }catch(e){$('#loginErr').textContent='网络错误';}
+}
 async function boot(){
+  if(!AUTH){showLogin();return;}
   try{var r=await api('/api/config');CFG=await r.json();}catch(e){CFG={version:'?',check_interval:30,bark_url:'',tag_library:[],repo_url:''};}
   await load();
 }

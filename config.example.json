@@ -5,5 +5,6 @@
   "bark_url": "https://push.example.com/your_key",
   "log_file": "D:\\Develope\\Servers\\heartbeat\\heartbeat.log",
   "db_file": "heartbeat.db",
-  "admin_token": "CHANGE_ME_随机长串"
+  "admin_token": "CHANGE_ME_随机长串",
+  "repo_url": "https://git.ewing.top/<user>/<repo>"
 }

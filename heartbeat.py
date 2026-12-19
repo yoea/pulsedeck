@@ -53,7 +53,8 @@ CREATE TABLE IF NOT EXISTS devices (
     period INTEGER NOT NULL,
     grace INTEGER NOT NULL,
     last_seen REAL NOT NULL DEFAULT 0,
-    status TEXT NOT NULL DEFAULT 'new'
+    status TEXT NOT NULL DEFAULT 'new',
+    tags TEXT NOT NULL DEFAULT '[]'
 );
 CREATE TABLE IF NOT EXISTS events (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -74,6 +75,9 @@ CREATE TABLE IF NOT EXISTS strays (
     ts REAL NOT NULL
 );
 CREATE INDEX IF NOT EXISTS idx_strays_token_ts ON strays(token, ts DESC);
+CREATE TABLE IF NOT EXISTS tag_library (
+    name TEXT PRIMARY KEY
+);
 """
 
 
@@ -84,6 +88,9 @@ class Store:
         try:
             conn.execute("PRAGMA journal_mode=WAL")
             conn.executescript(SCHEMA)
+            cols = [r[1] for r in conn.execute("PRAGMA table_info(devices)").fetchall()]
+            if "tags" not in cols:
+                conn.execute("ALTER TABLE devices ADD COLUMN tags TEXT NOT NULL DEFAULT '[]'")
             conn.commit()
         finally:
             conn.close()
@@ -117,11 +124,11 @@ class Store:
         finally:
             conn.close()
 
-    def add_device(self, token, name, period, grace):
+    def add_device(self, token, name, period, grace, tags=None):
         conn = self._conn()
         try:
-            conn.execute("INSERT INTO devices(token,name,period,grace,last_seen,status) VALUES(?,?,?,?,0,'new')",
-                         (token, name, period, grace))
+            conn.execute("INSERT INTO devices(token,name,period,grace,last_seen,status,tags) VALUES(?,?,?,?,0,'new',?)",
+                         (token, name, period, grace, json.dumps(tags or [], ensure_ascii=False)))
             conn.commit()
         finally:
             conn.close()
@@ -209,6 +216,30 @@ class Store:
                 conn.execute("UPDATE events SET duration=? WHERE id=?",
                              (end_ts - row["ts"], row["id"]))
                 conn.commit()
+        finally:
+            conn.close()
+
+    def set_tags(self, token, tags):
+        conn = self._conn()
+        try:
+            conn.execute("UPDATE devices SET tags=? WHERE token=?",
+                         (json.dumps(tags, ensure_ascii=False), token))
+            conn.commit()
+        finally:
+            conn.close()
+
+    def all_tags(self):
+        conn = self._conn()
+        try:
+            return [r[0] for r in conn.execute("SELECT name FROM tag_library ORDER BY name")]
+        finally:
+            conn.close()
+
+    def add_tag(self, name):
+        conn = self._conn()
+        try:
+            conn.execute("INSERT OR IGNORE INTO tag_library(name) VALUES(?)", (name,))
+            conn.commit()
         finally:
             conn.close()
 
@@ -301,8 +332,7 @@ class Watchdog(threading.Thread):
 
 
 LOGIN_PAGE = r"""<!DOCTYPE html>
-<html lang="zh-CN"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>PulseDeck · 登录</title>
+<html lang="zh-CN"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>PulseDeck · 登录</title>
 <style>
 :root{color-scheme:light dark;--bg:#f2f2f7;--card:#fff;--ink:#1c1c1e;--sub:#6e6e73;--line:#e3e3e8;--blue:#007aff}
 @media(prefers-color-scheme:dark){:root{--bg:#000;--card:#1c1c1e;--ink:#f5f5f7;--sub:#98989f;--line:#38383a;--blue:#0a84ff}}
@@ -314,8 +344,7 @@ button{margin-top:14px;width:100%;background:var(--blue);color:#fff;border:0;bor
 .err{color:#ff3b30;font-size:12px;margin-top:10px;min-height:16px}
 </style></head><body><div class="box">
 <h1>PulseDeck</h1><p>设备在线脉搏台 · 请输入访问令牌</p>
-<input type="password" id="t" placeholder="admin_token" autofocus>
-<div class="err" id="e"></div>
+<input type="password" id="t" placeholder="admin_token" autofocus><div class="err" id="e"></div>
 <button onclick="go()">进入</button>
 </div><script>
 function go(){var t=document.getElementById('t').value.trim();if(!t){document.getElementById('e').textContent='请输入令牌';return;}location.href='/?token='+encodeURIComponent(t);}
@@ -331,12 +360,12 @@ PAGE = r"""<!DOCTYPE html>
 <script src="https://cdn.jsdelivr.net/npm/lucide@0.468.0/dist/umd/lucide.min.js"></script>
 <style>
 :root{color-scheme:light dark;--bg:#f2f2f7;--card:#fff;--ink:#1c1c1e;--sub:#6e6e73;--line:#e3e3e8;
---blue:#007aff;--green:#34c759;--orange:#ff9500;--red:#ff3b30;--green-bg:rgba(52,199,89,.12);--red-bg:rgba(255,59,48,.11);--orange-bg:rgba(255,149,0,.13)}
-@media(prefers-color-scheme:dark){:root{--bg:#000;--card:#1c1c1e;--ink:#f5f5f7;--sub:#98989f;--line:#38383a;--blue:#0a84ff;--green:#30d158;--orange:#ff9f0a;--red:#ff453a;--green-bg:rgba(48,209,88,.15);--red-bg:rgba(255,69,58,.15);--orange-bg:rgba(255,159,10,.15)}}
+--blue:#007aff;--green:#34c759;--orange:#ff9500;--red:#ff3b30;--green-bg:rgba(52,199,89,.12);--red-bg:rgba(255,59,48,.11);--orange-bg:rgba(255,149,0,.13);--blue-bg:rgba(0,122,255,.10)}
+@media(prefers-color-scheme:dark){:root{--bg:#000;--card:#1c1c1e;--ink:#f5f5f7;--sub:#98989f;--line:#38383a;--blue:#0a84ff;--green:#30d158;--orange:#ff9f0a;--red:#ff453a;--green-bg:rgba(48,209,88,.15);--red-bg:rgba(255,69,58,.15);--orange-bg:rgba(255,159,10,.15);--blue-bg:rgba(10,132,255,.16)}}
 *{box-sizing:border-box}html,body{height:100%}
 body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;-webkit-font-smoothing:antialiased;overflow:hidden}
-.app{height:100vh;display:flex;flex-direction:column;padding:18px 24px 20px;max-width:1500px;margin:0 auto}
-.top{display:flex;align-items:center;gap:12px;flex-shrink:0;margin-bottom:13px}
+.app{height:100vh;display:flex;flex-direction:column;padding:18px 24px 10px;max-width:1500px;margin:0 auto}
+.top{display:flex;align-items:center;gap:12px;flex-shrink:0;margin-bottom:12px}
 h1{font-size:19px;font-weight:700;letter-spacing:-.02em;margin:0}
 .brand .tag{font-size:10.5px;color:var(--sub);margin-left:8px}
 .spacer{flex:1}
@@ -344,32 +373,36 @@ h1{font-size:19px;font-weight:700;letter-spacing:-.02em;margin:0}
 .stat{background:var(--card);border-radius:10px;padding:6px 11px;display:flex;align-items:baseline;gap:6px}
 .stat .num{font-size:17px;font-weight:700;line-height:1}
 .stat .lbl{font-size:10px;color:var(--sub)}
-.iconbtn{background:var(--card);border:0;border-radius:9px;width:32px;height:32px;display:flex;align-items:center;justify-content:center;cursor:pointer;color:var(--ink);flex-shrink:0}
+.iconbtn{background:var(--card);border:0;border-radius:9px;width:32px;height:32px;display:flex;align-items:center;justify-content:center;cursor:pointer;color:var(--ink);flex-shrink:0;position:relative}
 .iconbtn:hover{opacity:.8}
+.iconbtn[data-tip]:hover::after{content:attr(data-tip);position:absolute;bottom:calc(100% + 6px);right:0;background:var(--ink);color:var(--bg);font-size:10.5px;white-space:nowrap;padding:4px 8px;border-radius:6px;pointer-events:none;z-index:5}
 .btn{background:var(--blue);color:#fff;border:0;border-radius:9px;padding:7px 12px;font-size:11.5px;cursor:pointer;font-weight:600;white-space:nowrap;display:inline-flex;align-items:center;gap:6px}
 .btn:hover{opacity:.9}.btn.ghost{background:transparent;color:var(--blue)}
 .btn.danger{background:var(--red)}
 .btn.sm{padding:5px 10px;font-size:11px}
-.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:10px;flex:1;min-height:0;grid-auto-rows:minmax(0,1fr);align-content:start}
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:10px;flex:1;min-height:0;grid-auto-rows:132px;align-content:start;overflow-y:auto;padding-right:2px}
 .card{background:var(--card);border-radius:12px;padding:11px 13px;display:flex;flex-direction:column;min-height:0;overflow:hidden}
 .card-head{display:flex;justify-content:space-between;align-items:flex-start;gap:6px}
 .card-name{font-size:12.5px;font-weight:600;line-height:1.3;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .badge{font-size:9.5px;font-weight:600;padding:2px 7px;border-radius:999px;white-space:nowrap;flex-shrink:0}
 .badge.up{background:var(--green-bg);color:var(--green)}.badge.down{background:var(--red-bg);color:var(--red)}
 .badge.new,.badge.late{background:var(--orange-bg);color:var(--orange)}
-.meta{font-size:10px;color:var(--sub);margin-top:3px;font-variant-numeric:tabular-nums;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.bars{margin-top:auto;padding-top:6px;min-height:0;overflow:hidden}
-.bars-label{font-size:9px;color:var(--sub);margin-bottom:3px}
+.tags{display:flex;flex-wrap:wrap;gap:3px;margin-top:5px;overflow:hidden;max-height:36px}
+.tag{font-size:9px;padding:1px 6px;border-radius:5px;background:var(--blue-bg);color:var(--blue);white-space:nowrap}
+.meta{font-size:10px;color:var(--sub);margin-top:4px;font-variant-numeric:tabular-nums;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.bars{margin-top:auto;padding-top:5px;min-height:0;overflow:hidden}
+.bars-label{font-size:9px;color:var(--sub);margin-bottom:2px}
 .bar{display:flex;align-items:center;gap:5px;font-size:9.5px;margin:1px 0;font-variant-numeric:tabular-nums}
 .bar .t{color:var(--sub);width:54px;flex-shrink:0}
 .bar .track{flex:1;height:5px;background:var(--line);border-radius:4px;overflow:hidden}
 .bar .fill{display:block;height:100%;background:var(--red);border-radius:4px;min-width:3px}
 .bar .d{width:42px;text-align:right;color:var(--sub);flex-shrink:0}
-.nohistory{font-size:9.5px;color:var(--sub);opacity:.65;margin-top:auto;padding-top:6px}
-.card-foot{display:flex;justify-content:flex-end;margin-top:4px;flex-shrink:0}
+.nohistory{font-size:9.5px;color:var(--sub);opacity:.65;margin-top:auto}
+.card-foot{display:flex;justify-content:flex-end;margin-top:5px;flex-shrink:0}
+.foot{flex-shrink:0;text-align:center;font-size:9.5px;color:var(--label-3,var(--sub));opacity:.6;padding:6px 0 2px}
 .overlay{position:fixed;inset:0;background:rgba(0,0,0,.4);backdrop-filter:blur(12px);display:flex;align-items:center;justify-content:center;padding:20px;opacity:0;visibility:hidden;transition:opacity .18s,visibility .18s;z-index:10}
 .overlay.open{opacity:1;visibility:visible}
-.modal{background:var(--card);border-radius:16px;padding:20px 22px;width:100%;max-width:420px;max-height:88vh;overflow:auto;transform:scale(.96);transition:transform .2s cubic-bezier(.2,.8,.2,1)}
+.modal{background:var(--card);border-radius:16px;padding:20px 22px;width:100%;max-width:480px;max-height:88vh;overflow:auto;transform:scale(.96);transition:transform .2s cubic-bezier(.2,.8,.2,1)}
 .overlay.open .modal{transform:scale(1)}
 .modal h2{font-size:16px;font-weight:700;margin:0 0 3px}
 .modal .desc{font-size:11.5px;color:var(--sub);margin:0 0 12px}
@@ -379,6 +412,12 @@ h1{font-size:19px;font-weight:700;letter-spacing:-.02em;margin:0}
 .urlrow{display:flex;gap:5px;align-items:center;margin-top:4px}
 .linkbox{flex:1;background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:7px 9px;font:11px/1.5 ui-monospace,Consolas,monospace;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;user-select:all;cursor:pointer}
 .err{color:var(--red);font-size:11.5px;margin-top:8px;min-height:16px}
+.tagpicker{display:flex;flex-wrap:wrap;gap:5px;margin-top:5px}
+.tagopt{font-size:10.5px;padding:3px 8px;border-radius:6px;border:1px solid var(--line);background:var(--bg);color:var(--sub);cursor:pointer;user-select:none}
+.tagopt:hover{border-color:var(--blue)}
+.tagopt.on{background:var(--blue);border-color:var(--blue);color:#fff}
+.tagnew{display:flex;gap:5px;margin-top:8px}
+.tagnew input{flex:1}
 .settings-modal{max-width:760px;padding:0;display:flex;flex-direction:column;height:min(560px,86vh)}
 .set-head{padding:18px 20px 14px;border-bottom:1px solid var(--line);display:flex;align-items:center}
 .set-head h2{font-size:16px;font-weight:700;margin:0}
@@ -408,7 +447,7 @@ h1{font-size:19px;font-weight:700;letter-spacing:-.02em;margin:0}
 .toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:8px 15px;border-radius:9px;font-size:11.5px;opacity:0;transition:opacity .2s;pointer-events:none;z-index:20}
 .toast.show{opacity:1}
 svg.lucide{width:15px;height:15px;stroke-width:2}
-@media(max-width:640px){.app{padding:12px}.stats{display:none}.brand .tag{display:none}.cards{grid-template-columns:1fr;overflow:auto}.set-nav{width:100px}}
+@media(max-width:640px){.app{padding:12px}.stats{display:none}.brand .tag{display:none}.cards{grid-template-columns:1fr}.set-nav{width:100px}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
 </style>
 </head>
@@ -418,10 +457,11 @@ svg.lucide{width:15px;height:15px;stroke-width:2}
     <div class="brand"><h1>PulseDeck</h1><span class="tag">设备在线脉搏台</span></div>
     <span class="spacer"></span>
     <div class="stats" id="stats"></div>
-    <button class="iconbtn" onclick="openSettings()" title="设置"><i data-lucide="settings"></i></button>
+    <button class="iconbtn" onclick="openSettings()" data-tip="设置" title="设置"><i data-lucide="settings"></i></button>
     <button class="btn" onclick="openAdd()"><i data-lucide="plus"></i>新增设备</button>
   </div>
   <div class="cards" id="cards"></div>
+  <div class="foot" id="foot"></div>
 </div>
 
 <div class="overlay" id="editOverlay"><div class="modal">
@@ -430,6 +470,9 @@ svg.lucide{width:15px;height:15px;stroke-width:2}
   <div class="urlrow"><div class="linkbox" id="eUrl" title="点击复制" onclick="copyText(this.textContent)"></div></div>
   <label>Period（秒）</label><input type="number" id="ePeriod" min="10">
   <label>Grace（秒）</label><input type="number" id="eGrace" min="0">
+  <label>标签（至少 1 个，含操作系统；最多 10 个）</label>
+  <div class="tagpicker" id="eTags"></div>
+  <div class="tagnew"><input type="text" id="eNewTag" placeholder="新建标签" maxlength="20"><button class="btn sm" onclick="addNewTag()">添加</button></div>
   <div class="err" id="eErr"></div>
   <div class="actions">
     <button class="btn ghost" onclick="askDelete()"><i data-lucide="trash-2"></i>删除设备</button>
@@ -470,7 +513,6 @@ svg.lucide{width:15px;height:15px;stroke-width:2}
     <div class="set-nav">
       <div class="set-nav-item active" data-sec="general" onclick="showSec('general')"><i data-lucide="sliders-horizontal"></i>常规</div>
       <div class="set-nav-item" data-sec="notify" onclick="showSec('notify')"><i data-lucide="bell"></i>通知</div>
-      <div class="set-nav-item" data-sec="strays" onclick="showSec('strays')"><i data-lucide="radio-tower"></i>失联记录</div>
       <div class="set-nav-item" data-sec="data" onclick="showSec('data')"><i data-lucide="database"></i>数据</div>
       <div class="set-nav-item" data-sec="security" onclick="showSec('security')"><i data-lucide="shield"></i>安全</div>
       <div class="set-nav-item" data-sec="about" onclick="showSec('about')"><i data-lucide="info"></i>关于</div>
@@ -482,8 +524,9 @@ svg.lucide{width:15px;height:15px;stroke-width:2}
 <div class="toast" id="toast"></div>
 <script>
 const AUTH="__AUTH_TOKEN__";
+const OS_TAGS=['Windows','Ubuntu','Linux','TencentOS','Armbian','macOS','Android'];
 const $=s=>document.querySelector(s);
-let DATA=null, EDIT_TOKEN='', CFG=null;
+let DATA=null, EDIT_TOKEN='', CFG=null, SEL_TAGS=[];
 function api(path,opt){var sep=path.indexOf('?')>=0?'&':'?';return fetch(path+sep+'token='+encodeURIComponent(AUTH),opt);}
 function fmtDur(sec){if(sec==null)return'进行中';sec=Math.round(sec);if(sec<60)return sec+'s';if(sec<3600)return Math.floor(sec/60)+'m';if(sec<86400)return Math.floor(sec/3600)+'h'+Math.floor(sec%3600/60)+'m';return Math.floor(sec/86400)+'d'+Math.floor(sec%86400/3600)+'h';}
 function fmtTime(ts){var d=new Date(ts*1000);return(d.getMonth()+1)+'/'+d.getDate()+' '+String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0');}
@@ -499,12 +542,15 @@ function render(){
   var up=devs.filter(function(d){return statusOf(d)==='up';}).length;
   var down=devs.filter(function(d){return['down','late'].indexOf(statusOf(d))>=0;}).length;
   $('#stats').innerHTML='<div class="stat"><span class="num" style="color:var(--blue)">'+devs.length+'</span><span class="lbl">设备</span></div><div class="stat"><span class="num" style="color:var(--green)">'+up+'</span><span class="lbl">在线</span></div><div class="stat"><span class="num" style="color:var(--red)">'+down+'</span><span class="lbl">离线</span></div>';
+  var v=(CFG&&CFG.version)?CFG.version:'1.0.0';
+  $('#foot').innerHTML='© 2026 PulseDeck · v'+v+' · 设备在线脉搏台';
   var maxDur=Math.max.apply(null,[1].concat(devs.map(function(d){return (d.events[0]&&d.events[0].duration)||0;})));
   $('#cards').innerHTML=devs.map(function(d){
     var st=statusOf(d);var evs=d.events.slice(0,2);
+    var tags=(d.tags||[]).slice(0,8).map(function(t){return '<span class="tag">'+t+'</span>';}).join('');
     var bars='<div class="nohistory">暂无掉线记录</div>';
     if(evs.length){bars='<div class="bars"><div class="bars-label">最近掉线</div>'+evs.map(function(e){var w=Math.max(4,Math.round((e.duration||0)/maxDur*100));return'<div class="bar"><span class="t">'+fmtTime(e.ts)+'</span><span class="track"><span class="fill" style="width:'+w+'%"></span></span><span class="d">'+fmtDur(e.duration)+'</span></div>';}).join('')+'</div>';}
-    return'<div class="card"><div class="card-head"><span class="card-name" title="'+d.name+'">'+d.name+'</span><span class="badge '+st+'">'+(st==='up'?'在线':st==='down'?'离线':st==='late'?'迟到':'未上报')+'</span></div><div class="meta">'+(d.age_seconds==null?'从未上报':'心跳 '+fmtDur(d.age_seconds)+' 前')+' · '+d.period+'s / '+d.grace+'s</div>'+bars+'<div class="card-foot"><button class="iconbtn" onclick="openEdit(\''+d.token+'\')" title="编辑参数"><i data-lucide="settings-2"></i></button></div></div>';
+    return'<div class="card"><div class="card-head"><span class="card-name" title="'+d.name+'">'+d.name+'</span><span class="badge '+st+'">'+(st==='up'?'在线':st==='down'?'离线':st==='late'?'迟到':'未上报')+'</span></div><div class="tags">'+tags+'</div><div class="meta">'+(d.age_seconds==null?'从未上报':'心跳 '+fmtDur(d.age_seconds)+' 前')+' · '+d.period+'s / '+d.grace+'s</div>'+bars+'<div class="card-foot"><button class="iconbtn" onclick="openEdit(\''+d.token+'\')" data-tip="编辑设备信息" title="编辑设备信息"><i data-lucide="settings-2"></i></button></div></div>';
   }).join('');
   icons();
 }
@@ -512,17 +558,38 @@ function openModal(id){$('#'+id).classList.add('open');icons();}
 function closeModal(id){$('#'+id).classList.remove('open');}
 document.querySelectorAll('.overlay').forEach(function(o){o.addEventListener('click',function(e){if(e.target===o)closeModal(o.id);});});
 document.addEventListener('keydown',function(e){if(e.key==='Escape')document.querySelectorAll('.overlay.open').forEach(function(o){closeModal(o.id);});});
+function renderTags(){
+  var box=$('#eTags');if(!box)return;
+  var lib=(CFG&&CFG.tag_library)||[];
+  box.innerHTML=lib.map(function(t){var on=SEL_TAGS.indexOf(t)>=0;return'<span class="tagopt '+(on?'on':'')+'" onclick="toggleTag(\''+t.replace(/'/g,"\\'")+'\',this)">'+t+'</span>';}).join('');
+}
+function toggleTag(t,el){var i=SEL_TAGS.indexOf(t);if(i>=0){SEL_TAGS.splice(i,1);el.classList.remove('on');}else{if(SEL_TAGS.length>=10){toast('最多 10 个标签');return;}SEL_TAGS.push(t);el.classList.add('on');}}
+async function addNewTag(){
+  var inp=$('#eNewTag'),n=inp.value.trim();
+  if(!n){toast('请输入标签名');return;}
+  if(SEL_TAGS.indexOf(n)>=0){toast('已选择');return;}
+  if(SEL_TAGS.length>=10){toast('最多 10 个标签');return;}
+  var r=await api('/api/tag',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({admin_token:AUTH,name:n})});
+  var j=await r.json();
+  if(j.ok){CFG.tag_library=j.tags;SEL_TAGS.push(n);inp.value='';renderTags();toast('已添加');}
+  else toast(j.error||'失败');
+}
 function openEdit(token){
   var d=DATA.devices.find(function(x){return x.token===token;});if(!d)return;
-  EDIT_TOKEN=token;$('#editName').textContent=d.name;
+  EDIT_TOKEN=token;SEL_TAGS=(d.tags||[]).slice();
+  $('#editName').textContent=d.name;
   $('#eUrl').textContent=reportUrl(d);$('#ePeriod').value=d.period;$('#eGrace').value=d.grace;$('#eErr').textContent='';
-  openModal('editOverlay');
+  renderTags();openModal('editOverlay');
 }
 async function saveSettings(){
   var p=parseInt($('#ePeriod').value),g=parseInt($('#eGrace').value);
   if(!(p>=10)||!(g>=0)){$('#eErr').textContent='period 至少 10，grace 不能为负';return;}
+  if(SEL_TAGS.length<1){$('#eErr').textContent='至少选择 1 个标签';return;}
+  if(SEL_TAGS.length>10){$('#eErr').textContent='最多 10 个标签';return;}
+  var hasOS=SEL_TAGS.some(function(t){return OS_TAGS.indexOf(t)>=0;});
+  if(!hasOS){$('#eErr').textContent='至少包含 1 个操作系统标签';return;}
   try{
-    var r=await api('/api/settings',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({token:EDIT_TOKEN,period:p,grace:g,admin_token:AUTH})});
+    var r=await api('/api/settings',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({token:EDIT_TOKEN,period:p,grace:g,tags:SEL_TAGS,admin_token:AUTH})});
     var j=await r.json();
     if(j.ok){closeModal('editOverlay');toast('已保存');await load();}else $('#eErr').textContent=j.error||('失败 '+r.status);
   }catch(e){$('#eErr').textContent='网络错误';}
@@ -537,7 +604,7 @@ async function addDevice(){
     var j=await r.json();
     if(j.ok){
       $('#aUrl').textContent=location.origin+'/ping/'+j.token+'/'+encodeURIComponent(name);
-      $('#aResult').style.display='block';$('#aSubmit').style.display='none';$('#aErr').textContent='';toast('已创建');await load();
+      $('#aResult').style.display='block';$('#aSubmit').style.display='none';$('#aErr').textContent='';toast('已创建，请在编辑中补充标签');await load();
     }else $('#aErr').textContent=j.error||('失败 '+r.status);
   }catch(e){$('#aErr').textContent='网络错误';}
 }
@@ -555,8 +622,8 @@ async function doDelete(){
   }catch(e){toast('网络错误');}
 }
 async function openSettings(){
-  try{var r=await api('/api/config');CFG=await r.json();}catch(e){CFG={version:'?',check_interval:30,bark_url:''};}
-  showSec('general');openModal('setOverlay');
+  try{var r=await api('/api/config');CFG=await r.json();}catch(e){CFG={version:'?',check_interval:30,bark_url:'',tag_library:[]};}
+  showSec('general');openModal('setOverlay');render();
 }
 function nav(sec){document.querySelectorAll('.set-nav-item').forEach(function(x){x.classList.toggle('active',x.dataset.sec===sec);});}
 async function showSec(sec){
@@ -572,15 +639,13 @@ async function showSec(sec){
       '<div class="set-row"><div><div class="k">Bark URL</div><div class="d">包含设备 key 的完整地址</div></div></div>'+
       '<input type="text" id="nBark" value="'+(CFG.bark_url||'').replace(/"/g,'&quot;')+'" placeholder="https://push.example.com/yourkey">'+
       '<div class="set-actions"><button class="btn ghost" onclick="saveBark()">保存地址</button><button class="btn" onclick="testNotify()">发送测试推送</button></div>';
-  }else if(sec==='strays'){
-    p.innerHTML='<h3>失联上报</h3><p class="hint">已删除设备仍用旧 URL 上报的记录，点击展开明细。</p><div id="setStrays">加载中…</div>'+
-      '<div class="set-actions"><button class="btn ghost" onclick="clearStrays()">清空记录</button></div>';
-    loadStrays();
   }else if(sec==='data'){
     p.innerHTML='<h3>数据</h3><p class="hint">事件与失联记录按 30 天自动清理，也可手动清空。</p>'+
       '<div class="set-row"><div><div class="k">掉线事件历史</div><div class="d">设备 UP/DOWN 与掉线时长</div></div><button class="btn ghost sm" onclick="clearEvents()">清空</button></div>'+
-      '<div class="set-row"><div><div class="k">失联上报记录</div><div class="d">旧 URL 的上报</div></div><button class="btn ghost sm" onclick="clearStrays()">清空</button></div>'+
-      '<div class="set-row"><div><div class="k">设备数量</div><div class="d">当前在管设备</div></div><div style="font-size:16px;font-weight:700">'+(DATA?DATA.devices.length:'-')+'</div></div>';
+      '<div class="set-row"><div><div class="k">设备数量</div><div class="d">当前在管设备</div></div><div style="font-size:16px;font-weight:700">'+(DATA?DATA.devices.length:'-')+'</div></div>'+
+      '<h3 style="margin-top:20px">失联上报</h3><p class="hint">已删除设备仍用旧 URL 上报的记录，点击展开明细。</p><div id="setStrays">加载中…</div>'+
+      '<div class="set-actions"><button class="btn ghost" onclick="clearStrays()">清空失联记录</button></div>';
+    loadStrays();
   }else if(sec==='security'){
     p.innerHTML='<h3>安全</h3><p class="hint">管理令牌用于访问控制面板与所有设置接口。</p>'+
       '<div class="set-row"><div><div class="k">当前令牌</div><div class="d">修改后需用新令牌重新登录</div></div></div>'+
@@ -588,10 +653,13 @@ async function showSec(sec){
       '<div class="set-actions"><button class="btn danger" onclick="changeToken()">修改令牌</button></div>'+
       '<div class="err" id="sErr"></div>';
   }else if(sec==='about'){
+    var repo=(CFG.repo_url||'').replace(/"/g,'&quot;');
     p.innerHTML='<div class="about-card"><div class="about-logo">PulseDeck</div><span class="about-ver">v'+(CFG.version||'?')+'</span>'+
       '<p>设备在线脉搏台。通过心跳上报检测设备存活状态，超时自动推送告警，提供轻量单屏仪表盘与设备管理。</p>'+
       '<p>不依赖第三方协调服务，仅用 Python 标准库实现，可部署在任意低配 Linux 主机。</p>'+
-      '<div class="spec">Python 标准库 · SQLite · Bark 推送<br>单文件部署 · 单端口 14600 · 无外部数据库</div></div>';
+      '<div class="spec">Python 标准库 · SQLite · Bark 推送<br>单文件部署 · 无外部数据库</div>'+
+      (repo?'<div style="margin-top:16px"><a class="btn" href="'+repo+'" target="_blank" rel="noopener"><i data-lucide="github"></i>源代码 · Gitea</a></div>':'')+
+      '</div>';
   }
   icons();
 }
@@ -625,7 +693,7 @@ async function showStray(token,row){
 }
 async function clearStrays(){
   var r=await api('/api/clear-strays',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({admin_token:AUTH})});
-  if(r.ok){toast('已清空');showSec('strays');load();}else toast('失败');
+  if(r.ok){toast('已清空');showSec('data');load();}else toast('失败');
 }
 async function clearEvents(){
   var r=await api('/api/clear-events',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({admin_token:AUTH})});
@@ -702,6 +770,7 @@ class Handler(BaseHTTPRequestHandler):
                 devices.append({
                     "token": d["token"], "name": d["name"], "status": d["status"],
                     "period": d["period"], "grace": d["grace"],
+                    "tags": json.loads(d.get("tags") or "[]"),
                     "age_seconds": int(time.time() - d["last_seen"]) if d["last_seen"] else None,
                     "events": [{"ts": e["ts"], "duration": e["duration"]}
                                for e in self.store.events(d["token"], limit=3)],
@@ -731,6 +800,8 @@ class Handler(BaseHTTPRequestHandler):
                 "config_path": self.cfg.get("_config_path", ""),
                 "db_path": self.cfg.get("_db_path", ""),
                 "log_path": self.cfg.get("log_file", ""),
+                "repo_url": self.cfg.get("repo_url", ""),
+                "tag_library": self.store.all_tags(),
             })
         elif path == "/health":
             self._respond(200, "ok")
@@ -761,7 +832,11 @@ class Handler(BaseHTTPRequestHandler):
             token = "dev-" + secrets.token_hex(8)
             while self.store.has_device(token):
                 token = "dev-" + secrets.token_hex(8)
-            self.store.add_device(token, name, period, grace)
+            tags = body.get("tags", [])
+            tags = [str(t).strip() for t in tags if str(t).strip()][:10]
+            for t in tags:
+                self.store.add_tag(t)
+            self.store.add_device(token, name, period, grace, tags)
             log("REGISTER %s token=%s" % (name, token), self.cfg.get("log_file"))
             self._json(200, {"ok": True, "token": token})
         elif path == "/api/settings":
@@ -774,6 +849,14 @@ class Handler(BaseHTTPRequestHandler):
             if not self.store.update_settings(token, period, grace):
                 self._json(404, {"ok": False, "error": "设备不存在"})
                 return
+            if "tags" in body:
+                tags = [str(t).strip() for t in body["tags"] if str(t).strip()][:10]
+                if len(tags) < 1:
+                    self._json(400, {"ok": False, "error": "至少 1 个标签"})
+                    return
+                for t in tags:
+                    self.store.add_tag(t)
+                self.store.set_tags(token, tags)
             log("SETTINGS %s period=%d grace=%d" % (token, period, grace), self.cfg.get("log_file"))
             self._json(200, {"ok": True})
         elif path == "/api/delete":
@@ -813,6 +896,13 @@ class Handler(BaseHTTPRequestHandler):
             self.store.clear_events()
             log("CLEAR events", self.cfg.get("log_file"))
             self._json(200, {"ok": True})
+        elif path == "/api/tag":
+            name = body.get("name", "").strip()
+            if not name or len(name) > 20:
+                self._json(400, {"ok": False, "error": "标签名 1-20 字符"})
+                return
+            self.store.add_tag(name)
+            self._json(200, {"ok": True, "tags": self.store.all_tags()})
         elif path == "/api/change-token":
             new = body.get("new_token", "").strip()
             if len(new) < 12:

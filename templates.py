@@ -382,7 +382,8 @@ button:focus-visible{outline:2px solid var(--blue);outline-offset:2px}
 .set-pane .hint{font-size:13px;color:var(--label-3,var(--sub));opacity:.85;margin:0 0 18px}
 .set-row{display:flex;justify-content:space-between;align-items:center;gap:16px;padding:12px 0;border-bottom:1px solid var(--line)}
 .set-row .k{font-size:14px;font-weight:600}
-.set-row .d{font-size:12px;color:var(--sub);margin-top:2px}
+.set-row>div:first-child{min-width:0}
+.set-row .d{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .set-row input{max-width:230px}
 .tok-mask{font-size:15px;letter-spacing:2px;color:var(--sub);user-select:none;white-space:nowrap;flex-shrink:0}
 .path-val{font:11px ui-monospace,Consolas,monospace;color:var(--sub);white-space:nowrap;min-width:0;max-width:100%;overflow-x:auto;overflow-y:hidden;scrollbar-width:none;-ms-overflow-style:none;-webkit-overflow-scrolling:touch}
@@ -457,6 +458,7 @@ svg.lucide{width:15px;height:15px;stroke-width:2}
   .set-nav::-webkit-scrollbar{display:none}
   .set-nav-item{width:auto;flex:1 1 0;min-width:0;justify-content:center;white-space:nowrap;padding:9px 6px;min-height:40px;margin-bottom:0;gap:5px;font-size:13px}
   .set-pane{padding:14px 16px}
+  .set-row .d{white-space:normal}
   .set-row{flex-wrap:wrap;gap:8px}
   .set-row>input:not([type=checkbox]):not([type=number]){max-width:none;width:100%;flex-basis:100%}
   .set-row>input[type=number]{max-width:120px}
@@ -1423,14 +1425,14 @@ async function showSec(sec){
     var curT=localStorage.getItem('pd_theme')||'system';
     p.innerHTML='<p class="hint">服务运行参数与外观，修改后立即生效。</p>'+
       '<div class="set-group"><div class="sg-title">外观</div>'+
-      '<div class="set-row"><div><div class="k">主题</div><div class="d">跟随系统、浅色或深色；切换时会自动勾选下方对应的配色方案（默认浅色用「默认（Apple）」、深色用「CGA」）；仅在本机保存</div></div><div class="seg" role="group" aria-label="主题"><button type="button" class="seg-opt'+(curT==='system'?' on':'')+'" data-theme-opt="system" aria-pressed="'+(curT==='system'?'true':'false')+'" onclick="setTheme(\'system\')">跟随系统</button><button type="button" class="seg-opt'+(curT==='light'?' on':'')+'" data-theme-opt="light" aria-pressed="'+(curT==='light'?'true':'false')+'" onclick="setTheme(\'light\')">浅色</button><button type="button" class="seg-opt'+(curT==='dark'?' on':'')+'" data-theme-opt="dark" aria-pressed="'+(curT==='dark'?'true':'false')+'" onclick="setTheme(\'dark\')">深色</button></div></div>'+
-      '<div class="set-row col"><div><div class="k">配色方案</div><div class="d">时间线、标签、状态徽标、上线/离线文字、圆点、时长、卡片与背景、统计数字、按钮与开关等全部颜色都跟随所选方案；浅色与深色各记住一套（默认浅色为「默认（Apple）」、默认深色为「CGA」），切换主题时自动勾选当前这套；仅在本机保存</div></div>'+schemePicker()+'</div>'+'<div class="set-row"><div><div class="k">卡片默认显示</div><div class="d">打开面板时卡片默认展开还是折叠；保存在服务端，所有设备同步。单个卡片的展开折叠状态只在本机保存</div></div><select id="gFold"><option value="expanded"'+(foldDefault()==='expanded'?' selected':'')+'>默认全部展开</option><option value="collapsed"'+(foldDefault()==='collapsed'?' selected':'')+'>默认全部折叠</option></select></div>'+
+      '<div class="set-row"><div><div class="k">主题</div><div class="d">跟随系统或指定深浅色，仅本机保存</div></div><div class="seg" role="group" aria-label="主题"><button type="button" class="seg-opt'+(curT==='system'?' on':'')+'" data-theme-opt="system" aria-pressed="'+(curT==='system'?'true':'false')+'" onclick="setTheme(\'system\')">跟随系统</button><button type="button" class="seg-opt'+(curT==='light'?' on':'')+'" data-theme-opt="light" aria-pressed="'+(curT==='light'?'true':'false')+'" onclick="setTheme(\'light\')">浅色</button><button type="button" class="seg-opt'+(curT==='dark'?' on':'')+'" data-theme-opt="dark" aria-pressed="'+(curT==='dark'?'true':'false')+'" onclick="setTheme(\'dark\')">深色</button></div></div>'+
+      '<div class="set-row col"><div><div class="k">配色方案</div><div class="d">整套界面配色，浅色与深色各记一套</div></div>'+schemePicker()+'</div>'+'<div class="set-row"><div><div class="k">卡片默认显示</div><div class="d">默认展开或折叠</div></div><select id="gFold"><option value="expanded"'+(foldDefault()==='expanded'?' selected':'')+'>默认全部展开</option><option value="collapsed"'+(foldDefault()==='collapsed'?' selected':'')+'>默认全部折叠</option></select></div>'+
       '</div>'+
       '<div class="set-group"><div class="sg-title">运行参数</div>'+
-      '<div class="set-row"><div><div class="k">超时检查间隔</div><div class="d">服务端检查设备超时的周期（秒），不影响上报频率</div></div><input type="number" id="gCi" min="10" data-enter="saveGeneral()" value="'+(CFG.check_interval||30)+'"></div>'+
-      '<div class="set-row"><div><div class="k">状态时间线</div><div class="d">卡片上显示的状态时间线范围，仅在本机保存，不影响其他设备</div></div><select id="gTimeline" onchange="setTimelineMode(this.value)"><option value="both"'+(timelineMode()==='both'?' selected':'')+'>24 小时 + 1 小时</option><option value="24h"'+(timelineMode()==='24h'?' selected':'')+'>仅 24 小时</option><option value="1h"'+(timelineMode()==='1h'?' selected':'')+'>仅 1 小时</option></select></div>'+
-      '<div class="set-row"><div><div class="k">基础 URL</div><div class="d">生成上报地址时使用的域名前缀；留空则用当前访问地址</div></div><input type="text" id="gBase" data-enter="saveGeneral()" value="'+((CFG.base_url||'').replace(/"/g,'&quot;'))+'" placeholder="https://你的域名"></div>'+
-      '<div class="set-row"><div><div class="k">显示服务端设备</div><div class="d">服务端随服务自动在线；隐藏后仅不在面板显示，不影响服务</div></div><label class="sw"><input type="checkbox" role="switch" aria-checked="false" id="gShowLocal" aria-label="显示服务端设备" onchange="toggleShowLocal(this.checked)"'+((DATA&&DATA.devices.some(function(d){return d.is_local&&!d.hidden;}))?' checked':'')+'><span class="sw-track"><span class="sw-thumb"></span></span></label></div>'+
+      '<div class="set-row"><div><div class="k">超时检查间隔</div><div class="d">服务端检查超时的周期（秒）</div></div><input type="number" id="gCi" min="10" data-enter="saveGeneral()" value="'+(CFG.check_interval||30)+'"></div>'+
+      '<div class="set-row"><div><div class="k">状态时间线</div><div class="d">时间线范围</div></div><select id="gTimeline" onchange="setTimelineMode(this.value)"><option value="both"'+(timelineMode()==='both'?' selected':'')+'>24 小时 + 1 小时</option><option value="24h"'+(timelineMode()==='24h'?' selected':'')+'>仅 24 小时</option><option value="1h"'+(timelineMode()==='1h'?' selected':'')+'>仅 1 小时</option></select></div>'+
+      '<div class="set-row"><div><div class="k">基础 URL</div><div class="d">上报地址的域名前缀，留空用当前地址</div></div><input type="text" id="gBase" data-enter="saveGeneral()" value="'+((CFG.base_url||'').replace(/"/g,'&quot;'))+'" placeholder="https://你的域名"></div>'+
+      '<div class="set-row"><div><div class="k">显示服务端设备</div><div class="d">隐藏后仅不在面板显示，不影响服务</div></div><label class="sw"><input type="checkbox" role="switch" aria-checked="false" id="gShowLocal" aria-label="显示服务端设备" onchange="toggleShowLocal(this.checked)"'+((DATA&&DATA.devices.some(function(d){return d.is_local&&!d.hidden;}))?' checked':'')+'><span class="sw-track"><span class="sw-thumb"></span></span></label></div>'+
       '</div>'+
       '<div class="set-actions"><button class="btn" onclick="saveGeneral()">保存并关闭</button></div>';
   }else if(sec==='notify'){
@@ -1444,12 +1446,12 @@ async function showSec(sec){
       '<div class="set-row"><div><div class="k">重要警告音量</div><div class="d">0-10，仅 critical 生效</div></div><select id="nVolume">'+Array.from({length:11},function(_,i){return '<option value="'+i+'"'+(i===(CFG.bark_volume!=null?CFG.bark_volume:5)?' selected':'')+'>'+i+'</option>';}).join('')+'</select></div>'+
       '<div class="set-row"><div><div class="k">循环响铃</div><div class="d">响铃 30 秒，仅 critical 生效</div></div><label class="sw"><input type="checkbox" role="switch" aria-checked="'+(CFG.bark_call==='1'?'true':'false')+'" id="nCall" aria-label="循环响铃"'+(CFG.bark_call==='1'?' checked':'')+'><span class="sw-track"><span class="sw-thumb"></span></span></label></div>'+
       '</div>'+
-      '<div class="set-row"><div><div class="k">提示音</div><div class="d">通知铃声；mute / silence 均为静音，留空用 Bark App 默认</div></div><select id="nSound">'+soundOptions()+'</select></div>'+
+      '<div class="set-row"><div><div class="k">提示音</div><div class="d">通知铃声，留空用 App 默认</div></div><select id="nSound">'+soundOptions()+'</select></div>'+
       '<div class="set-row"><div><div class="k">通知分组</div><div class="d">通知中心的折叠分组</div></div><input type="text" id="nGroup" value="'+(CFG.bark_group||'').replace(/"/g,'&quot;')+'" placeholder="pulsesdeck"></div>'+
       '</div>'+
       '<div class="set-group"><div class="sg-title">可选增强</div>'+
-      '<div class="set-row"><div><div class="k">离线图标</div><div class="d">设备离线通知上显示的图片 URL，仅影响推送外观，留空用 Bark 默认图标</div></div><input type="text" id="nIconOff" placeholder="https://..." value="'+(CFG.bark_icon_offline||'').replace(/"/g,'&quot;')+'"></div>'+
-      '<div class="set-row"><div><div class="k">在线图标</div><div class="d">设备恢复通知上显示的图片 URL，仅影响推送外观，留空用 Bark 默认图标</div></div><input type="text" id="nIconOn" placeholder="https://..." value="'+(CFG.bark_icon_online||'').replace(/"/g,'&quot;')+'"></div>'+
+      '<div class="set-row"><div><div class="k">离线图标</div><div class="d">离线通知的图标 URL，可留空</div></div><input type="text" id="nIconOff" placeholder="https://..." value="'+(CFG.bark_icon_offline||'').replace(/"/g,'&quot;')+'"></div>'+
+      '<div class="set-row"><div><div class="k">在线图标</div><div class="d">恢复通知的图标 URL，可留空</div></div><input type="text" id="nIconOn" placeholder="https://..." value="'+(CFG.bark_icon_online||'').replace(/"/g,'&quot;')+'"></div>'+
       '<div class="set-row"><div><div class="k">点击跳转</div><div class="d">点击通知打开的页面，可空</div></div><input type="text" id="nClick" value="'+(CFG.bark_click_url||'').replace(/"/g,'&quot;')+'" placeholder="https://..."></div>'+
       '</div>'+
       '<div class="set-actions"><button class="btn" onclick="saveBark()">保存并关闭</button><button class="btn ghost" onclick="testNotify()">发送测试推送</button></div>'+
@@ -1464,9 +1466,9 @@ async function showSec(sec){
     var upDevs=allDevs.filter(function(d){return (d.events||[]).some(function(e){return e.kind==='up';});}).length;
     p.innerHTML='<p class="hint">清空操作不可撤销。</p>'+
       '<div class="set-group"><div class="sg-title">历史数据</div>'+
-      '<div class="set-row"><div><div class="k">掉线事件</div><div class="d">所有设备的上线/离线记录，清空后不可恢复</div></div><button class="btn danger sm" onclick="clearEvents()">清空</button></div>'+
+      '<div class="set-row"><div><div class="k">掉线事件</div><div class="d">所有设备的上下线记录，不可恢复</div></div><button class="btn danger sm" onclick="clearEvents()">清空</button></div>'+
       '<div class="set-row"><div><div class="k">事件记录</div><div class="d">当前保存的上线/离线记录条数</div></div><div style="font-size:16px;font-weight:700;font-variant-numeric:tabular-nums">'+evCount+'</div></div>'+
-      '<div class="set-row"><div><div class="k">累计上线设备</div><div class="d">有过上线记录的设备数量（含已隐藏）</div></div><div style="font-size:16px;font-weight:700;font-variant-numeric:tabular-nums">'+upDevs+'</div></div>'+
+      '<div class="set-row"><div><div class="k">累计上线设备</div><div class="d">有过上线记录的设备数（含已隐藏）</div></div><div style="font-size:16px;font-weight:700;font-variant-numeric:tabular-nums">'+upDevs+'</div></div>'+
       '<div class="set-row"><div><div class="k">当前设备</div><div class="d">面板中在管的设备数量</div></div><div style="font-size:16px;font-weight:700;font-variant-numeric:tabular-nums">'+devCount+'</div></div>'+
       '</div>'+
       '<div class="set-group" style="margin-top:24px"><div class="sg-title">运行信息</div>'+
@@ -1477,12 +1479,12 @@ async function showSec(sec){
     }else if(sec==='security'){
     p.innerHTML='<p class="hint">管理令牌用于访问控制面板与所有设置接口。</p>'+
       '<div class="set-group"><div class="sg-title">管理令牌</div>'+
-      '<div class="set-row"><div><div class="k">当前令牌</div><div class="d">用于访问控制面板与所有设置接口，修改后需用新令牌重新登录</div></div><span class="tok-mask" aria-label="已设置管理令牌">'+tokMask()+'</span></div>'+
+      '<div class="set-row"><div><div class="k">当前令牌</div><div class="d">访问凭据，修改后需用新令牌重新登录</div></div><span class="tok-mask" aria-label="已设置管理令牌">'+tokMask()+'</span></div>'+
       '<div class="set-row"><div><div class="k">新令牌</div><div class="d">至少 12 位，建议随机长串</div></div><input type="password" id="sNew" placeholder="输入新令牌" data-enter="changeToken()"><button class="btn danger" onclick="changeToken()">修改令牌</button></div>'+
       '<div class="err" id="sErr"></div>'+
       '</div>'+
       '<div class="set-group"><div class="sg-title">会话</div>'+
-      '<div class="set-row"><div><div class="k">退出登录</div><div class="d">清除本机保存的令牌，下次打开需重新输入</div></div><button class="btn ghost sm" onclick="logout()">退出登录</button></div></div>';
+      '<div class="set-row"><div><div class="k">退出登录</div><div class="d">清除本机令牌，下次需重新输入</div></div><button class="btn ghost sm" onclick="logout()">退出登录</button></div></div>';
   }else if(sec==='about'){
     var repo=(CFG.repo_url||'').replace(/"/g,'&quot;');
     p.innerHTML='<div class="about-card">'+

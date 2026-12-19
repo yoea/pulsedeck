@@ -1,4 +1,4 @@
-const CACHE = 'pulsedeck-v15';
+const CACHE = 'pulsedeck-v16';
 const ASSETS = ['/', '/manifest.webmanifest', '/icon-192.png', '/icon-512.png'];
 
 self.addEventListener('install', function (e) {

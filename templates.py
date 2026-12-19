@@ -108,7 +108,12 @@ button:focus-visible{outline:2px solid var(--blue);outline-offset:2px}
 .badge{font-size:11.5px;font-weight:600;padding:3px 9px;border-radius:999px;white-space:nowrap;flex-shrink:0}
 .badge.up{background:var(--green-bg);color:var(--green)}.badge.down{background:var(--red-bg);color:var(--red)}
 .badge.new,.badge.late{background:var(--orange-bg);color:var(--orange)}
-.tags{display:flex;flex-wrap:wrap;gap:4px;margin-top:7px;overflow:hidden;max-height:44px;line-height:1.5}
+.tags{display:flex;flex-wrap:nowrap;gap:4px;margin-top:7px;padding-bottom:2px;overflow-x:auto;overflow-y:hidden;line-height:1.5;scrollbar-width:none;-ms-overflow-style:none;overscroll-behavior-x:contain;-webkit-overflow-scrolling:touch}
+.tags::-webkit-scrollbar{display:none}
+.tags .tag{flex:0 0 auto}
+.tags.more-r{-webkit-mask-image:linear-gradient(to right,#000 calc(100% - 26px),transparent);mask-image:linear-gradient(to right,#000 calc(100% - 26px),transparent)}
+.tags.more-l{-webkit-mask-image:linear-gradient(to left,#000 calc(100% - 26px),transparent);mask-image:linear-gradient(to left,#000 calc(100% - 26px),transparent)}
+.tags.more-l.more-r{-webkit-mask-image:linear-gradient(to right,transparent,#000 26px,#000 calc(100% - 26px),transparent);mask-image:linear-gradient(to right,transparent,#000 26px,#000 calc(100% - 26px),transparent)}
 .tag{font-size:10.5px;padding:2px 7px;border-radius:5px;line-height:1.5;background:hsl(var(--h,210) 70% 92%);color:hsl(var(--h,210) 65% 28%);white-space:nowrap}
 @media(prefers-color-scheme:dark){.tag{background:hsl(var(--h,210) 45% 22%);color:hsl(var(--h,210) 75% 82%)}}
 .meta{font-size:12px;color:var(--sub);margin-top:6px;font-variant-numeric:tabular-nums;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -245,10 +250,8 @@ svg.lucide{width:15px;height:15px;stroke-width:2}
   .app{height:auto;min-height:100dvh;padding:12px 12px calc(12px + env(safe-area-inset-bottom))}
   .top{gap:5px;margin-bottom:10px}
   .top>*{flex-shrink:0}
-  .brand{flex-shrink:1;min-width:0;gap:6px}
-  .brand h1{overflow:hidden;text-overflow:ellipsis}
-  h1{font-size:18px}
-  .brand img{width:24px;height:24px}
+  .brand{flex-shrink:0;gap:0}
+  .brand h1{position:absolute!important;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
   .stats{display:none}
   .btn-label{display:none}
   .btn{min-height:40px}
@@ -262,7 +265,7 @@ svg.lucide{width:15px;height:15px;stroke-width:2}
   .timeline{height:14px;position:relative;overflow:clip;overflow-clip-margin:12px}
   .timeline::before{content:'';position:absolute;left:0;right:0;top:-10px;bottom:-10px}
   .tl-seg[data-tip-tap]{cursor:pointer}
-  .tags{max-height:48px;gap:3px;margin-top:5px}
+  .tags{gap:3px;margin-top:5px}
   .tag{font-size:9.5px;padding:1px 5px}
   .overlay{padding:10px;align-items:center}
   .modal{padding:16px;max-height:92vh;max-height:92dvh;font-size:15px}
@@ -289,11 +292,7 @@ svg.lucide{width:15px;height:15px;stroke-width:2}
   .popconfirm{width:min(280px,calc(100vw - 24px))}
   .toast{bottom:calc(16px + env(safe-area-inset-bottom));max-width:calc(100vw - 24px);text-align:center}
 }
-@media(max-width:390px){
-  .brand img{display:none}
-}
 @media(max-width:360px){
-  h1{font-size:17px}
   .top{gap:4px}
   .set-nav-item{font-size:12px;padding:9px 6px;gap:4px}
 }
@@ -308,7 +307,7 @@ svg.lucide{width:15px;height:15px;stroke-width:2}
   .brand img{width:26px;height:26px}
   .cards,.cards[data-timeline="both"]{grid-template-columns:repeat(auto-fill,minmax(280px,1fr));grid-auto-rows:max-content;gap:8px}
   .card{padding:9px 12px}
-  .tags{margin-top:4px;max-height:22px;gap:3px}
+  .tags{margin-top:4px;gap:3px}
   .tag{font-size:10px;padding:1px 6px}
   .timeline{height:8px;margin-top:5px}
   .tl-legend{font-size:9px;margin-top:2px}
@@ -558,6 +557,8 @@ function render(){
   if(!DATA)return;
   var cards=$('#cards');
   if(cards)cards.setAttribute('data-timeline',timelineMode());
+  var keepTags={};
+  document.querySelectorAll('#cards .tags').forEach(function(el){var tk=el.getAttribute('data-token');if(tk&&el.scrollLeft)keepTags[tk]=el.scrollLeft;});
   var devs=DATA.devices.filter(function(d){return !d.hidden;}).sort(function(a,b){return (b.is_local?1:0)-(a.is_local?1:0);});
   var up=devs.filter(function(d){return statusOf(d)==='up';}).length;
   var down=devs.filter(function(d){return['down','late'].indexOf(statusOf(d))>=0;}).length;
@@ -566,7 +567,7 @@ function render(){
   $('#foot').innerHTML='© 2026 PulseDeck · v'+v;
   $('#cards').innerHTML=devs.map(function(d){
     var st=statusOf(d);var allEvs=d.events||[];var evs=allEvs.slice(-5).reverse();
-    var tags=(d.tags||[]).slice(0,8).map(function(t){return '<span class="tag" style="'+tagStyle(t)+'">'+t+'</span>';}).join('');
+    var tags=(d.tags||[]).map(function(t){return '<span class="tag" style="'+tagStyle(t)+'">'+t+'</span>';}).join('');
     var bars='<div class="nohistory">暂无动态</div>';
     if(evs.length){
       bars='<div class="bars">'+evs.map(function(e,i){
@@ -580,10 +581,36 @@ function render(){
     }
     var stText=(d.is_local?'本机':(st==='up'?'在线':st==='down'?'离线':st==='late'?'迟到':'未上报'));
     var stDesc=(d.is_local?'服务运行中':(st==='up'?'设备在线':st==='down'?'设备离线':st==='late'?'心跳迟到':'尚未上报'));
-    return'<article class="card" role="article" aria-label="设备 '+d.name+'，状态 '+stDesc+'"><div class="card-head"><span class="card-name" title="'+d.name+'" onclick="openEdit(\''+d.token+'\')" role="button" aria-label="编辑 '+d.name+'">'+d.name+'</span><span class="badge '+st+'" aria-label="状态：'+stDesc+'">'+stText+'</span></div><div class="tags">'+tags+'</div>'+cardTimelines(d,allEvs)+bars+'<div class="card-foot"><button class="iconbtn" onclick="openHistory(\''+d.token+'\')" data-tip="查看全部动态" aria-label="查看全部动态"><i data-lucide="calendar-clock" aria-hidden="true"></i></button><button class="iconbtn" onclick="openEdit(\''+d.token+'\')" data-tip="编辑设备信息" aria-label="编辑设备信息"><i data-lucide="settings-2" aria-hidden="true"></i></button></div></article>';
+    return'<article class="card" role="article" aria-label="设备 '+d.name+'，状态 '+stDesc+'"><div class="card-head"><span class="card-name" title="'+d.name+'" onclick="openEdit(\''+d.token+'\')" role="button" aria-label="编辑 '+d.name+'">'+d.name+'</span><span class="badge '+st+'" aria-label="状态：'+stDesc+'">'+stText+'</span></div><div class="tags" data-token="'+d.token+'">'+tags+'</div>'+cardTimelines(d,allEvs)+bars+'<div class="card-foot"><button class="iconbtn" onclick="openHistory(\''+d.token+'\')" data-tip="查看全部动态" aria-label="查看全部动态"><i data-lucide="calendar-clock" aria-hidden="true"></i></button><button class="iconbtn" onclick="openEdit(\''+d.token+'\')" data-tip="编辑设备信息" aria-label="编辑设备信息"><i data-lucide="settings-2" aria-hidden="true"></i></button></div></article>';
   }).join('');
   icons();
+  document.querySelectorAll('#cards .tags').forEach(function(el){var v=keepTags[el.getAttribute('data-token')];if(v)el.scrollLeft=v;});
+  updateTagScroll();
 }
+function updateTagScroll(){
+  document.querySelectorAll('.tags').forEach(function(el){
+    var over=el.scrollWidth-el.clientWidth>6;
+    el.classList.toggle('more-l',over&&el.scrollLeft>1);
+    el.classList.toggle('more-r',over&&el.scrollLeft<el.scrollWidth-el.clientWidth-1);
+  });
+}
+document.addEventListener('scroll',function(e){
+  var t=e.target;
+  if(t&&t.classList&&t.classList.contains('tags'))updateTagScroll();
+},true);
+window.addEventListener('resize',updateTagScroll);
+// 鼠标滚轮在标签行上转为横向滚动；到边界时交还给页面
+document.addEventListener('wheel',function(e){
+  if(e.shiftKey||e.ctrlKey)return;
+  var el=e.target&&e.target.closest?e.target.closest('.tags'):null;
+  if(!el||el.scrollWidth-el.clientWidth<7)return;
+  var dy=e.deltaY,dx=e.deltaX;
+  if(e.deltaMode===1)dy*=16;else if(e.deltaMode===2)dy*=el.clientWidth;
+  if(Math.abs(dy)<=Math.abs(dx))return;
+  var before=el.scrollLeft;
+  el.scrollLeft=before+dy;
+  if(el.scrollLeft!==before)e.preventDefault();
+},{passive:false});
 function openModal(id){if(!AUTH&&id!=='loginOverlay'){showLogin();return;}hideTip();var el=$('#'+id);el.classList.add('open');icons();if(TOUCH_UI)return;var f=el.querySelector('input:not([readonly]),textarea,button');if(f)setTimeout(function(){try{f.focus();}catch(e){}},50);}
 function closeModal(id){
   if(id==='loginOverlay')return;

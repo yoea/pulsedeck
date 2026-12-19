@@ -17,7 +17,7 @@ button{margin-top:14px;width:100%;background:var(--blue);color:#fff;border:0;bor
 <h1>PulseDeck</h1><p>设备在线脉搏台 · 请输入访问令牌</p>
 <form onsubmit="go();return false">
 <input type="text" name="username" autocomplete="username" value="PulseDeck" tabindex="-1" aria-hidden="true" style="position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0">
-<input type="password" id="t" name="current-password" placeholder="admin_token" autocomplete="current-password" autofocus><div class="err" id="e"></div>
+<input type="password" id="t" name="current-password" placeholder="访问令牌" autocomplete="current-password" autofocus><div class="err" id="e"></div>
 <button type="submit">进入</button>
 </form>
 </div><script>
@@ -374,7 +374,7 @@ svg.lucide{width:15px;height:15px;stroke-width:2}
   <h2 id="loginTitle">PulseDeck</h2><p class="desc">设备在线脉搏台 · 请输入访问令牌</p>
   <form onsubmit="doLogin();return false">
     <input type="text" name="username" autocomplete="username" value="PulseDeck" tabindex="-1" aria-hidden="true" class="vh">
-    <input type="password" id="loginToken" name="current-password" placeholder="admin_token" autocomplete="current-password">
+    <input type="password" id="loginToken" name="current-password" placeholder="访问令牌" autocomplete="current-password">
     <div class="err" id="loginErr"></div>
     <div class="actions"><button class="btn" type="submit">进入</button></div>
   </form>

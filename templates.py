@@ -102,11 +102,13 @@ button:focus-visible{outline:2px solid var(--blue);outline-offset:2px}
 .card-name{font-size:15px;font-weight:700;line-height:1.3;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;cursor:pointer}
 .card-name:hover{opacity:.8}
 .timeline{display:flex;height:12px;border-radius:4px;overflow:hidden;background:var(--line);margin-top:8px;flex-shrink:0}
-.tl-seg{height:100%;flex-shrink:0}
+.tl-seg{height:100%;min-width:0;box-shadow:inset -1px 0 0 var(--card)}
+.tl-seg:last-child{box-shadow:none}
 .tl-seg.up{background:var(--green)}
 .tl-seg.down{background:var(--red)}
 .tl-seg.unknown{background:var(--line)}
 .tl-seg.inferred{background-image:repeating-linear-gradient(135deg,rgba(255,255,255,.34) 0 4px,transparent 4px 8px)}
+.tl-seg.tick{flex:0 0 3px}
 .tl-legend{display:flex;justify-content:space-between;font-size:9.5px;color:var(--sub);margin-top:3px;opacity:.7}
 .badge{font-size:11.5px;font-weight:600;padding:3px 9px;border-radius:999px;white-space:nowrap;flex-shrink:0}
 .badge.up{background:var(--green-bg);color:var(--green)}.badge.down{background:var(--red-bg);color:var(--red)}
@@ -117,8 +119,8 @@ button:focus-visible{outline:2px solid var(--blue);outline-offset:2px}
 .tags.more-r{-webkit-mask-image:linear-gradient(to right,#000 calc(100% - 26px),transparent);mask-image:linear-gradient(to right,#000 calc(100% - 26px),transparent)}
 .tags.more-l{-webkit-mask-image:linear-gradient(to left,#000 calc(100% - 26px),transparent);mask-image:linear-gradient(to left,#000 calc(100% - 26px),transparent)}
 .tags.more-l.more-r{-webkit-mask-image:linear-gradient(to right,transparent,#000 26px,#000 calc(100% - 26px),transparent);mask-image:linear-gradient(to right,transparent,#000 26px,#000 calc(100% - 26px),transparent)}
-.tag{font-size:10.5px;padding:2px 7px;border-radius:5px;line-height:1.5;background:hsl(var(--h,210) 70% 45%);color:#fff;white-space:nowrap}
-@media(prefers-color-scheme:dark){.tag{background:hsl(var(--h,210) 65% 42%);color:#fff}}
+.tag{font-size:10.5px;padding:2px 7px;border-radius:5px;line-height:1.5;background:hsl(var(--h,210) 68% 78%);color:hsl(var(--h,210) 80% 22%);white-space:nowrap}
+@media(prefers-color-scheme:dark){.tag{background:hsl(var(--h,210) 50% 32%);color:hsl(var(--h,210) 85% 86%)}}
 .meta{font-size:12px;color:var(--sub);margin-top:6px;font-variant-numeric:tabular-nums;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .bars{margin-top:auto;padding-top:5px;min-height:0;overflow:hidden}
 .bars-label{font-size:11px;color:var(--sub);margin-bottom:4px;display:flex;align-items:center;justify-content:space-between}
@@ -168,8 +170,8 @@ button:focus-visible{outline:2px solid var(--blue);outline-offset:2px}
 @media(prefers-color-scheme:dark){.tagopt{border-color:hsl(var(--h,210) 40% 35%);background:hsl(var(--h,210) 40% 20%);color:hsl(var(--h,210) 70% 82%)}}
 .tagopt:hover{border-color:var(--blue)}
 .tagopt.disabled{opacity:.35;cursor:not-allowed;pointer-events:none}
-.tagopt.on{background:hsl(var(--h,210) 70% 45%);border-color:hsl(var(--h,210) 70% 45%);color:#fff}
-@media(prefers-color-scheme:dark){.tagopt.on{background:hsl(var(--h,210) 65% 42%);border-color:hsl(var(--h,210) 65% 42%);color:#fff}}
+.tagopt.on{background:hsl(var(--h,210) 68% 78%);border-color:hsl(var(--h,210) 60% 66%);color:hsl(var(--h,210) 80% 22%)}
+@media(prefers-color-scheme:dark){.tagopt.on{background:hsl(var(--h,210) 50% 32%);border-color:hsl(var(--h,210) 50% 44%);color:hsl(var(--h,210) 85% 86%)}}
 .tagopt.candidate{outline:2px solid var(--blue);outline-offset:1px}
 .sel-tag{display:inline-flex;align-items:center;gap:3px;cursor:grab}
 .sel-tag:active{cursor:grabbing}
@@ -559,17 +561,17 @@ function renderTimeline(evs,span,label,nowKind,base){
     cur=bkind; t0=bts;
   }
   points.forEach(function(e){
-    if(e.ts>t0)segs.push({s:t0,e:e.ts,k:cur});
+    segs.push({s:t0,e:e.ts,k:cur});
     cur=e.kind; t0=e.ts;
   });
   if(t0<now)segs.push({s:t0,e:now,k:cur});
   if(!segs.length)segs.push({s:start,e:now,k:null});
   return '<div class="timeline">'+segs.map(function(g){
-    var w=Math.max(0,(g.e-g.s)/span*100);
-    var k=g.k, inferred=false;
+    var dur=Math.max(0,g.e-g.s);
+    var k=g.k, inferred=false, tick=(k&&dur<1);
     if(k===null&&nowKind&&g.e>=now-1){k=nowKind;inferred=true;}
-    var tip=fmtStamp(g.s)+' - '+fmtStamp(g.e)+(inferred?'（无历史记录，按当前状态显示）':'');
-    return '<span class="tl-seg '+(k||'unknown')+(inferred?' inferred':'')+'" style="width:'+w+'%" data-tip="'+tip+'" data-tip-tap="1"></span>';
+    var tip=fmtStamp(g.s)+' - '+fmtStamp(g.e)+(inferred?'（无历史记录，按当前状态显示）':'')+(tick?'（瞬时）':'');
+    return '<span class="tl-seg '+(k||'unknown')+(inferred?' inferred':'')+(tick?' tick':'')+'" style="'+(tick?'flex:0 0 3px':'flex:'+dur.toFixed(3)+' 1 0')+'" data-tip="'+tip+'" data-tip-tap="1"></span>';
   }).join('')+'</div><div class="tl-legend"><span>'+label+'前</span><span>现在</span></div>';
 }
 function cardTimelines(d,allEvs){

@@ -393,6 +393,15 @@ function api(path,opt){
   return fetch(path,opt);
 }
 function fmtDur(sec){if(sec==null)return'进行中';sec=Math.round(sec);if(sec<60)return sec+'s';if(sec<3600)return Math.floor(sec/60)+'m';if(sec<86400)return Math.floor(sec/3600)+'h'+Math.floor(sec%3600/60)+'m';return Math.floor(sec/86400)+'d'+Math.floor(sec%86400/3600)+'h';}
+function fmtDurFull(sec){
+  if(sec==null)return'进行中';
+  sec=Math.max(0,Math.floor(sec));
+  var d=Math.floor(sec/86400),h=Math.floor(sec%86400/3600),m=Math.floor(sec%3600/60),s=sec%60;
+  if(d)return d+'天'+h+'小时';
+  if(h)return h+'小时'+m+'分';
+  if(m)return m+'分'+String(s).padStart(2,'0')+'秒';
+  return s+'秒';
+}
 function fmtTime(ts){var d=new Date(ts*1000);var now=new Date();var y=d.getFullYear();var m=(d.getMonth()+1)+'月'+d.getDate()+'日';var hm=String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0');var yp='';if(y<now.getFullYear()){yp=(now.getFullYear()-y===1)?'去年':y+'年';}return yp+m+' '+hm;}
 function toast(m){var t=$('#toast');t.textContent=m;t.classList.add('show');setTimeout(function(){t.classList.remove('show');},1800);}
 var _confirmResolve=null;
@@ -482,7 +491,7 @@ function render(){
     if(evs.length){
       bars='<div class="bars"><div class="bars-label"><span>最近动态</span><button class="mini-btn" onclick="openHistory(\''+d.token+'\')" data-tip="查看全部动态" aria-label="查看全部动态"><i data-lucide="calendar-clock"></i></button></div>'+evs.map(function(e,i){
         var isUp=(e.kind==='up'); var old=(i>0);
-        var durTxt = e.duration!=null ? fmtDur(e.duration) : fmtDur(Date.now()/1000-e.ts);
+        var durTxt = fmtDurFull(e.duration!=null ? e.duration : Date.now()/1000-e.ts);
         var cls='bar '+(isUp?'up':'down')+(old?' old':'');
         var dcls='d'+(e.duration==null?' ongoing tick':'');
         var attr=e.duration==null?' data-ts="'+e.ts+'"':'';
@@ -664,7 +673,7 @@ function renderHistory(){
   if(HIST.selDay&&days[HIST.selDay]){
     var evs=days[HIST.selDay].slice().reverse();
     list.innerHTML='<div class="hist-day-title">'+HIST.selDay+'</div>'+evs.map(function(e){
-      var isUp=(e.kind==='up');var dur=(e.duration!=null)?fmtDur(e.duration):fmtDur(Date.now()/1000-e.ts);
+      var isUp=(e.kind==='up');var dur=fmtDurFull(e.duration!=null?e.duration:Date.now()/1000-e.ts);
       return '<div class="bar '+(isUp?'up':'down')+'" style="font-size:12px"><span class="dot '+(isUp?'up':'down')+'"></span><span class="t">'+fmtTime(e.ts)+'</span><span class="ev">'+(isUp?'上线':'离线')+'</span><span class="d">'+dur+'</span></div>';
     }).join('');
   }else{
@@ -1006,7 +1015,7 @@ boot();setInterval(load,15000);
 setInterval(function(){
   document.querySelectorAll('.tick[data-ts]').forEach(function(el){
     var ts=parseFloat(el.getAttribute('data-ts'));
-    if(!isNaN(ts))el.textContent=fmtDur(Date.now()/1000-ts);
+    if(!isNaN(ts))el.textContent=fmtDurFull(Date.now()/1000-ts);
   });
 },1000);
 </script>

@@ -49,7 +49,16 @@ class Handler(BaseHTTPRequestHandler):
             rest = [urllib.parse.unquote(x) for x in path[len("/ping/"):].strip("/").split("/")]
             token = rest[-1] if len(rest) >= 2 else ""
             dev_name = rest[0] if len(rest) >= 2 else ""
-            if token and self.store.ping(token, dev_name):
+            ok = False
+            throttled = False
+            if token and dev_name:
+                row = self.store.device_by_token(token)
+                if row:
+                    # 节流：最小接受间隔为 period 的 1/4（至少 3 秒），
+                    # 正常按 period 上报不会被拦，高频刷才会被忽略
+                    floor = max(3, row["period"] // 4)
+                    ok, throttled = self.store.ping(token, dev_name, min_interval=floor)
+            if ok:
                 self._json(200, {
                     "success": True,
                     "version": VERSION,
@@ -74,6 +83,7 @@ class Handler(BaseHTTPRequestHandler):
                     "period": d["period"], "grace": d["grace"],
                     "tags": json.loads(d.get("tags") or "[]"),
                     "description": d.get("description", ""),
+                    "notify": int(d.get("notify", 1)),
                     "age_seconds": int(time.time() - d["last_seen"]) if d["last_seen"] else None,
                     "events": [{"kind": e["kind"], "ts": e["ts"], "duration": e["duration"]}
                                for e in sorted(self.store.events(d["token"], limit=8), key=lambda x: x["ts"])],
@@ -242,6 +252,17 @@ class Handler(BaseHTTPRequestHandler):
             self._save_config()
             log("CONFIG check_interval=%s" % self.cfg.get("check_interval"), self.cfg.get("log_file"))
             self._json(200, {"ok": True})
+        elif path == "/api/notify":
+            token = body.get("token", "")
+            if "enabled" in body:
+                if not self.store.device_by_token(token):
+                    self._json(404, {"ok": False, "error": "设备不存在"})
+                    return
+                self.store.set_notify(token, bool(body["enabled"]))
+                self._json(200, {"ok": True})
+            else:
+                self.store.set_all_notify(bool(body.get("all_enabled", False)))
+                self._json(200, {"ok": True})
         elif path == "/api/test-notify":
             send_bark(self.cfg, "PulseDeck 测试", "如果你收到这条，说明通知通道正常",
                       level=self.cfg.get("bark_level", "active"),

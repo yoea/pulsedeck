@@ -60,7 +60,7 @@ h1{font-size:24px;font-weight:700;letter-spacing:-.02em;margin:0}
 .badge.up{background:var(--green-bg);color:var(--green)}.badge.down{background:var(--red-bg);color:var(--red)}
 .badge.new,.badge.late{background:var(--orange-bg);color:var(--orange)}
 .tags{display:flex;flex-wrap:wrap;gap:4px;margin-top:7px;overflow:hidden;max-height:74px;line-height:1.5}
-.tag{font-size:12px;padding:2px 7px;border-radius:5px;background:hsl(var(--h,210) 70% 92%);color:hsl(var(--h,210) 65% 28%);white-space:nowrap}
+.tag{font-size:10.5px;padding:2px 7px;border-radius:5px;line-height:1.5;background:hsl(var(--h,210) 70% 92%);color:hsl(var(--h,210) 65% 28%);white-space:nowrap}
 @media(prefers-color-scheme:dark){.tag{background:hsl(var(--h,210) 45% 22%);color:hsl(var(--h,210) 75% 82%)}}
 .meta{font-size:12px;color:var(--sub);margin-top:6px;font-variant-numeric:tabular-nums;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .bars{margin-top:auto;padding-top:5px;min-height:0;overflow:hidden}
@@ -103,6 +103,13 @@ h1{font-size:24px;font-weight:700;letter-spacing:-.02em;margin:0}
 .tagopt:hover{border-color:var(--blue)}
 .tagopt.on{background:hsl(var(--h,210) 70% 45%);border-color:hsl(var(--h,210) 70% 45%);color:#fff}
 @media(prefers-color-scheme:dark){.tagopt.on{background:hsl(var(--h,210) 65% 42%);border-color:hsl(var(--h,210) 65% 42%);color:#fff}}
+.danger-icon{color:var(--red)}
+.sw{position:relative;display:inline-flex;align-items:center;cursor:pointer}
+.sw input{position:absolute;opacity:0;width:0;height:0}
+.sw-track{width:38px;height:22px;border-radius:11px;background:var(--line);transition:background .18s;position:relative;display:block}
+.sw-thumb{position:absolute;top:2px;left:2px;width:18px;height:18px;border-radius:50%;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.2);transition:left .18s}
+.sw input:checked + .sw-track{background:var(--green)}
+.sw input:checked + .sw-track .sw-thumb{left:18px}
 .lhint{font-size:10.5px;color:var(--sub);opacity:.75;font-weight:400;margin-left:6px}
 .req{color:var(--red);font-weight:700}
 .popconfirm{position:fixed;z-index:30;background:var(--card);border:1px solid var(--line);border-radius:12px;box-shadow:0 8px 28px rgba(0,0,0,.18);padding:14px 16px;width:280px;display:none}
@@ -171,7 +178,7 @@ svg.lucide{width:15px;height:15px;stroke-width:2}
   <div class="tagpicker" id="eTags"></div>
   <div class="err" id="eErr"></div>
   <div class="actions">
-    <button class="btn ghost" onclick="askDelete(this)"><i data-lucide="trash-2"></i>删除设备</button>
+    <button class="btn ghost" onclick="askDelete(this)" data-tip="删除设备" title="删除设备"><i data-lucide="trash-2" class="danger-icon"></i>删除设备</button>
     <span style="flex:1"></span>
     <button class="btn ghost" onclick="closeModal('editOverlay')">取消</button>
     <button class="btn" onclick="saveSettings()">保存</button>
@@ -235,7 +242,7 @@ function render(){
   var up=devs.filter(function(d){return statusOf(d)==='up';}).length;
   var down=devs.filter(function(d){return['down','late'].indexOf(statusOf(d))>=0;}).length;
   $('#stats').innerHTML='<div class="stat"><span class="num" style="color:var(--blue)">'+devs.length+'</span><span class="lbl">设备</span></div><div class="stat"><span class="num" style="color:var(--green)">'+up+'</span><span class="lbl">在线</span></div><div class="stat"><span class="num" style="color:var(--red)">'+down+'</span><span class="lbl">离线</span></div>';
-  var v=(CFG&&CFG.version)?CFG.version:'1.3.0';
+  var v=(CFG&&CFG.version)?CFG.version:'1.4.0';
   $('#foot').innerHTML='© 2026 PulseDeck · v'+v+' · 设备在线脉搏台';
   $('#cards').innerHTML=devs.map(function(d){
     var st=statusOf(d);var evs=d.events.slice(0,2);
@@ -251,7 +258,7 @@ function render(){
         return'<div class="'+cls+'"><span class="dot '+(isUp?'up':'down')+'"></span><span class="t">'+fmtTime(e.ts)+'</span><span class="ev">'+(isUp?'上线':'离线')+'</span><span class="'+dcls+'">'+durTxt+'</span></div>';
       }).join('')+'</div>';
     }
-    return'<div class="card"><div class="card-head"><span class="card-name" title="'+d.name+'">'+d.name+'</span><span class="badge '+st+'">'+(st==='up'?'在线':st==='down'?'离线':st==='late'?'迟到':'未上报')+'</span></div><div class="tags">'+tags+'</div><div class="meta">'+(d.age_seconds==null?'从未上报':'心跳 '+fmtDur(d.age_seconds)+' 前')+' · '+d.period+'s / '+d.grace+'s</div>'+bars+'<div class="card-foot"><button class="iconbtn" onclick="openEdit(\''+d.token+'\')" data-tip="编辑设备信息" title="编辑设备信息"><i data-lucide="settings-2"></i></button></div></div>';
+    return'<div class="card"><div class="card-head"><span class="card-name" title="'+d.name+'">'+d.name+'</span><span class="badge '+st+'">'+(st==='up'?'在线':st==='down'?'离线':st==='late'?'迟到':'未上报')+'</span></div><div class="tags">'+tags+'</div><div class="meta">'+(d.age_seconds==null?'从未上报':'心跳 '+fmtDur(d.age_seconds)+' 前')+'</div>'+bars+'<div class="card-foot"><button class="iconbtn" onclick="openEdit(\''+d.token+'\')" data-tip="编辑设备信息" title="编辑设备信息"><i data-lucide="settings-2"></i></button></div></div>';
   }).join('');
   icons();
 }
@@ -273,6 +280,24 @@ function renderTags(){
   box.innerHTML=lib.filter(function(t){return SEL_TAGS.indexOf(t)<0;}).map(function(t){return'<span class="tagopt" style="'+tagStyle(t)+'" onclick="toggleTag(\''+t.replace(/'/g,"\\'")+'\',this)">+ '+t+'</span>';}).join('');
 }
 function toggleTag(t){var i=SEL_TAGS.indexOf(t);if(i>=0){SEL_TAGS.splice(i,1);}else{if(SEL_TAGS.length>=10){toast('最多 10 个标签');return;}SEL_TAGS.push(t);}renderTags();}
+function renderNotifyList(){
+  var box=$('#notifyDevs');if(!box||!DATA)return;
+  var allOn=DATA.devices.length>0&&DATA.devices.every(function(d){return d.notify!==0;});
+  var allOff=DATA.devices.every(function(d){return d.notify===0;});
+  $('#swAll').checked=allOn; $('#swAll').indeterminate=!(allOn||allOff);
+  box.innerHTML=DATA.devices.map(function(d){
+    var on=(d.notify!==0);
+    return'<div class="set-row"><div><div class="k">'+d.name+'</div></div><label class="sw"><input type="checkbox" '+(on?'checked':'')+' onchange="toggleNotify(\''+d.token+'\',this.checked)"><span class="sw-track"><span class="sw-thumb"></span></span></label></div>';
+  }).join('');
+}
+async function toggleNotify(token,enabled){
+  var r=await api('/api/notify',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({token:token,enabled:enabled,admin_token:AUTH})});
+  if(r.ok){await load();renderNotifyList();}else toast('保存失败');
+}
+async function toggleAll(enabled){
+  var r=await api('/api/notify',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({all_enabled:enabled,admin_token:AUTH})});
+  if(r.ok){await load();renderNotifyList();toast(enabled?'已全部开启':'已全部关闭');}else toast('保存失败');
+}
 function openEdit(token){
   var d=DATA.devices.find(function(x){return x.token===token;});if(!d)return;
   EDIT_TOKEN=token;SEL_TAGS=(d.tags||[]).slice();
@@ -364,7 +389,11 @@ async function showSec(sec){
       '<div class="set-row"><div><div class="k">离线图标</div><div class="d">离线通知的图标 URL（可空）</div></div><input type="text" id="nIconOff" value="'+(CFG.bark_icon_offline||'').replace(/"/g,'&quot;')+'"></div>'+
       '<div class="set-row"><div><div class="k">在线图标</div><div class="d">恢复通知的图标 URL（可空）</div></div><input type="text" id="nIconOn" value="'+(CFG.bark_icon_online||'').replace(/"/g,'&quot;')+'"></div>'+
       '<div class="set-row"><div><div class="k">点击跳转</div><div class="d">点击通知打开的页面（可空）</div></div><input type="text" id="nClick" value="'+(CFG.bark_click_url||'').replace(/"/g,'&quot;')+'" placeholder="https://..."></div>'+
-      '<div class="set-actions"><button class="btn ghost" onclick="saveBark()">保存</button><button class="btn" onclick="testNotify()">发送测试推送</button></div>';
+      '<div class="set-actions"><button class="btn ghost" onclick="saveBark()">保存</button><button class="btn" onclick="testNotify()">发送测试推送</button></div>'+
+      '<h3 style="margin-top:28px">设备通知开关</h3><p class="hint">关闭后该设备离线/恢复不推送。</p>'+
+      '<div class="set-row"><div><div class="k">全部</div><div class="d">一键开启或关闭所有设备通知</div></div><label class="sw"><input type="checkbox" id="swAll" onchange="toggleAll(this.checked)"><span class="sw-track"><span class="sw-thumb"></span></span></label></div>'+
+      '<div id="notifyDevs"></div>';
+    renderNotifyList();
   }else if(sec==='data'){
     p.innerHTML='<h3>数据</h3><p class="hint">事件与失联记录按 30 天自动清理，也可手动清空。</p>'+
       '<div class="set-row"><div><div class="k">掉线事件历史</div><div class="d">设备 UP/DOWN 与掉线时长</div></div><button class="btn ghost sm" onclick="clearEvents()">清空</button></div>'+

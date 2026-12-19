@@ -11,7 +11,8 @@ CREATE TABLE IF NOT EXISTS devices (
     last_seen REAL NOT NULL DEFAULT 0,
     status TEXT NOT NULL DEFAULT 'new',
     tags TEXT NOT NULL DEFAULT '[]',
-    description TEXT NOT NULL DEFAULT ''
+    description TEXT NOT NULL DEFAULT '',
+    notify INTEGER NOT NULL DEFAULT 1
 );
 CREATE TABLE IF NOT EXISTS events (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -50,6 +51,8 @@ class Store:
                 conn.execute("ALTER TABLE devices ADD COLUMN tags TEXT NOT NULL DEFAULT '[]'")
             if "description" not in cols:
                 conn.execute("ALTER TABLE devices ADD COLUMN description TEXT NOT NULL DEFAULT ''")
+            if "notify" not in cols:
+                conn.execute("ALTER TABLE devices ADD COLUMN notify INTEGER NOT NULL DEFAULT 1")
             conn.commit()
         finally:
             conn.close()
@@ -59,16 +62,50 @@ class Store:
         conn.row_factory = sqlite3.Row
         return conn
 
-    def ping(self, token, name=None):
+    def device_by_token(self, token):
         conn = self._conn()
         try:
+            r = conn.execute("SELECT * FROM devices WHERE token=?", (token,)).fetchone()
+            return dict(r) if r else None
+        finally:
+            conn.close()
+
+    def ping(self, token, name=None, min_interval=0):
+        """更新 last_seen。min_interval>0 时距上次更新不足该秒数的重复请求被忽略，
+        返回 (ok, throttled)。ok 表示设备存在（名/token 匹配）。"""
+        conn = self._conn()
+        try:
+            row = conn.execute("SELECT last_seen, period, grace FROM devices WHERE token=?", (token,)).fetchone()
+            if not row:
+                return False, False
             if name is not None:
-                cur = conn.execute("UPDATE devices SET last_seen=? WHERE token=? AND name=?",
-                                   (time.time(), token, name))
-            else:
-                cur = conn.execute("UPDATE devices SET last_seen=? WHERE token=?", (time.time(), token))
+                nm = conn.execute("SELECT name FROM devices WHERE token=?", (token,)).fetchone()
+                if not nm or nm["name"] != name:
+                    return False, False
+            now = time.time()
+            last = row["last_seen"]
+            floor = max(min_interval, 0)
+            if last and floor and (now - last) < floor:
+                return True, True
+            conn.execute("UPDATE devices SET last_seen=? WHERE token=?", (now, token))
             conn.commit()
-            return cur.rowcount > 0
+            return True, False
+        finally:
+            conn.close()
+
+    def set_notify(self, token, enabled):
+        conn = self._conn()
+        try:
+            conn.execute("UPDATE devices SET notify=? WHERE token=?", (1 if enabled else 0, token))
+            conn.commit()
+        finally:
+            conn.close()
+
+    def set_all_notify(self, enabled):
+        conn = self._conn()
+        try:
+            conn.execute("UPDATE devices SET notify=?", (1 if enabled else 0,))
+            conn.commit()
         finally:
             conn.close()
 
@@ -232,9 +269,20 @@ class Store:
             conn.close()
 
     def all_tags(self):
+        """按使用频率（在 devices.tags 里出现次数）降序排列，同频按名称。"""
         conn = self._conn()
         try:
-            return [r[0] for r in conn.execute("SELECT name FROM tag_library ORDER BY name")]
+            rows = conn.execute("SELECT name FROM tag_library").fetchall()
+            lib = [r["name"] for r in rows]
+            usage = {}
+            for r in conn.execute("SELECT tags FROM devices"):
+                try:
+                    for t in json.loads(r["tags"] or "[]"):
+                        usage[t] = usage.get(t, 0) + 1
+                except Exception:
+                    pass
+            lib.sort(key=lambda t: (-usage.get(t, 0), t))
+            return lib
         finally:
             conn.close()
 

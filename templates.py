@@ -165,13 +165,13 @@ svg.lucide{width:15px;height:15px;stroke-width:2}
 
 <div class="overlay" id="editOverlay"><div class="modal">
   <h2>编辑设备信息</h2><p class="desc" id="editName"></p>
-  <label>设备名称</label><input type="text" id="eName" maxlength="60" data-enter="saveSettings()">
+  <label>设备名称</label><input type="text" id="eName" maxlength="60" data-enter="saveSettings(true)">
   <label>上报 URL</label>
   <div class="urlrow"><input type="text" id="eUrl" readonly onfocus="this.select()" onclick="this.select()"><button class="iconbtn" onclick="copyText(document.getElementById('eUrl').value)" data-tip="复制" title="复制"><i data-lucide="copy"></i></button><button class="iconbtn" onclick="resetUrl()" data-tip="重设" title="重设"><i data-lucide="refresh-cw"></i></button></div>
   <label>设备描述（100 字内）</label>
-  <input type="text" id="eDesc" maxlength="100" placeholder="例如：办公室文件服务器" data-enter="saveSettings()">
-  <label>Period（秒）<span class="lhint">期望心跳间隔，超过这个时间未收到上报开始计时</span></label><input type="number" id="ePeriod" min="10" data-enter="saveSettings()">
-  <label>Grace（秒）<span class="lhint">宽限期，迟到的容忍时间，超过 Period + Grace 判离线</span></label><input type="number" id="eGrace" min="0" data-enter="saveSettings()">
+  <input type="text" id="eDesc" maxlength="100" placeholder="例如：办公室文件服务器" data-enter="saveSettings(true)">
+  <label>Period（秒）<span class="lhint">期望心跳间隔，超过这个时间未收到上报开始计时</span></label><input type="number" id="ePeriod" min="10" data-enter="saveSettings(true)">
+  <label>Grace（秒）<span class="lhint">宽限期，迟到的容忍时间，超过 Period + Grace 判离线</span></label><input type="number" id="eGrace" min="0" data-enter="saveSettings(true)">
   <label>标签（最多打 10 个）</label>
   <div class="tagpicker" id="eTagsSel" style="margin-bottom:6px;padding-bottom:6px;border-bottom:1px solid var(--line)"></div>
   <label style="margin-top:2px;font-size:11px">可选标签</label>
@@ -180,8 +180,8 @@ svg.lucide{width:15px;height:15px;stroke-width:2}
   <div class="actions">
     <button class="btn ghost" onclick="askDelete(this)" data-tip="删除设备" title="删除设备"><i data-lucide="trash-2" class="danger-icon"></i>删除设备</button>
     <span style="flex:1"></span>
-    <button class="btn ghost" onclick="closeModal('editOverlay')">取消</button>
-    <button class="btn" onclick="saveSettings()">保存</button>
+    <button class="btn ghost" onclick="saveSettings(true)">保存</button>
+    <button class="btn" onclick="saveSettings()">保存并关闭</button>
   </div>
 </div></div>
 
@@ -226,7 +226,7 @@ const $=s=>document.querySelector(s);
 let DATA=null, EDIT_TOKEN='', CFG=null, SEL_TAGS=[];
 function api(path,opt){var sep=path.indexOf('?')>=0?'&':'?';return fetch(path+sep+'token='+encodeURIComponent(AUTH),opt);}
 function fmtDur(sec){if(sec==null)return'进行中';sec=Math.round(sec);if(sec<60)return sec+'s';if(sec<3600)return Math.floor(sec/60)+'m';if(sec<86400)return Math.floor(sec/3600)+'h'+Math.floor(sec%3600/60)+'m';return Math.floor(sec/86400)+'d'+Math.floor(sec%86400/3600)+'h';}
-function fmtTime(ts){var d=new Date(ts*1000);return(d.getMonth()+1)+'/'+d.getDate()+' '+String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0');}
+function fmtTime(ts){var d=new Date(ts*1000);var now=new Date();var y=d.getFullYear();var m=(d.getMonth()+1)+'月'+d.getDate()+'日';var hm=String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0');var yp='';if(y<now.getFullYear()){yp=(now.getFullYear()-y===1)?'去年':y+'年';}return yp+m+' '+hm;}
 function toast(m){var t=$('#toast');t.textContent=m;t.classList.add('show');setTimeout(function(){t.classList.remove('show');},1800);}
 function icons(){if(window.lucide)lucide.createIcons();}
 function hashHue(t){var h=0;for(var i=0;i<t.length;i++)h=(h*31+t.charCodeAt(i))>>>0;return h%360;}
@@ -307,7 +307,7 @@ function openEdit(token){
   $('#ePeriod').value=d.period;$('#eGrace').value=d.grace;$('#eErr').textContent='';
   renderTags();openModal('editOverlay');
 }
-async function saveSettings(){
+async function saveSettings(keepOpen){
   var p=parseInt($('#ePeriod').value),g=parseInt($('#eGrace').value);
   if(!(p>=10)||!(g>=0)){$('#eErr').textContent='period 至少 10，grace 不能为负';return;}
   if(SEL_TAGS.length>10){$('#eErr').textContent='最多 10 个标签';return;}
@@ -325,7 +325,7 @@ async function saveSettings(){
     var desc=$('#eDesc').value.trim();
     var r3=await api('/api/description',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({token:EDIT_TOKEN,description:desc,admin_token:AUTH})});
     var j3=await r3.json();if(!j3.ok){$('#eErr').textContent=j3.error||'描述保存失败';return;}
-    closeModal('editOverlay');toast('已保存');await load();
+    if(!keepOpen)closeModal('editOverlay');toast('已保存');await load();
   }catch(e){$('#eErr').textContent='网络错误';}
 }
 async function resetUrl(){

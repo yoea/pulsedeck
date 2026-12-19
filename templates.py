@@ -636,8 +636,9 @@ function renderHistory(){
     cells+='<button class="cal-day'+(has?' has':'')+(k===HIST.selDay?' sel':'')+'"'+(has?' onclick="selHistDay(\''+k+'\')"':' disabled')+' aria-label="'+yy+'年'+mm+'月'+d+'日'+(has?'，有动态':'，无动态')+'"'+(k===HIST.selDay?' aria-pressed="true"':'')+'>'+d+'</button>';
   }
   cells+='</div>';
-  var prev=new Date(yy,mm-2,1),next=new Date(yy,mm,1);
-  $('#histCal').innerHTML='<div class="cal-month"><button class="cal-nav" onclick="histMonth(-1)" aria-label="上个月" title="上个月" '+(prev.getFullYear()<2000?'disabled':'')+'>‹</button><span>'+yy+'年'+mm+'月</span><button class="cal-nav" onclick="histMonth(1)" aria-label="下个月" title="下个月">›</button></div>'+cells;
+  var months=histMonths(),mi=months.indexOf(HIST.ym);
+  var canPrev=mi>0,canNext=mi>=0&&mi<months.length-1;
+  $('#histCal').innerHTML='<div class="cal-month"><button class="cal-nav" onclick="histMonth(-1)" aria-label="更早的动态" title="更早的动态" '+(canPrev?'':'disabled')+'>‹</button><span>'+yy+'年'+mm+'月</span><button class="cal-nav" onclick="histMonth(1)" aria-label="更新的动态" title="更新的动态" '+(canNext?'':'disabled')+'>›</button></div>'+cells;
   if(hasMonth&&!HIST.selDay){
     // 默认选本月最近一天
     var ms=all.filter(function(e){return histMonKey(e.ts)===HIST.ym;});
@@ -655,11 +656,15 @@ function renderHistory(){
   }
   icons();
 }
+function histMonths(){
+  var s={};HIST.all.forEach(function(e){s[histMonKey(e.ts)]=1;});
+  return Object.keys(s).sort();
+}
 function histMonth(delta){
-  var [yy,mm]=HIST.ym.split('-').map(Number);
-  var d=new Date(yy,mm-1+delta,1);
-  HIST.ym=d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0');
-  HIST.selDay='';
+  var months=histMonths(),i=months.indexOf(HIST.ym);
+  if(i<0)return;
+  var j=i+delta;if(j<0||j>=months.length)return;
+  HIST.ym=months[j];HIST.selDay='';
   renderHistory();
 }
 function selHistDay(k){HIST.selDay=k;renderHistory();}

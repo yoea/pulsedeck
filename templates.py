@@ -43,7 +43,14 @@ PAGE = r"""<!DOCTYPE html>
 @media(prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#181818;--card:#252526;--ink:#f5f5f7;--sub:#9d9d9d;--line:#3c3c3c;--blue:#0a84ff;--green:#30d158;--orange:#ff9f0a;--red:#ff453a;--green-bg:rgba(48,209,88,.15);--red-bg:rgba(255,69,58,.15);--orange-bg:rgba(255,159,10,.15);--blue-bg:rgba(10,132,255,.16)}}
 :root[data-theme="dark"]{color-scheme:dark;--bg:#181818;--card:#252526;--ink:#f5f5f7;--sub:#9d9d9d;--line:#3c3c3c;--blue:#0a84ff;--green:#30d158;--orange:#ff9f0a;--red:#ff453a;--green-bg:rgba(48,209,88,.15);--red-bg:rgba(255,69,58,.15);--orange-bg:rgba(255,159,10,.15);--blue-bg:rgba(10,132,255,.16)}
 :root[data-theme="system"]{color-scheme:light dark}
-*{box-sizing:border-box}html,body{height:100%;height:100dvh}
+*{box-sizing:border-box;scrollbar-width:thin;scrollbar-color:rgba(128,128,128,.42) transparent}
+*::-webkit-scrollbar{width:6px;height:6px}
+*::-webkit-scrollbar-track{background:transparent}
+*::-webkit-scrollbar-thumb{background:rgba(128,128,128,.42);border-radius:3px}
+*::-webkit-scrollbar-thumb:hover{background:rgba(128,128,128,.7)}
+*::-webkit-scrollbar-button{display:none}
+*::-webkit-scrollbar-corner{background:transparent}
+html,body{height:100%;height:100dvh}
 body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;-webkit-font-smoothing:antialiased;overflow:hidden}
 .app{height:100vh;height:100dvh;display:flex;flex-direction:column;padding:18px 24px 10px;max-width:1500px;margin:0 auto}
 .top{display:flex;align-items:center;gap:12px;flex-shrink:0;margin-bottom:12px}
@@ -167,7 +174,7 @@ button:focus-visible{outline:2px solid var(--blue);outline-offset:2px}
 .sw input{position:absolute;opacity:0;width:0;height:0}
 .sw-track{width:38px;height:22px;border-radius:11px;background:var(--line);transition:background .18s;position:relative;display:block}
 .sw-thumb{position:absolute;top:2px;left:2px;width:18px;height:18px;border-radius:50%;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.2);transition:left .18s}
-.sw input:checked + .sw-track{background:var(--green)}
+.sw input:checked + .sw-track{background:var(--blue)}
 .sw input:checked + .sw-track .sw-thumb{left:18px}
 .lhint{font-size:10.5px;color:var(--sub);opacity:.75;font-weight:400;margin-left:6px}
 .req{color:var(--red);font-weight:700}
@@ -252,7 +259,8 @@ svg.lucide{width:15px;height:15px;stroke-width:2}
   .card{padding:12px 14px;overflow:hidden}
   .bars{overflow:hidden}
   .bar.e2{display:none}
-  .timeline{height:24px}
+  .timeline{height:14px;position:relative;overflow:clip;overflow-clip-margin:12px}
+  .timeline::before{content:'';position:absolute;left:0;right:0;top:-10px;bottom:-10px}
   .tl-seg[data-tip-tap]{cursor:pointer}
   .tags{max-height:48px;gap:3px;margin-top:5px}
   .tag{font-size:9.5px;padding:1px 5px}
@@ -857,16 +865,15 @@ async function saveSettings(keepOpen){
   }catch(e){$('#eErr').textContent='网络错误';}
 }
 async function resetUrl(){
-  if(!await askConfirm('重设上报 URL','重设后旧 URL 立即失效，已配置在设备上的定时任务需同步更新。确定继续？','确认重设'))return;
+  if(!await askConfirm('重设上报 URL','重设后旧 URL 立即失效，已配置在设备上的定时任务需同步更新。确定继续？','确认重设',{danger:true}))return;
   var r=await api('/api/reset-token',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({token:EDIT_TOKEN})});
   var j=await r.json();
   if(j.ok){EDIT_TOKEN=j.token;var d=DATA.devices.find(function(x){return x.token===j.token;});$('#eUrl').value=d?reportUrl(d):'';toast('已生成新 URL');await load();}
   else toast(j.error||'失败');
 }
 async function hideLocal(){
-  if(!await askConfirm('隐藏本机设备','本机设备将从面板隐藏，可在 设置→常规 中重新显示。','确认隐藏'))return;
   var r=await api('/api/hide',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({token:EDIT_TOKEN,hidden:true})});
-  if(r.ok){closeModal('editOverlay');toast('已隐藏');await load();}else toast('失败');
+  if(r.ok){closeModal('editOverlay');toast('已隐藏本机，可在设置→常规重新显示');await load();}else toast('失败');
 }
 function openAdd(){if(!AUTH){showLogin();return;}$('#aName').value='';$('#aPeriod').value=300;$('#aGrace').value=120;$('#aErr').textContent='';$('#aResult').style.display='none';$('#aSubmit').style.display='';openModal('addOverlay');}
 async function addDevice(){
@@ -946,10 +953,12 @@ async function showSec(sec){
   nav(sec);var p=$('#setPane');
   if(sec==='general'){
     p.innerHTML='<p class="hint">服务运行参数，修改后立即生效。</p>'+
+      '<div class="set-group"><div class="sg-title">运行参数</div>'+
       '<div class="set-row"><div><div class="k">超时检查间隔</div><div class="d">服务端检查设备超时的周期（秒），不影响上报频率</div></div><input type="number" id="gCi" min="10" data-enter="saveGeneral()" value="'+(CFG.check_interval||30)+'"></div>'+
       '<div class="set-row"><div><div class="k">状态时间线</div><div class="d">卡片上显示的状态时间线范围，仅在本机保存，不影响其他设备</div></div><select id="gTimeline" onchange="setTimelineMode(this.value)"><option value="both"'+(timelineMode()==='both'?' selected':'')+'>24 小时 + 1 小时</option><option value="24h"'+(timelineMode()==='24h'?' selected':'')+'>仅 24 小时</option><option value="1h"'+(timelineMode()==='1h'?' selected':'')+'>仅 1 小时</option></select></div>'+
       '<div class="set-row"><div><div class="k">基础 URL</div><div class="d">生成上报地址时使用的域名前缀；留空则用当前访问地址</div></div><input type="text" id="gBase" data-enter="saveGeneral()" value="'+((CFG.base_url||'').replace(/"/g,'&quot;'))+'" placeholder="https://你的域名"></div>'+
       '<div class="set-row"><div><div class="k">显示本机设备</div><div class="d">本机随服务自动在线；隐藏后仅不在面板显示，不影响服务</div></div><label class="sw"><input type="checkbox" role="switch" aria-checked="false" id="gShowLocal" aria-label="显示本机设备" onchange="toggleShowLocal(this.checked)"'+((DATA&&DATA.devices.some(function(d){return d.is_local&&!d.hidden;}))?' checked':'')+'><span class="sw-track"><span class="sw-thumb"></span></span></label></div>'+
+      '</div>'+
       '<div class="set-actions"><button class="btn" onclick="saveGeneral()">保存并关闭</button></div>';
   }else if(sec==='notify'){
     p.innerHTML='<p class="hint">设备离线或恢复时通过 Bark 推送到手机。</p>'+
@@ -976,10 +985,16 @@ async function showSec(sec){
       '<div id="notifyDevs"></div></div>';
     renderNotifyList();
     }else if(sec==='data'){
+    var allDevs=(DATA&&DATA.devices)||[];
+    var devCount=allDevs.length;
+    var evCount=allDevs.reduce(function(n,d){return n+((d.events||[]).length);},0);
+    var upDevs=allDevs.filter(function(d){return (d.events||[]).some(function(e){return e.kind==='up';});}).length;
     p.innerHTML='<p class="hint">清空操作不可撤销。</p>'+
       '<div class="set-group"><div class="sg-title">历史数据</div>'+
-      '<div class="set-row"><div><div class="k">掉线事件</div><div class="d">所有上线/离线记录，永久保留</div></div><button class="btn ghost sm" onclick="clearEvents()">清空</button></div>'+
-      '<div class="set-row"><div><div class="k">设备数量</div><div class="d">当前在管设备</div></div><div style="font-size:16px;font-weight:700">'+(DATA?DATA.devices.length:'-')+'</div></div>'+
+      '<div class="set-row"><div><div class="k">掉线事件</div><div class="d">所有设备的上线/离线记录，清空后不可恢复</div></div><button class="btn danger sm" onclick="clearEvents()">清空</button></div>'+
+      '<div class="set-row"><div><div class="k">事件记录</div><div class="d">当前保存的上线/离线记录条数</div></div><div style="font-size:16px;font-weight:700;font-variant-numeric:tabular-nums">'+evCount+'</div></div>'+
+      '<div class="set-row"><div><div class="k">累计上线设备</div><div class="d">有过上线记录的设备数量（含已隐藏）</div></div><div style="font-size:16px;font-weight:700;font-variant-numeric:tabular-nums">'+upDevs+'</div></div>'+
+      '<div class="set-row"><div><div class="k">当前设备</div><div class="d">面板中在管的设备数量</div></div><div style="font-size:16px;font-weight:700;font-variant-numeric:tabular-nums">'+devCount+'</div></div>'+
       '</div>'+
       '<div class="set-group" style="margin-top:24px"><div class="sg-title">运行信息</div>'+
       '<div class="set-row"><div><div class="k">配置文件</div><div class="d">服务级设置存放位置</div></div><div style="font:11px ui-monospace,monospace;color:var(--sub)">'+(CFG.config_path||'')+'</div></div>'+
@@ -988,11 +1003,13 @@ async function showSec(sec){
       '</div>';
     }else if(sec==='security'){
     p.innerHTML='<p class="hint">管理令牌用于访问控制面板与所有设置接口。</p>'+
-      '<div class="set-row"><div><div class="k">当前令牌</div><div class="d">修改后需用新令牌重新登录</div></div></div>'+
-      '<input type="password" id="sNew" placeholder="新令牌（至少 12 位）" data-enter="changeToken()">'+
-      '<div class="set-actions"><button class="btn danger" onclick="changeToken()">修改令牌</button></div>'+
+      '<div class="set-group"><div class="sg-title">管理令牌</div>'+
+      '<div class="set-row"><div><div class="k">当前令牌</div><div class="d">用于访问控制面板与所有设置接口，修改后需用新令牌重新登录</div></div></div>'+
+      '<div class="set-row"><div><div class="k">新令牌</div><div class="d">至少 12 位，建议随机长串</div></div><input type="password" id="sNew" placeholder="输入新令牌" data-enter="changeToken()"></div>'+
+      '<div class="set-actions" style="margin-top:6px"><button class="btn danger" onclick="changeToken()">修改令牌</button></div>'+
       '<div class="err" id="sErr"></div>'+
-      '<div class="set-group" style="margin-top:24px"><div class="sg-title">会话</div>'+
+      '</div>'+
+      '<div class="set-group"><div class="sg-title">会话</div>'+
       '<div class="set-row"><div><div class="k">退出登录</div><div class="d">清除本机保存的令牌，下次打开需重新输入</div></div><button class="btn ghost sm" onclick="logout()">退出登录</button></div></div>';
   }else if(sec==='about'){
     var repo=(CFG.repo_url||'').replace(/"/g,'&quot;');
@@ -1051,12 +1068,14 @@ async function testNotify(){
   if(r.ok)toast('测试推送已发出');else toast('推送失败');
 }
 async function clearEvents(){
+  if(!await askConfirm('清空掉线事件','将删除所有设备的上线与离线记录，状态时间线与历史动态会一并清空。此操作不可撤销，设备及其配置不受影响。','确认清空',{cancelText:'取消',danger:true}))return;
   var r=await api('/api/clear-events',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({})});
-  if(r.ok){toast('已清空');load();}else toast('失败');
+  if(r.ok){toast('已清空全部掉线事件');load();}else toast('失败');
 }
 async function changeToken(){
   var n=$('#sNew').value.trim();
   if(n.length<12){$('#sErr').textContent='新令牌至少 12 位';return;}
+  if(!await askConfirm('修改管理令牌','修改后当前会话会立即退出，需要用新令牌重新登录。请先确认已记下新令牌，忘记后将无法访问面板。','确认修改',{cancelText:'取消',danger:true}))return;
   var r=await api('/api/change-token',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({new_token:n})});
   var j=await r.json();
   if(j.ok){toast('已修改，请用新令牌重新登录');AUTH='';localStorage.removeItem('pd_token');setTimeout(function(){showLogin();},1200);}

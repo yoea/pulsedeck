@@ -1,0 +1,274 @@
+#!/usr/bin/env python3
+"""PulseDeck HTTP 路由与接口。"""
+import json, os, re, secrets, time, urllib.parse
+from datetime import datetime
+from http.server import BaseHTTPRequestHandler
+
+from config import VERSION, log, valid_name
+from notify import send_bark
+from templates import PAGE, LOGIN_PAGE
+
+
+class Handler(BaseHTTPRequestHandler):
+    cfg = None
+    store = None
+
+    def _respond(self, code, text, ctype="text/plain; charset=utf-8"):
+        data = text.encode("utf-8")
+        self.send_response(code)
+        self.send_header("Content-Type", ctype)
+        self.send_header("Content-Length", str(len(data)))
+        self.send_header("Cache-Control", "no-store")
+        self.end_headers()
+        self.wfile.write(data)
+
+    def _json(self, code, obj):
+        self._respond(code, json.dumps(obj, ensure_ascii=False), "application/json; charset=utf-8")
+
+    def _auth(self, token):
+        expected = self.cfg.get("admin_token", "")
+        return bool(expected) and token == expected
+
+    def _qtoken(self):
+        q = urllib.parse.parse_qs(urllib.parse.urlsplit(self.path).query)
+        return q.get("token", [""])[0]
+
+    def do_GET(self):
+        parts = urllib.parse.urlsplit(self.path)
+        path = parts.path
+        if path == "/":
+            t = self._qtoken()
+            if self._auth(t):
+                self._respond(200, PAGE.replace("__AUTH_TOKEN__", t), "text/html; charset=utf-8")
+            else:
+                self._respond(200, LOGIN_PAGE, "text/html; charset=utf-8")
+        elif path == "/icon.svg":
+            with open(os.path.join(ROOT, "pulsedeck-icon.svg"), encoding="utf-8") as f:
+                self._respond(200, f.read(), "image/svg+xml; charset=utf-8")
+        elif path.startswith("/ping/"):
+            rest = [urllib.parse.unquote(x) for x in path[len("/ping/"):].strip("/").split("/")]
+            token = rest[-1] if len(rest) >= 2 else ""
+            if token and self.store.ping(token):
+                self._json(200, {
+                    "success": True,
+                    "version": VERSION,
+                    "time": datetime.now().isoformat(timespec="seconds"),
+                })
+            else:
+                self.store.add_stray(token)
+                self._respond(404, "unknown token")
+        elif path == "/api/dashboard":
+            if not self._auth(self._qtoken()):
+                self._json(401, {"error": "unauthorized"})
+                return
+            devices = []
+            for d in self.store.all():
+                devices.append({
+                    "token": d["token"], "name": d["name"], "status": d["status"],
+                    "period": d["period"], "grace": d["grace"],
+                    "tags": json.loads(d.get("tags") or "[]"),
+                    "description": d.get("description", ""),
+                    "age_seconds": int(time.time() - d["last_seen"]) if d["last_seen"] else None,
+                    "events": [{"ts": e["ts"], "duration": e["duration"]}
+                               for e in self.store.events(d["token"], limit=3)],
+                })
+            self._json(200, {
+                "devices": devices,
+                "stray_count": sum(s["cnt"] for s in self.store.stray_stats()),
+            })
+        elif path == "/api/strays":
+            if not self._auth(self._qtoken()):
+                self._json(401, {"error": "unauthorized"})
+                return
+            q = urllib.parse.parse_qs(parts.query)
+            token = q.get("token2", [""])[0]
+            if token:
+                self._json(200, self.store.stray_detail(token))
+            else:
+                self._json(200, self.store.stray_stats())
+        elif path == "/api/config":
+            if not self._auth(self._qtoken()):
+                self._json(401, {"error": "unauthorized"})
+                return
+            self._json(200, {
+                "version": VERSION,
+                "check_interval": self.cfg.get("check_interval", 30),
+                "bark_url": self.cfg.get("bark_url", ""),
+                "config_path": self.cfg.get("_config_path", ""),
+                "db_path": self.cfg.get("_db_path", ""),
+                "log_path": self.cfg.get("log_file", ""),
+                "repo_url": self.cfg.get("repo_url", ""),
+                "base_url": self.cfg.get("base_url", ""),
+                "bark_level": self.cfg.get("bark_level", "timeSensitive"),
+                "bark_sound": self.cfg.get("bark_sound", "alarm"),
+                "bark_group": self.cfg.get("bark_group", "pulsesdeck"),
+                "bark_icon_offline": self.cfg.get("bark_icon_offline", ""),
+                "bark_icon_online": self.cfg.get("bark_icon_online", ""),
+                "bark_click_url": self.cfg.get("bark_click_url", ""),
+                "tag_library": self.store.all_tags(),
+            })
+        elif path == "/health":
+            self._respond(200, "ok")
+        else:
+            self._respond(404, "not found")
+
+    def _body(self):
+        length = int(self.headers.get("Content-Length", 0))
+        return json.loads(self.rfile.read(length).decode("utf-8"))
+
+    def do_POST(self):
+        path = urllib.parse.urlsplit(self.path).path
+        try:
+            body = self._body()
+        except Exception as e:
+            self._json(400, {"ok": False, "error": str(e)})
+            return
+        if not self._auth(body.get("admin_token", "")):
+            self._json(403, {"ok": False, "error": "令牌错误"})
+            return
+        if path == "/api/register":
+            name = body.get("name", "").strip()
+            period = int(body.get("period", 0))
+            grace = int(body.get("grace", -1))
+            if not valid_name(name):
+                self._json(400, {"ok": False, "error": "设备名只能字母数字下划线连字符，1-40 位，不能中文"})
+                return
+            if period < 10 or grace < 0:
+                self._json(400, {"ok": False, "error": "period 至少 10，grace 不能为负"})
+                return
+            token = secrets.token_hex(4)
+            while self.store.has_device(token):
+                token = secrets.token_hex(4)
+            tags = body.get("tags", [])
+            tags = [str(t).strip() for t in tags if str(t).strip()][:10]
+            for t in tags:
+                self.store.add_tag(t)
+            self.store.add_device(token, name, period, grace, tags)
+            log("REGISTER %s token=%s" % (name, token), self.cfg.get("log_file"))
+            self._json(200, {"ok": True, "token": token})
+        elif path == "/api/settings":
+            token = body.get("token", "")
+            period = int(body.get("period", 0))
+            grace = int(body.get("grace", -1))
+            if period < 10 or grace < 0:
+                self._json(400, {"ok": False, "error": "period 至少 10，grace 不能为负"})
+                return
+            if not self.store.update_settings(token, period, grace):
+                self._json(404, {"ok": False, "error": "设备不存在"})
+                return
+            if "tags" in body:
+                tags = [str(t).strip() for t in body["tags"] if str(t).strip()][:10]
+                for t in tags:
+                    self.store.add_tag(t)
+                self.store.set_tags(token, tags)
+            log("SETTINGS %s period=%d grace=%d" % (token, period, grace), self.cfg.get("log_file"))
+            self._json(200, {"ok": True})
+        elif path == "/api/description":
+            token = body.get("token", "")
+            desc = body.get("description", "").strip()[:100]
+            if not self.store.has_device(token):
+                self._json(404, {"ok": False, "error": "设备不存在"})
+                return
+            self.store.set_description(token, desc)
+            self._json(200, {"ok": True})
+        elif path == "/api/rename":
+            token = body.get("token", "")
+            name = body.get("name", "").strip()
+            if not valid_name(name):
+                self._json(400, {"ok": False, "error": "设备名只能字母数字下划线连字符，1-40 位，不能中文"})
+                return
+            if self.store.token_in_use_by_name(token, name):
+                self._json(400, {"ok": False, "error": "设备名已存在"})
+                return
+            if not self.store.rename_device(token, name):
+                self._json(404, {"ok": False, "error": "设备不存在"})
+                return
+            log("RENAME %s -> %s" % (token, name), self.cfg.get("log_file"))
+            self._json(200, {"ok": True})
+        elif path == "/api/reset-token":
+            old = body.get("token", "")
+            new = secrets.token_hex(4)
+            while self.store.has_device(new):
+                new = secrets.token_hex(4)
+            if not self.store.reset_token(old, new):
+                self._json(404, {"ok": False, "error": "设备不存在"})
+                return
+            log("RESET TOKEN %s -> %s" % (old, new), self.cfg.get("log_file"))
+            self._json(200, {"ok": True, "token": new})
+        elif path == "/api/delete":
+            token = body.get("token", "")
+            name = self.store.delete_device(token)
+            if not name:
+                self._json(404, {"ok": False, "error": "设备不存在"})
+                return
+            log("DELETE %s token=%s" % (name, token), self.cfg.get("log_file"))
+            self._json(200, {"ok": True})
+        elif path == "/api/config":
+            ci = body.get("check_interval")
+            bu = body.get("bark_url")
+            if ci is not None:
+                ci = int(ci)
+                if ci < 10:
+                    self._json(400, {"ok": False, "error": "探测间隔至少 10 秒"})
+                    return
+                self.cfg["check_interval"] = ci
+            if bu is not None:
+                bu = bu.strip()
+                if bu and not bu.startswith("https://"):
+                    self._json(400, {"ok": False, "error": "bark_url 必须是 https:// 开头"})
+                    return
+                self.cfg["bark_url"] = bu
+            for bk in ("bark_level", "bark_sound", "bark_group", "bark_icon_offline", "bark_icon_online", "bark_click_url"):
+                if bk in body:
+                    self.cfg[bk] = body[bk].strip() if isinstance(body[bk], str) else body[bk]
+            if "base_url" in body:
+                bu2 = body["base_url"].strip().rstrip("/")
+                if bu2 and not re.match(r"^https?://", bu2):
+                    self._json(400, {"ok": False, "error": "base_url 必须以 http:// 或 https:// 开头"})
+                    return
+                self.cfg["base_url"] = bu2
+            if "repo_url" in body:
+                ru = body["repo_url"].strip()
+                if ru and not ru.startswith("https://"):
+                    self._json(400, {"ok": False, "error": "仓库地址必须是 https:// 开头"})
+                    return
+                self.cfg["repo_url"] = ru
+            self._save_config()
+            log("CONFIG check_interval=%s" % self.cfg.get("check_interval"), self.cfg.get("log_file"))
+            self._json(200, {"ok": True})
+        elif path == "/api/test-notify":
+            send_bark(self.cfg, "PulseDeck 测试", "如果你收到这条，说明通知通道正常",
+                      level=self.cfg.get("bark_level", "active"),
+                      sound=self.cfg.get("bark_sound", ""),
+                      group=self.cfg.get("bark_group", "pulsesdeck"),
+                      url=self.cfg.get("bark_click_url", ""))
+            self._json(200, {"ok": True})
+        elif path == "/api/clear-strays":
+            self.store.clear_strays()
+            log("CLEAR strays", self.cfg.get("log_file"))
+            self._json(200, {"ok": True})
+        elif path == "/api/clear-events":
+            self.store.clear_events()
+            log("CLEAR events", self.cfg.get("log_file"))
+            self._json(200, {"ok": True})
+        elif path == "/api/change-token":
+            new = body.get("new_token", "").strip()
+            if len(new) < 12:
+                self._json(400, {"ok": False, "error": "新令牌至少 12 位"})
+                return
+            self.cfg["admin_token"] = new
+            self._save_config()
+            log("CHANGE admin_token", self.cfg.get("log_file"))
+            self._json(200, {"ok": True, "token": new})
+        else:
+            self._respond(404, "not found")
+
+    def _save_config(self):
+        with open(self.cfg["_config_path"], "w", encoding="utf-8") as f:
+            json.dump({k: v for k, v in self.cfg.items() if not k.startswith("_") and k != "log_file"},
+                      f, ensure_ascii=False, indent=2)
+
+    def log_message(self, fmt, *args):
+        pass
+
+

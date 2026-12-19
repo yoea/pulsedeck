@@ -1,0 +1,51 @@
+#!/usr/bin/env python3
+"""PulseDeck 看门狗线程。"""
+import threading, time
+from config import log
+from notify import send_bark
+
+
+class Watchdog(threading.Thread):
+    def __init__(self, cfg, store):
+        super().__init__(daemon=True)
+        self.cfg = cfg
+        self.store = store
+        self.stop_event = threading.Event()
+
+    def run(self):
+        while not self.stop_event.is_set():
+            interval = self.cfg.get("check_interval", 30)
+            try:
+                now = time.time()
+                for d in self.store.all():
+                    if d["last_seen"] == 0:
+                        continue
+                    threshold = d["period"] + d["grace"]
+                    elapsed = now - d["last_seen"]
+                    if elapsed > threshold and d["status"] != "down":
+                        self.store.set_status(d["token"], "down")
+                        self.store.add_event(d["token"], "down", ts=d["last_seen"] + threshold)
+                        log("DOWN %s (last seen %ds ago)" % (d["name"], int(elapsed)), self.cfg.get("log_file"))
+                        send_bark(self.cfg, "%s 离线" % d["name"], "超过 %d 秒未收到心跳" % int(threshold),
+                                  level=self.cfg.get("bark_level", "timeSensitive"),
+                                  sound=self.cfg.get("bark_sound", "alarm"),
+                                  group=self.cfg.get("bark_group", "pulsesdeck"),
+                                  icon=self.cfg.get("bark_icon_offline", ""),
+                                  url=self.cfg.get("bark_click_url", ""))
+                    elif elapsed <= threshold and d["status"] == "down":
+                        self.store.set_status(d["token"], "up")
+                        self.store.close_open_event(d["token"], now)
+                        log("UP %s" % d["name"], self.cfg.get("log_file"))
+                        send_bark(self.cfg, "%s 恢复" % d["name"], "心跳已恢复",
+                                  level="active", sound="birdsong",
+                                  group=self.cfg.get("bark_group", "pulsesdeck"),
+                                  icon=self.cfg.get("bark_icon_online", ""),
+                                  url=self.cfg.get("bark_click_url", ""))
+            except Exception as e:
+                log("[Watchdog] 异常: %s" % e, self.cfg.get("log_file"))
+            self.stop_event.wait(interval)
+
+    def stop(self):
+        self.stop_event.set()
+
+

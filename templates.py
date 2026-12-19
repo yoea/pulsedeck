@@ -95,10 +95,10 @@ function tagColors(sc,v,m){
     return {bg:bg,fg:fg,bd:mix(v.card,c,dark?0.46:0.34)};
   });
 }
-var CUR={sc:SCHEMES[0],v:null,m:'light',tags:[],light:'apple',dark:'apple'};
+var CUR={sc:SCHEMES[0],v:null,m:'light',tags:[],light:'apple',dark:'cga'};
 var SIB={'solarized-dark':'solarized-light','solarized-light':'solarized-dark','one-half-dark':'one-half-light','one-half-light':'one-half-dark','tango-dark':'tango-light','tango-light':'tango-dark','vscode-dark-modern':'vscode-light-modern','vscode-light-modern':'vscode-dark-modern'};
 function readPair(){
-  var p={light:'apple',dark:'apple'},raw=null;
+  var p={light:'apple',dark:'cga'},raw=null;
   try{raw=localStorage.getItem('pd_scheme_pair');}catch(e){}
   if(raw){
     try{
@@ -121,7 +121,7 @@ function readPair(){
 function savePair(p){try{localStorage.setItem('pd_scheme_pair',JSON.stringify(p));localStorage.removeItem('pd_scheme');}catch(e){}}
 function apply(){
   var m=mode(),p=readPair(),sc=byId(m==='dark'?p.dark:p.light);
-  if(!sc.preset&&nativeMode(sc)!==m)sc=byId('apple');
+  if(!sc.preset&&nativeMode(sc)!==m)sc=byId(m==='dark'?'cga':'apple');
   var v=vars(sc,m),st=document.documentElement.style;
   for(var k in KEY)st.setProperty(KEY[k],v[k]);
   document.documentElement.setAttribute('data-scheme',sc.id);
@@ -135,7 +135,7 @@ function tagStyle(t){var c=CUR.tags[hashIdx(t,CUR.tags.length)];return 'backgrou
 function nativeMode(sc){return sc.preset?'system':(lum(sc.bg)<0.5?'dark':'light');}
 function setScheme(id){
   var sc=byId(id),p=readPair(),nm=nativeMode(sc);
-  if(sc.preset){p.light='apple';p.dark='apple';}
+  if(sc.preset){p[mode()]='apple';}
   else{
     p[nm]=sc.id;
     var sib=SIB[sc.id];if(sib)p[nm==='dark'?'light':'dark']=sib;
@@ -425,6 +425,7 @@ svg.lucide{width:15px;height:15px;stroke-width:2}
   html,body{height:auto;min-height:100dvh;overflow:visible}
   body{overflow-y:auto;-webkit-text-size-adjust:100%}
   .app{height:auto;min-height:100dvh;padding:12px 12px calc(12px + env(safe-area-inset-bottom))}
+  .foot{margin-top:auto}
   .top{flex-wrap:wrap;gap:5px;row-gap:8px;margin-bottom:10px}
   .top>.spacer{display:none}
   .brand{flex-shrink:0;gap:6px;min-width:0}
@@ -452,8 +453,9 @@ svg.lucide{width:15px;height:15px;stroke-width:2}
   .modal .actions{gap:8px}
   .settings-modal{height:min(560px,90vh);height:min(560px,90dvh)}
   .set-body{flex-direction:column}
-  .set-nav{width:100%;display:flex;gap:4px;padding:8px;overflow-x:auto;border-right:0;border-bottom:1px solid var(--line);flex-shrink:0}
-  .set-nav-item{width:auto;flex:1 0 auto;justify-content:center;white-space:nowrap;padding:9px 8px;min-height:40px;margin-bottom:0;gap:6px;font-size:13px}
+  .set-nav{width:100%;display:flex;gap:4px;padding:8px;overflow-x:auto;overflow-y:hidden;scrollbar-width:none;-ms-overflow-style:none;border-right:0;border-bottom:1px solid var(--line);flex-shrink:0}
+  .set-nav::-webkit-scrollbar{display:none}
+  .set-nav-item{width:auto;flex:1 1 0;min-width:0;justify-content:center;white-space:nowrap;padding:9px 6px;min-height:40px;margin-bottom:0;gap:5px;font-size:13px}
   .set-pane{padding:14px 16px}
   .set-row{flex-wrap:wrap;gap:8px}
   .set-row>input:not([type=checkbox]):not([type=number]){max-width:none;width:100%;flex-basis:100%}
@@ -1420,8 +1422,8 @@ async function showSec(sec){
     var curT=localStorage.getItem('pd_theme')||'system';
     p.innerHTML='<p class="hint">服务运行参数与外观，修改后立即生效。</p>'+
       '<div class="set-group"><div class="sg-title">外观</div>'+
-      '<div class="set-row"><div><div class="k">主题</div><div class="d">跟随系统、浅色或深色；仅在本机保存，不影响其他设备</div></div><div class="seg" role="group" aria-label="主题"><button type="button" class="seg-opt'+(curT==='system'?' on':'')+'" data-theme-opt="system" aria-pressed="'+(curT==='system'?'true':'false')+'" onclick="setTheme(\'system\')">跟随系统</button><button type="button" class="seg-opt'+(curT==='light'?' on':'')+'" data-theme-opt="light" aria-pressed="'+(curT==='light'?'true':'false')+'" onclick="setTheme(\'light\')">浅色</button><button type="button" class="seg-opt'+(curT==='dark'?' on':'')+'" data-theme-opt="dark" aria-pressed="'+(curT==='dark'?'true':'false')+'" onclick="setTheme(\'dark\')">深色</button></div></div>'+
-      '<div class="set-row col"><div><div class="k">配色方案</div><div class="d">时间线、标签、状态徽标、上线/离线文字、圆点、时长、卡片与背景、统计数字、按钮与开关等全部颜色都跟随所选方案；浅色与深色各记住一套（默认都是「默认（Apple）」），切换顶部主题时自动勾选对应方案；仅在本机保存</div></div>'+schemePicker()+'</div>'+'<div class="set-row"><div><div class="k">卡片默认显示</div><div class="d">打开面板时卡片默认展开还是折叠；保存在服务端，所有设备同步。单个卡片的展开折叠状态只在本机保存</div></div><select id="gFold"><option value="expanded"'+(foldDefault()==='expanded'?' selected':'')+'>默认全部展开</option><option value="collapsed"'+(foldDefault()==='collapsed'?' selected':'')+'>默认全部折叠</option></select></div>'+
+      '<div class="set-row"><div><div class="k">主题</div><div class="d">跟随系统、浅色或深色；切换时会自动勾选下方对应的配色方案（默认浅色用「默认（Apple）」、深色用「CGA」）；仅在本机保存</div></div><div class="seg" role="group" aria-label="主题"><button type="button" class="seg-opt'+(curT==='system'?' on':'')+'" data-theme-opt="system" aria-pressed="'+(curT==='system'?'true':'false')+'" onclick="setTheme(\'system\')">跟随系统</button><button type="button" class="seg-opt'+(curT==='light'?' on':'')+'" data-theme-opt="light" aria-pressed="'+(curT==='light'?'true':'false')+'" onclick="setTheme(\'light\')">浅色</button><button type="button" class="seg-opt'+(curT==='dark'?' on':'')+'" data-theme-opt="dark" aria-pressed="'+(curT==='dark'?'true':'false')+'" onclick="setTheme(\'dark\')">深色</button></div></div>'+
+      '<div class="set-row col"><div><div class="k">配色方案</div><div class="d">时间线、标签、状态徽标、上线/离线文字、圆点、时长、卡片与背景、统计数字、按钮与开关等全部颜色都跟随所选方案；浅色与深色各记住一套（默认浅色为「默认（Apple）」、默认深色为「CGA」），切换主题时自动勾选当前这套；仅在本机保存</div></div>'+schemePicker()+'</div>'+'<div class="set-row"><div><div class="k">卡片默认显示</div><div class="d">打开面板时卡片默认展开还是折叠；保存在服务端，所有设备同步。单个卡片的展开折叠状态只在本机保存</div></div><select id="gFold"><option value="expanded"'+(foldDefault()==='expanded'?' selected':'')+'>默认全部展开</option><option value="collapsed"'+(foldDefault()==='collapsed'?' selected':'')+'>默认全部折叠</option></select></div>'+
       '</div>'+
       '<div class="set-group"><div class="sg-title">运行参数</div>'+
       '<div class="set-row"><div><div class="k">超时检查间隔</div><div class="d">服务端检查设备超时的周期（秒），不影响上报频率</div></div><input type="number" id="gCi" min="10" data-enter="saveGeneral()" value="'+(CFG.check_interval||30)+'"></div>'+

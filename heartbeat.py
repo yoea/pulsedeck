@@ -16,7 +16,7 @@ from datetime import datetime
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 ROOT = os.path.dirname(os.path.abspath(__file__))
-VERSION = "1.1.1"
+VERSION = "1.1.2"
 
 
 import re
@@ -335,18 +335,20 @@ class Store:
             conn.close()
 
 
-def send_bark(cfg, title, body):
-    url = cfg.get("bark_url", "")
-    if not url:
+def send_bark(cfg, title, body, level=None, sound=None, icon=None, group=None, url=None):
+    url_base = cfg.get("bark_url", "")
+    if not url_base:
         log("[Bark] 未配置 bark_url，跳过", cfg.get("log_file"))
         return
     try:
-        parts = urllib.parse.urlsplit(url.rstrip("/"))
+        parts = urllib.parse.urlsplit(url_base.rstrip("/"))
         key = parts.path.strip("/")
         server = "%s://%s" % (parts.scheme, parts.netloc)
-        payload = json.dumps({
-            "device_key": key, "title": title, "body": body, "group": "heartbeat",
-        }).encode("utf-8")
+        payload_obj = {"device_key": key, "title": title, "body": body, "group": "heartbeat"}
+        for k, v in (("level", level), ("sound", sound), ("icon", icon), ("group", group), ("url", url)):
+            if v:
+                payload_obj[k] = v
+        payload = json.dumps(payload_obj).encode("utf-8")
         req = urllib.request.Request(
             server + "/push", data=payload,
             headers={"Content-Type": "application/json"}, method="POST")
@@ -378,12 +380,21 @@ class Watchdog(threading.Thread):
                         self.store.set_status(d["token"], "down")
                         self.store.add_event(d["token"], "down", ts=d["last_seen"] + threshold)
                         log("DOWN %s (last seen %ds ago)" % (d["name"], int(elapsed)), self.cfg.get("log_file"))
-                        send_bark(self.cfg, "%s 离线" % d["name"], "超过 %d 秒未收到心跳" % int(threshold))
+                        send_bark(self.cfg, "%s 离线" % d["name"], "超过 %d 秒未收到心跳" % int(threshold),
+                                  level=self.cfg.get("bark_level", "timeSensitive"),
+                                  sound=self.cfg.get("bark_sound", "alarm"),
+                                  group=self.cfg.get("bark_group", "pulsesdeck"),
+                                  icon=self.cfg.get("bark_icon_offline", ""),
+                                  url=self.cfg.get("bark_click_url", ""))
                     elif elapsed <= threshold and d["status"] == "down":
                         self.store.set_status(d["token"], "up")
                         self.store.close_open_event(d["token"], now)
                         log("UP %s" % d["name"], self.cfg.get("log_file"))
-                        send_bark(self.cfg, "%s 恢复" % d["name"], "心跳已恢复")
+                        send_bark(self.cfg, "%s 恢复" % d["name"], "心跳已恢复",
+                                  level="active", sound="birdsong",
+                                  group=self.cfg.get("bark_group", "pulsesdeck"),
+                                  icon=self.cfg.get("bark_icon_online", ""),
+                                  url=self.cfg.get("bark_click_url", ""))
             except Exception as e:
                 log("[Watchdog] 异常: %s" % e, self.cfg.get("log_file"))
             self.stop_event.wait(interval)
@@ -472,6 +483,7 @@ h1{font-size:24px;font-weight:700;letter-spacing:-.02em;margin:0}
 .modal .desc{font-size:13px;color:var(--sub);margin:0 0 12px}
 .modal label{display:block;font-size:12px;color:var(--sub);margin:10px 0 4px}
 .modal input{width:100%;padding:8px 10px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink);font:inherit;font-size:12.5px}
+.set-pane select{padding:7px 9px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink);font:inherit;font-size:12.5px}
 .modal textarea{width:100%;padding:8px 10px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink);font:inherit;font-size:12.5px;resize:vertical}
 .urlrow input{flex:1;min-width:0}
 .modal .actions{display:flex;justify-content:flex-end;gap:8px;margin-top:14px;flex-wrap:wrap}
@@ -508,8 +520,8 @@ h1{font-size:24px;font-weight:700;letter-spacing:-.02em;margin:0}
 .stray-row .cnt{background:var(--red-bg);color:var(--red);font-size:11px;font-weight:600;padding:2px 7px;border-radius:999px}
 .stray-detail{font:11px/1.7 ui-monospace,Consolas,monospace;color:var(--sub);max-height:180px;overflow:auto;background:var(--bg);border-radius:8px;padding:9px 11px;margin-top:8px}
 .about-card{background:var(--bg);border-radius:12px;padding:18px}
-.about-logo{font-size:22px;font-weight:700;letter-spacing:-.02em;margin-bottom:4px}
-.about-ver{display:inline-block;background:var(--blue);color:#fff;font-size:11px;font-weight:600;padding:2px 8px;border-radius:999px;margin-bottom:14px}
+.about-logo{font-size:22px;font-weight:700;letter-spacing:-.02em;margin:0}
+.about-ver{font-size:13px;color:var(--label-3,var(--sub));font-weight:400;opacity:.8}
 .about-card p{font-size:13px;color:var(--sub);margin:6px 0;line-height:1.7}
 .about-card .spec{font:12px/1.9 ui-monospace,Consolas,monospace;margin-top:14px;padding-top:12px;border-top:1px solid var(--line)}
 .toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:9px 16px;border-radius:9px;font-size:13px;opacity:0;transition:opacity .2s;pointer-events:none;z-index:20}
@@ -522,7 +534,7 @@ svg.lucide{width:15px;height:15px;stroke-width:2}
 <body>
 <div class="app">
   <div class="top">
-    <div class="brand"><img src="/icon.svg" alt="" style="width:30px;height:30px;border-radius:8px"><h1>PulseDeck</h1><span class="tag">设备在线脉搏台</span></div>
+    <div class="brand"><img src="/icon.svg" alt="" style="width:30px;height:30px;border-radius:8px;flex-shrink:0"><h1>PulseDeck</h1></div>
     <span class="spacer"></span>
     <div class="stats" id="stats"></div>
     <button class="iconbtn" onclick="openSettings()" data-tip="设置" title="设置"><i data-lucide="settings"></i></button>
@@ -587,6 +599,7 @@ svg.lucide{width:15px;height:15px;stroke-width:2}
       <div class="set-nav-item active" data-sec="general" onclick="showSec('general')"><i data-lucide="sliders-horizontal"></i>常规</div>
       <div class="set-nav-item" data-sec="notify" onclick="showSec('notify')"><i data-lucide="bell"></i>通知</div>
       <div class="set-nav-item" data-sec="data" onclick="showSec('data')"><i data-lucide="database"></i>数据</div>
+      <div class="set-nav-item" data-sec="info" onclick="showSec('info')"><i data-lucide="file-text"></i>信息</div>
       <div class="set-nav-item" data-sec="security" onclick="showSec('security')"><i data-lucide="shield"></i>安全</div>
       <div class="set-nav-item" data-sec="about" onclick="showSec('about')"><i data-lucide="info"></i>关于</div>
     </div>
@@ -618,7 +631,7 @@ function render(){
   var up=devs.filter(function(d){return statusOf(d)==='up';}).length;
   var down=devs.filter(function(d){return['down','late'].indexOf(statusOf(d))>=0;}).length;
   $('#stats').innerHTML='<div class="stat"><span class="num" style="color:var(--blue)">'+devs.length+'</span><span class="lbl">设备</span></div><div class="stat"><span class="num" style="color:var(--green)">'+up+'</span><span class="lbl">在线</span></div><div class="stat"><span class="num" style="color:var(--red)">'+down+'</span><span class="lbl">离线</span></div>';
-  var v=(CFG&&CFG.version)?CFG.version:'1.1.1';
+  var v=(CFG&&CFG.version)?CFG.version:'1.1.2';
   $('#foot').innerHTML='© 2026 PulseDeck · v'+v+' · 设备在线脉搏台';
   var maxDur=Math.max.apply(null,[1].concat(devs.map(function(d){return (d.events[0]&&d.events[0].duration)||0;})));
   $('#cards').innerHTML=devs.map(function(d){
@@ -735,16 +748,17 @@ async function showSec(sec){
     p.innerHTML='<h3>常规</h3><p class="hint">服务运行参数，修改后立即生效。</p>'+
       '<div class="set-row"><div><div class="k">探测间隔</div><div class="d">看门狗扫描周期，秒</div></div><input type="number" id="gCi" min="10" data-enter="saveGeneral()" value="'+(CFG.check_interval||30)+'"></div>'+
       '<div class="set-row"><div><div class="k">基础 URL</div><div class="d">上报地址前缀，留空用当前访问地址</div></div><input type="text" id="gBase" data-enter="saveGeneral()" value="'+((CFG.base_url||'').replace(/"/g,'&quot;'))+'" placeholder="http://本机IP:端口"></div>'+
-      '<div class="set-row"><div><div class="k">配置文件</div><div class="d">服务级设置存放位置</div></div><div style="font:11px ui-monospace,monospace;color:var(--sub)">'+(CFG.config_path||'')+'</div></div>'+
-      '<div class="set-row"><div><div class="k">数据库</div><div class="d">设备与事件数据</div></div><div style="font:11px ui-monospace,monospace;color:var(--sub)">'+(CFG.db_path||'')+'</div></div>'+
-      '<div class="set-row"><div><div class="k">日志</div><div class="d">自动选择，无需配置</div></div><div style="font:11px ui-monospace,monospace;color:var(--sub)">'+(CFG.log_path||'')+'</div></div>'+
-      '<div class="set-row"><div><div class="k">源代码仓库</div><div class="d">显示在关于页</div></div><input type="text" id="gRepo" data-enter="saveGeneral()" value="'+(CFG.repo_url||'').replace(/"/g,'&quot;')+'" placeholder="https://..."></div>'+
       '<div class="set-actions"><button class="btn" onclick="saveGeneral()">保存</button></div>';
   }else if(sec==='notify'){
     p.innerHTML='<h3>通知</h3><p class="hint">设备离线或恢复时通过 Bark 推送到手机。</p>'+
-      '<div class="set-row"><div><div class="k">Bark URL</div><div class="d">包含设备 key 的完整地址</div></div></div>'+
-      '<input type="text" id="nBark" data-enter="saveBark()" value="'+(CFG.bark_url||'').replace(/"/g,'&quot;')+'" placeholder="https://push.example.com/yourkey">'+
-      '<div class="set-actions"><button class="btn ghost" onclick="saveBark()">保存地址</button><button class="btn" onclick="testNotify()">发送测试推送</button></div>';
+      '<label>Bark URL</label><input type="text" id="nBark" value="'+(CFG.bark_url||'').replace(/"/g,'&quot;')+'" placeholder="https://push.example.com/yourkey" data-enter="saveBark()">'+
+      '<div class="set-row"><div><div class="k">通知级别</div><div class="d">离线通知的送达级别</div></div><select id="nLevel"><option value="timeSensitive">timeSensitive（时效性）</option><option value="active">active（普通）</option><option value="passive">passive（静默）</option></select></div>'+
+      '<div class="set-row"><div><div class="k">离线提示音</div><div class="d">on 设备离线时的提示音</div></div><input type="text" id="nSound" value="'+(CFG.bark_sound||'').replace(/"/g,'&quot;')+'" placeholder="alarm"></div>'+
+      '<div class="set-row"><div><div class="k">通知分组</div><div class="d">手机通知折叠分组名</div></div><input type="text" id="nGroup" value="'+(CFG.bark_group||'').replace(/"/g,'&quot;')+'" placeholder="pulsesdeck"></div>'+
+      '<div class="set-row"><div><div class="k">离线图标</div><div class="d">离线通知的图标 URL（可空）</div></div><input type="text" id="nIconOff" value="'+(CFG.bark_icon_offline||'').replace(/"/g,'&quot;')+'"></div>'+
+      '<div class="set-row"><div><div class="k">在线图标</div><div class="d">恢复通知的图标 URL（可空）</div></div><input type="text" id="nIconOn" value="'+(CFG.bark_icon_online||'').replace(/"/g,'&quot;')+'"></div>'+
+      '<div class="set-row"><div><div class="k">点击跳转</div><div class="d">点击通知打开的页面（可空）</div></div><input type="text" id="nClick" value="'+(CFG.bark_click_url||'').replace(/"/g,'&quot;')+'" placeholder="https://..."></div>'+
+      '<div class="set-actions"><button class="btn ghost" onclick="saveBark()">保存</button><button class="btn" onclick="testNotify()">发送测试推送</button></div>';
   }else if(sec==='data'){
     p.innerHTML='<h3>数据</h3><p class="hint">事件与失联记录按 30 天自动清理，也可手动清空。</p>'+
       '<div class="set-row"><div><div class="k">掉线事件历史</div><div class="d">设备 UP/DOWN 与掉线时长</div></div><button class="btn ghost sm" onclick="clearEvents()">清空</button></div>'+
@@ -752,6 +766,12 @@ async function showSec(sec){
       '<h3 style="margin-top:20px">失联上报</h3><p class="hint">已删除设备仍用旧 URL 上报的记录，点击展开明细。</p><div id="setStrays">加载中…</div>'+
       '<div class="set-actions"><button class="btn ghost" onclick="clearStrays()">清空失联记录</button></div>';
     loadStrays();
+  }else if(sec==='info'){
+    p.innerHTML='<h3>信息</h3><p class="hint">服务运行信息，只读展示。</p>'+
+      '<div class="set-row"><div><div class="k">配置文件</div><div class="d">服务级设置存放位置</div></div><div style="font:11px ui-monospace,monospace;color:var(--sub)">'+(CFG.config_path||'')+'</div></div>'+
+      '<div class="set-row"><div><div class="k">数据库</div><div class="d">设备与事件数据</div></div><div style="font:11px ui-monospace,monospace;color:var(--sub)">'+(CFG.db_path||'')+'</div></div>'+
+      '<div class="set-row"><div><div class="k">日志</div><div class="d">按系统自动选择</div></div><div style="font:11px ui-monospace,monospace;color:var(--sub)">'+(CFG.log_path||'')+'</div></div>'+
+      '<div class="set-row"><div><div class="k">版本</div><div class="d">当前运行版本</div></div><div style="font-size:16px;font-weight:700">v'+(CFG.version||'?')+'</div></div>';
   }else if(sec==='security'){
     p.innerHTML='<h3>安全</h3><p class="hint">管理令牌用于访问控制面板与所有设置接口。</p>'+
       '<div class="set-row"><div><div class="k">当前令牌</div><div class="d">修改后需用新令牌重新登录</div></div></div>'+
@@ -760,7 +780,7 @@ async function showSec(sec){
       '<div class="err" id="sErr"></div>';
   }else if(sec==='about'){
     var repo=(CFG.repo_url||'').replace(/"/g,'&quot;');
-    p.innerHTML='<div class="about-card"><div style="display:flex;align-items:center;gap:10px;margin-bottom:10px"><img src="/icon.svg" style="width:40px;height:40px;border-radius:10px"><div class="about-logo" style="margin:0">PulseDeck</div></div><span class="about-ver">v'+(CFG.version||'?')+'</span>'+
+    p.innerHTML='<div class="about-card"><div style="display:flex;align-items:center;gap:10px;margin-bottom:10px"><img src="/icon.svg" style="width:40px;height:40px;border-radius:10px"><div class="about-logo" style="margin:0">PulseDeck</div><span class="about-ver">v'+(CFG.version||'?')+'</span></div>'+
       '<p>设备在线脉搏台。通过心跳上报检测设备存活状态，超时自动推送告警，提供轻量单屏仪表盘与设备管理。</p>'+
       '<p>不依赖第三方协调服务，仅用 Python 标准库实现，可部署在任意低配 Linux 主机。</p>'+
       '<div class="spec">Python 标准库 · SQLite · Bark 推送<br>单文件部署 · 无外部数据库</div>'+
@@ -772,17 +792,17 @@ async function showSec(sec){
 async function saveGeneral(){
   var ci=parseInt($('#gCi').value);
   if(!(ci>=10)){toast('探测间隔至少 10 秒');return;}
-  var repo=$('#gRepo')?$('#gRepo').value.trim():'';
   var base=$('#gBase')?$('#gBase').value.trim():'';
-  var body={admin_token:AUTH,check_interval:ci,repo_url:repo};
+  var body={admin_token:AUTH,check_interval:ci};
   if(base||CFG.base_url) body.base_url=base;
   var r=await api('/api/config',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});
-  var j=await r.json();if(j.ok){CFG.check_interval=ci;CFG.repo_url=repo;CFG.base_url=base;toast('已保存');}else toast(j.error||'失败');
+  var j=await r.json();if(j.ok){CFG.check_interval=ci;CFG.base_url=base;toast('已保存');}else toast(j.error||'失败');
 }
 async function saveBark(){
   var u=$('#nBark').value.trim();
-  var r=await api('/api/config',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({admin_token:AUTH,bark_url:u})});
-  var j=await r.json();if(j.ok){CFG.bark_url=u;toast('已保存');}else toast(j.error||'失败');
+  var body={admin_token:AUTH,bark_url:u,bark_level:$('#nLevel').value,bark_sound:$('#nSound').value.trim(),bark_group:$('#nGroup').value.trim(),bark_icon_offline:$('#nIconOff').value.trim(),bark_icon_online:$('#nIconOn').value.trim(),bark_click_url:$('#nClick').value.trim()};
+  var r=await api('/api/config',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});
+  var j=await r.json();if(j.ok){Object.assign(CFG,body);delete CFG.admin_token;toast('已保存');}else toast(j.error||'失败');
 }
 async function testNotify(){
   var r=await api('/api/test-notify',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({admin_token:AUTH})});
@@ -874,7 +894,13 @@ class Handler(BaseHTTPRequestHandler):
             rest = [urllib.parse.unquote(x) for x in path[len("/ping/"):].strip("/").split("/")]
             token = rest[-1] if len(rest) >= 2 else ""
             if token and self.store.ping(token):
-                self._respond(200, "ok")
+                self._json(200, {
+                    "ok": True,
+                    "status": "received",
+                    "version": VERSION,
+                    "device": rest[0] if len(rest) >= 2 else "",
+                    "time": datetime.now().isoformat(timespec="seconds"),
+                })
             else:
                 self.store.add_stray(token)
                 self._respond(404, "unknown token")
@@ -920,6 +946,12 @@ class Handler(BaseHTTPRequestHandler):
                 "log_path": self.cfg.get("log_file", ""),
                 "repo_url": self.cfg.get("repo_url", ""),
                 "base_url": self.cfg.get("base_url", ""),
+                "bark_level": self.cfg.get("bark_level", "timeSensitive"),
+                "bark_sound": self.cfg.get("bark_sound", "alarm"),
+                "bark_group": self.cfg.get("bark_group", "pulsesdeck"),
+                "bark_icon_offline": self.cfg.get("bark_icon_offline", ""),
+                "bark_icon_online": self.cfg.get("bark_icon_online", ""),
+                "bark_click_url": self.cfg.get("bark_click_url", ""),
                 "tag_library": self.store.all_tags(),
             })
         elif path == "/health":
@@ -1036,6 +1068,9 @@ class Handler(BaseHTTPRequestHandler):
                     self._json(400, {"ok": False, "error": "bark_url 必须是 https:// 开头"})
                     return
                 self.cfg["bark_url"] = bu
+            for bk in ("bark_level", "bark_sound", "bark_group", "bark_icon_offline", "bark_icon_online", "bark_click_url"):
+                if bk in body:
+                    self.cfg[bk] = body[bk].strip() if isinstance(body[bk], str) else body[bk]
             if "base_url" in body:
                 bu2 = body["base_url"].strip().rstrip("/")
                 if bu2 and not re.match(r"^https?://", bu2):
@@ -1052,7 +1087,11 @@ class Handler(BaseHTTPRequestHandler):
             log("CONFIG check_interval=%s" % self.cfg.get("check_interval"), self.cfg.get("log_file"))
             self._json(200, {"ok": True})
         elif path == "/api/test-notify":
-            send_bark(self.cfg, "PulseDeck 测试", "如果你收到这条，说明通知通道正常")
+            send_bark(self.cfg, "PulseDeck 测试", "如果你收到这条，说明通知通道正常",
+                      level=self.cfg.get("bark_level", "active"),
+                      sound=self.cfg.get("bark_sound", ""),
+                      group=self.cfg.get("bark_group", "pulsesdeck"),
+                      url=self.cfg.get("bark_click_url", ""))
             self._json(200, {"ok": True})
         elif path == "/api/clear-strays":
             self.store.clear_strays()
@@ -1083,7 +1122,7 @@ class Handler(BaseHTTPRequestHandler):
 
     def _save_config(self):
         with open(self.cfg["_config_path"], "w", encoding="utf-8") as f:
-            json.dump({k: v for k, v in self.cfg.items() if not k.startswith("_")},
+            json.dump({k: v for k, v in self.cfg.items() if not k.startswith("_") and k != "log_file"},
                       f, ensure_ascii=False, indent=2)
 
     def log_message(self, fmt, *args):

@@ -16,7 +16,20 @@ from datetime import datetime
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 ROOT = os.path.dirname(os.path.abspath(__file__))
-VERSION = "1.0.2"
+VERSION = "1.0.3"
+
+
+def default_log_path():
+    if os.name == "nt":
+        base = os.environ.get("APPDATA") or os.path.expanduser("~")
+        d = os.path.join(base, "PulseDeck")
+    else:
+        d = "/var/log/pulsedeck" if os.access("/var/log", os.W_OK) else os.path.join(ROOT, "logs")
+    try:
+        os.makedirs(d, exist_ok=True)
+        return os.path.join(d, "pulsedeck.log")
+    except OSError:
+        return os.path.join(ROOT, "pulsedeck.log")
 
 
 def rotate_log(log_file):
@@ -408,8 +421,8 @@ h1{font-size:24px;font-weight:700;letter-spacing:-.02em;margin:0}
 .badge{font-size:11.5px;font-weight:600;padding:3px 9px;border-radius:999px;white-space:nowrap;flex-shrink:0}
 .badge.up{background:var(--green-bg);color:var(--green)}.badge.down{background:var(--red-bg);color:var(--red)}
 .badge.new,.badge.late{background:var(--orange-bg);color:var(--orange)}
-.tags{display:flex;flex-wrap:wrap;gap:3px;margin-top:5px;overflow:hidden;max-height:36px}
-.tag{font-size:11px;padding:2px 7px;border-radius:5px;background:hsl(var(--h,210) 70% 92%);color:hsl(var(--h,210) 65% 28%);white-space:nowrap}
+.tags{display:flex;flex-wrap:wrap;gap:4px;margin-top:7px;overflow:hidden;max-height:74px;line-height:1.5}
+.tag{font-size:12px;padding:2px 7px;border-radius:5px;background:hsl(var(--h,210) 70% 92%);color:hsl(var(--h,210) 65% 28%);white-space:nowrap}
 @media(prefers-color-scheme:dark){.tag{background:hsl(var(--h,210) 45% 22%);color:hsl(var(--h,210) 75% 82%)}}
 .meta{font-size:12px;color:var(--sub);margin-top:6px;font-variant-numeric:tabular-nums;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .bars{margin-top:auto;padding-top:5px;min-height:0;overflow:hidden}
@@ -435,7 +448,7 @@ h1{font-size:24px;font-weight:700;letter-spacing:-.02em;margin:0}
 .linkbox{flex:1;background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:8px 10px;font:12px/1.5 ui-monospace,Consolas,monospace;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;user-select:all;cursor:pointer}
 .err{color:var(--red);font-size:12.5px;margin-top:8px;min-height:16px}
 .tagpicker{display:flex;flex-wrap:wrap;gap:5px;margin-top:5px}
-.tagopt{font-size:12px;padding:4px 9px;border-radius:6px;border:1px solid hsl(var(--h,210) 55% 80%);background:hsl(var(--h,210) 70% 94%);color:hsl(var(--h,210) 65% 28%);cursor:pointer;user-select:none}
+.tagopt{font-size:11.5px;padding:4px 9px;border-radius:6px;border:1px solid hsl(var(--h,210) 55% 80%);background:hsl(var(--h,210) 70% 94%);color:hsl(var(--h,210) 65% 28%);cursor:pointer;user-select:none}
 @media(prefers-color-scheme:dark){.tagopt{border-color:hsl(var(--h,210) 40% 35%);background:hsl(var(--h,210) 40% 20%);color:hsl(var(--h,210) 70% 82%)}}
 .tagopt:hover{border-color:var(--blue)}
 .tagopt.on{background:hsl(var(--h,210) 70% 45%);border-color:hsl(var(--h,210) 70% 45%);color:#fff}
@@ -496,6 +509,8 @@ svg.lucide{width:15px;height:15px;stroke-width:2}
   <label>Period（秒）</label><input type="number" id="ePeriod" min="10">
   <label>Grace（秒）</label><input type="number" id="eGrace" min="0">
   <label>标签（至少 1 个，含操作系统；最多 10 个）</label>
+  <div class="tagpicker" id="eTagsSel" style="margin-bottom:8px;padding-bottom:8px;border-bottom:1px solid var(--line)"></div>
+  <label style="margin-top:2px">待选标签（点击添加）</label>
   <div class="tagpicker" id="eTags"></div>
   <div class="tagnew"><input type="text" id="eNewTag" placeholder="新建标签" maxlength="20"><button class="btn sm" onclick="addNewTag()">添加</button></div>
   <div class="err" id="eErr"></div>
@@ -569,7 +584,7 @@ function render(){
   var up=devs.filter(function(d){return statusOf(d)==='up';}).length;
   var down=devs.filter(function(d){return['down','late'].indexOf(statusOf(d))>=0;}).length;
   $('#stats').innerHTML='<div class="stat"><span class="num" style="color:var(--blue)">'+devs.length+'</span><span class="lbl">设备</span></div><div class="stat"><span class="num" style="color:var(--green)">'+up+'</span><span class="lbl">在线</span></div><div class="stat"><span class="num" style="color:var(--red)">'+down+'</span><span class="lbl">离线</span></div>';
-  var v=(CFG&&CFG.version)?CFG.version:'1.0.2';
+  var v=(CFG&&CFG.version)?CFG.version:'1.0.3';
   $('#foot').innerHTML='© 2026 PulseDeck · v'+v+' · 设备在线脉搏台';
   var maxDur=Math.max.apply(null,[1].concat(devs.map(function(d){return (d.events[0]&&d.events[0].duration)||0;})));
   $('#cards').innerHTML=devs.map(function(d){
@@ -586,11 +601,12 @@ function closeModal(id){$('#'+id).classList.remove('open');}
 document.querySelectorAll('.overlay').forEach(function(o){o.addEventListener('click',function(e){if(e.target===o)closeModal(o.id);});});
 document.addEventListener('keydown',function(e){if(e.key==='Escape')document.querySelectorAll('.overlay.open').forEach(function(o){closeModal(o.id);});});
 function renderTags(){
-  var box=$('#eTags');if(!box)return;
+  var sel=$('#eTagsSel'), box=$('#eTags');if(!sel||!box)return;
   var lib=(CFG&&CFG.tag_library)||[];
-  box.innerHTML=lib.map(function(t){var on=SEL_TAGS.indexOf(t)>=0;return'<span class="tagopt '+(on?'on':'')+'" style="'+tagStyle(t)+'" onclick="toggleTag(\''+t.replace(/'/g,"\\'")+'\',this)">'+t+'</span>';}).join('');
+  sel.innerHTML=SEL_TAGS.length?SEL_TAGS.map(function(t){return'<span class="tagopt on" style="'+tagStyle(t)+'" onclick="toggleTag(\''+t.replace(/'/g,"\\'")+'\',this)">'+t+' ×</span>';}).join(''):'<span style="font-size:12px;color:var(--sub)">未选择</span>';
+  box.innerHTML=lib.filter(function(t){return SEL_TAGS.indexOf(t)<0;}).map(function(t){return'<span class="tagopt" style="'+tagStyle(t)+'" onclick="toggleTag(\''+t.replace(/'/g,"\\'")+'\',this)">+ '+t+'</span>';}).join('');
 }
-function toggleTag(t,el){var i=SEL_TAGS.indexOf(t);if(i>=0){SEL_TAGS.splice(i,1);el.classList.remove('on');}else{if(SEL_TAGS.length>=10){toast('最多 10 个标签');return;}SEL_TAGS.push(t);el.classList.add('on');}}
+function toggleTag(t){var i=SEL_TAGS.indexOf(t);if(i>=0){SEL_TAGS.splice(i,1);}else{if(SEL_TAGS.length>=10){toast('最多 10 个标签');return;}SEL_TAGS.push(t);}renderTags();}
 async function addNewTag(){
   var inp=$('#eNewTag'),n=inp.value.trim();
   if(!n){toast('请输入标签名');return;}
@@ -676,6 +692,8 @@ async function showSec(sec){
       '<div class="set-row"><div><div class="k">探测间隔</div><div class="d">看门狗扫描周期，秒</div></div><input type="number" id="gCi" min="10" value="'+(CFG.check_interval||30)+'"></div>'+
       '<div class="set-row"><div><div class="k">配置文件</div><div class="d">服务级设置存放位置</div></div><div style="font:11px ui-monospace,monospace;color:var(--sub)">'+(CFG.config_path||'')+'</div></div>'+
       '<div class="set-row"><div><div class="k">数据库</div><div class="d">设备与事件数据</div></div><div style="font:11px ui-monospace,monospace;color:var(--sub)">'+(CFG.db_path||'')+'</div></div>'+
+      '<div class="set-row"><div><div class="k">日志</div><div class="d">自动选择，无需配置</div></div><div style="font:11px ui-monospace,monospace;color:var(--sub)">'+(CFG.log_path||'')+'</div></div>'+
+      '<div class="set-row"><div><div class="k">源代码仓库</div><div class="d">显示在关于页</div></div><input type="text" id="gRepo" value="'+(CFG.repo_url||'').replace(/"/g,'&quot;')+'" placeholder="https://..."></div>'+
       '<div class="set-actions"><button class="btn" onclick="saveGeneral()">保存</button></div>';
   }else if(sec==='notify'){
     p.innerHTML='<h3>通知</h3><p class="hint">设备离线或恢复时通过 Bark 推送到手机。</p>'+
@@ -709,8 +727,9 @@ async function showSec(sec){
 async function saveGeneral(){
   var ci=parseInt($('#gCi').value);
   if(!(ci>=10)){toast('探测间隔至少 10 秒');return;}
-  var r=await api('/api/config',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({admin_token:AUTH,check_interval:ci})});
-  var j=await r.json();if(j.ok){CFG.check_interval=ci;toast('已保存');}else toast(j.error||'失败');
+  var repo=$('#gRepo')?$('#gRepo').value.trim():'';
+  var r=await api('/api/config',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({admin_token:AUTH,check_interval:ci,repo_url:repo})});
+  var j=await r.json();if(j.ok){CFG.check_interval=ci;CFG.repo_url=repo;toast('已保存');}else toast(j.error||'失败');
 }
 async function saveBark(){
   var u=$('#nBark').value.trim();
@@ -950,6 +969,12 @@ class Handler(BaseHTTPRequestHandler):
                     self._json(400, {"ok": False, "error": "bark_url 必须是 https:// 开头"})
                     return
                 self.cfg["bark_url"] = bu
+            if "repo_url" in body:
+                ru = body["repo_url"].strip()
+                if ru and not ru.startswith("https://"):
+                    self._json(400, {"ok": False, "error": "仓库地址必须是 https:// 开头"})
+                    return
+                self.cfg["repo_url"] = ru
             self._save_config()
             log("CONFIG check_interval=%s" % self.cfg.get("check_interval"), self.cfg.get("log_file"))
             self._json(200, {"ok": True})
@@ -1004,10 +1029,8 @@ def main():
 
     host = args.host or cfg.get("host", "127.0.0.1")
     port = args.port or cfg.get("port", 14600)
-    log_file = cfg.get("log_file")
-    if log_file and not os.path.isabs(log_file):
-        log_file = os.path.join(ROOT, log_file)
-        cfg["log_file"] = log_file
+    log_file = default_log_path()
+    cfg["log_file"] = log_file
     db_file = cfg.get("db_file", "heartbeat.db")
     if not os.path.isabs(db_file):
         db_file = os.path.join(ROOT, db_file)

@@ -117,8 +117,8 @@ button:focus-visible{outline:2px solid var(--blue);outline-offset:2px}
 .tags.more-r{-webkit-mask-image:linear-gradient(to right,#000 calc(100% - 26px),transparent);mask-image:linear-gradient(to right,#000 calc(100% - 26px),transparent)}
 .tags.more-l{-webkit-mask-image:linear-gradient(to left,#000 calc(100% - 26px),transparent);mask-image:linear-gradient(to left,#000 calc(100% - 26px),transparent)}
 .tags.more-l.more-r{-webkit-mask-image:linear-gradient(to right,transparent,#000 26px,#000 calc(100% - 26px),transparent);mask-image:linear-gradient(to right,transparent,#000 26px,#000 calc(100% - 26px),transparent)}
-.tag{font-size:10.5px;padding:2px 7px;border-radius:5px;line-height:1.5;background:hsl(var(--h,210) 70% 92%);color:hsl(var(--h,210) 65% 28%);white-space:nowrap}
-@media(prefers-color-scheme:dark){.tag{background:hsl(var(--h,210) 45% 22%);color:hsl(var(--h,210) 75% 82%)}}
+.tag{font-size:10.5px;padding:2px 7px;border-radius:5px;line-height:1.5;background:hsl(var(--h,210) 70% 45%);color:#fff;white-space:nowrap}
+@media(prefers-color-scheme:dark){.tag{background:hsl(var(--h,210) 65% 42%);color:#fff}}
 .meta{font-size:12px;color:var(--sub);margin-top:6px;font-variant-numeric:tabular-nums;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .bars{margin-top:auto;padding-top:5px;min-height:0;overflow:hidden}
 .bars-label{font-size:11px;color:var(--sub);margin-bottom:4px;display:flex;align-items:center;justify-content:space-between}
@@ -545,11 +545,19 @@ function reportUrl(d){return baseUrl()+'/ping/'+encodeURIComponent(d.name)+'/'+d
 function copyText(t){if(navigator.clipboard){navigator.clipboard.writeText(t).then(function(){toast('已复制');},function(){fallbackCopy(t);});}else fallbackCopy(t);}
 function fallbackCopy(t){var a=document.createElement('textarea');a.value=t;document.body.appendChild(a);a.select();try{document.execCommand('copy');toast('已复制');}catch(e){toast('复制失败，请手动选择');}document.body.removeChild(a);}
 function tokMask(){var n=(AUTH||'').length;return new Array(Math.max(12,Math.min(20,n||12))+1).join('•');}
-function renderTimeline(evs,span,label,nowKind){
+function renderTimeline(evs,span,label,nowKind,base){
   var now=Date.now()/1000, start=now-span;
-  var points=(evs||[]).filter(function(e){return e.ts>=start&&e.ts<=now;});
-  var before=(evs||[]).filter(function(e){return e.ts<start;}).slice(-1)[0];
-  var segs=[], cur=before?before.kind:null, t0=start;
+  var bts=(base&&base.ts&&base.ts<=now)?base.ts:null, bkind=(base&&base.kind)?base.kind:null;
+  var all=(evs||[]);
+  if(bts!==null)all=all.filter(function(e){return e.ts>=bts;});
+  var points=all.filter(function(e){return e.ts>=start&&e.ts<=now;});
+  var beforeEv=all.filter(function(e){return e.ts<start;}).slice(-1)[0];
+  var segs=[], cur=beforeEv?beforeEv.kind:null, t0=start, anchorTs=beforeEv?beforeEv.ts:-1;
+  if(bts!==null&&bts<start&&bts>anchorTs){cur=bkind;anchorTs=bts;}
+  if(bts!==null&&bts>=start){
+    if(bts>t0)segs.push({s:t0,e:bts,k:null});
+    cur=bkind; t0=bts;
+  }
   points.forEach(function(e){
     if(e.ts>t0)segs.push({s:t0,e:e.ts,k:cur});
     cur=e.kind; t0=e.ts;
@@ -568,7 +576,7 @@ function cardTimelines(d,allEvs){
   var mode=timelineMode();
   var st=statusOf(d);
   var cur=(st==='up')?'up':(st==='new'?null:'down');
-  return(mode!=='1h'?renderTimeline(allEvs,86400,'24小时',cur):'')+(mode!=='24h'?renderTimeline(allEvs,3600,'1小时',cur):'');
+  return(mode!=='1h'?renderTimeline(allEvs,86400,'24小时',cur,d.baseline):'')+(mode!=='24h'?renderTimeline(allEvs,3600,'1小时',cur,d.baseline):'');
 }
 function statusOf(d){if(d.status==='down')return'down';if(d.age_seconds==null)return'new';if(d.age_seconds>d.period+d.grace)return'late';return'up';}
 function render(){
@@ -596,6 +604,9 @@ function render(){
         var attr=e.duration==null?' data-ts="'+e.ts+'"':'';
         return'<div class="'+cls+'" aria-label="'+fmtTime(e.ts)+' '+(isUp?'上线':'离线')+' '+durTxt+'"><span class="dot '+(isUp?'up':'down')+'" aria-hidden="true"></span><span class="t">'+fmtTime(e.ts)+'</span><span class="ev">'+(isUp?'上线':'离线')+'</span><span class="'+dcls+'"'+attr+'>'+durTxt+'</span></div>';
       }).join('')+'</div>';
+    }else if(d.baseline&&d.baseline.ts){
+      var bUp=d.baseline.kind==='up', bDur=fmtDurFull(Date.now()/1000-d.baseline.ts);
+      bars='<div class="bars"><div class="bar '+(bUp?'up':'down')+'" aria-label="'+fmtTime(d.baseline.ts)+' '+(bUp?'上线':'离线')+' '+bDur+'"><span class="dot '+(bUp?'up':'down')+'" aria-hidden="true"></span><span class="t">'+fmtTime(d.baseline.ts)+'</span><span class="ev">'+(bUp?'上线':'离线')+'</span><span class="d ongoing tick" data-ts="'+d.baseline.ts+'">'+bDur+'</span></div></div>';
     }
     var stText=(d.is_local?'本机':(st==='up'?'在线':st==='down'?'离线':st==='late'?'迟到':'未上报'));
     var stDesc=(d.is_local?'服务运行中':(st==='up'?'设备在线':st==='down'?'设备离线':st==='late'?'心跳迟到':'尚未上报'));

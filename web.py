@@ -126,6 +126,7 @@ class Handler(BaseHTTPRequestHandler):
                     "is_local": is_local,
                     "hidden": int(d.get("hidden", 0)),
                     "age_seconds": 0 if is_local else (int(time.time() - d["last_seen"]) if d["last_seen"] else None),
+                    "baseline": self.store.baseline(d["token"]),
                     "events": [{"kind": e["kind"], "ts": e["ts"], "duration": e["duration"]}
                                for e in sorted(self.store.events(d["token"], limit=100), key=lambda x: x["ts"])],
                 })

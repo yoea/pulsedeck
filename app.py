@@ -83,6 +83,7 @@ def main():
     store = Store(db_file)
     local = store.ensure_local(socket.gethostname())
     store.local_boot()
+    store.seed_baselines()
     Handler.cfg = cfg
     Handler.store = store
 

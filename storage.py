@@ -28,6 +28,11 @@ CREATE INDEX IF NOT EXISTS idx_events_token_ts ON events(token, ts DESC);
 CREATE TABLE IF NOT EXISTS tag_library (
     name TEXT PRIMARY KEY
 );
+CREATE TABLE IF NOT EXISTS state_baseline (
+    token TEXT PRIMARY KEY,
+    ts REAL NOT NULL,
+    kind TEXT NOT NULL
+);
 """
 
 
@@ -338,10 +343,73 @@ class Store:
         finally:
             conn.close()
 
-    def clear_events(self):
+    def _baseline_kind(self, status, is_local):
+        if int(is_local or 0) == 1:
+            return "up"
+        if status == "up":
+            return "up"
+        if status == "down":
+            return "down"
+        return None
+
+    def set_baseline(self, token, ts=None, kind="up"):
         conn = self._conn()
         try:
+            conn.execute(
+                "INSERT INTO state_baseline(token,ts,kind) VALUES(?,?,?) "
+                "ON CONFLICT(token) DO UPDATE SET ts=excluded.ts, kind=excluded.kind",
+                (token, ts if ts is not None else time.time(), kind))
+            conn.commit()
+        finally:
+            conn.close()
+
+    def baseline(self, token):
+        conn = self._conn()
+        try:
+            r = conn.execute("SELECT ts, kind FROM state_baseline WHERE token=?", (token,)).fetchone()
+            return dict(r) if r else None
+        finally:
+            conn.close()
+
+    def seed_baselines(self, ts=None):
+        """为既没有事件也没有基线的设备建立基线：从此刻起记录状态。"""
+        conn = self._conn()
+        try:
+            now = ts if ts is not None else time.time()
+            rows = conn.execute("SELECT token, status, is_local, last_seen FROM devices").fetchall()
+            n = 0
+            for r in rows:
+                if int(r["is_local"] or 0) != 1 and not r["last_seen"]:
+                    continue
+                if conn.execute("SELECT 1 FROM events WHERE token=? LIMIT 1", (r["token"],)).fetchone():
+                    continue
+                if conn.execute("SELECT 1 FROM state_baseline WHERE token=?", (r["token"],)).fetchone():
+                    continue
+                kind = self._baseline_kind(r["status"], r["is_local"])
+                if not kind:
+                    continue
+                conn.execute("INSERT INTO state_baseline(token,ts,kind) VALUES(?,?,?)", (r["token"], now, kind))
+                n += 1
+            conn.commit()
+            return n
+        finally:
+            conn.close()
+
+    def clear_events(self):
+        """清空事件，并记录每台设备此刻的状态作为基线，用于填补之后的时间线空白。"""
+        conn = self._conn()
+        try:
+            now = time.time()
+            rows = conn.execute("SELECT token, status, is_local FROM devices").fetchall()
             conn.execute("DELETE FROM events")
+            for r in rows:
+                kind = self._baseline_kind(r["status"], r["is_local"])
+                if not kind:
+                    continue
+                conn.execute(
+                    "INSERT INTO state_baseline(token,ts,kind) VALUES(?,?,?) "
+                    "ON CONFLICT(token) DO UPDATE SET ts=excluded.ts, kind=excluded.kind",
+                    (r["token"], now, kind))
             conn.commit()
         finally:
             conn.close()

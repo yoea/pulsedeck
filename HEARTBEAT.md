@@ -90,8 +90,13 @@ $interval=New-TimeSpan -Minutes 5;
 $a=New-ScheduledTaskAction -Execute 'powershell.exe' -Argument "-NoProfile -NonInteractive -WindowStyle Hidden -Command `"Invoke-RestMethod -Uri '$u' | Out-Null`"";
 $p=New-ScheduledTaskPrincipal -UserId 'SYSTEM' -LogonType ServiceAccount -RunLevel Highest;
 $t=New-ScheduledTaskTrigger -Once -At (Get-Date).AddMinutes(1) -RepetitionInterval $interval -RepetitionDuration (New-TimeSpan -Days 3650);
-Register-ScheduledTask -TaskName 'PulseDeck-Heartbeat' -Action $a -Trigger $t -Principal $p -Force
+Register-ScheduledTask -TaskName 'PulseDeck-Heartbeat' -Action $a -Trigger $t -Principal $p -Force;
+Start-ScheduledTask -TaskName 'PulseDeck-Heartbeat';
+Start-Sleep -Seconds 2;
+Get-ScheduledTaskInfo -TaskName 'PulseDeck-Heartbeat' | Select-Object LastRunTime,LastTaskResult,NextRunTime
 ```
+
+注册后立即触发一次，不用等到 1 分钟后。`LastTaskResult` 为 0 表示这次心跳发送成功。
 
 | 设备 | 上报 URL | 间隔 |
 | --- | --- | --- |
@@ -119,13 +124,13 @@ Get-ScheduledTask -TaskName 'PulseDeck-Heartbeat' | Get-ScheduledTaskInfo
 
 ## 四、Period 与 Grace 的取值
 
-| 设备类型 | Period | Grace | 理由 |
-|---|---|---|---|
-| 常开服务器 | 300 | 120 | 5 分钟上报，7 分钟判离线 |
-| 可能休眠的 Windows | 300 | 180 | 容忍唤醒延迟 |
-| 偶尔开机的机器 | 7200 | 1800 | 平时不开机也不误报 |
+| 设备 | Period | Grace | 上报间隔 | 理由 |
+|---|---|---|---|---|
+| Ethan-Station | 300 | 180 | 5 分钟 | 台式机可能休眠，8 分钟阈值容忍唤醒延迟 |
+| XHEF-R2D2 | 300 | 180 | 5 分钟 | 同上 |
+| HP800G4DM-2 | 300 | 180 | 5 分钟 | 低性能小主机也能轻松发 HTTP 请求；2 小时间隔让离线发现太晚 |
 
-告警阈值 = Period + Grace。Grace 是防误报缓冲，不要设 0。
+告警阈值 = Period + Grace。Grace 是防误报缓冲，不要设 0。常开服务器（FischerECS、X96max、tencent-xhit-OS）保持 300/120。
 
 ## 五、注意事项
 

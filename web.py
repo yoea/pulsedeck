@@ -40,6 +40,21 @@ class Handler(BaseHTTPRequestHandler):
         elif path == "/icon.svg":
             with open(os.path.join(ROOT, "pulsedeck-icon.svg"), encoding="utf-8") as f:
                 self._respond(200, f.read(), "image/svg+xml; charset=utf-8")
+        elif path == "/manifest.webmanifest":
+            with open(os.path.join(ROOT, "manifest.webmanifest"), encoding="utf-8") as f:
+                self._respond(200, f.read(), "application/manifest+json; charset=utf-8")
+        elif path == "/sw.js":
+            with open(os.path.join(ROOT, "sw.js"), encoding="utf-8") as f:
+                self._respond(200, f.read(), "application/javascript; charset=utf-8")
+        elif path in ("/icon-192.png", "/icon-512.png"):
+            with open(os.path.join(ROOT, path.lstrip("/")), "rb") as f:
+                data = f.read()
+            self.send_response(200)
+            self.send_header("Content-Type", "image/png")
+            self.send_header("Content-Length", str(len(data)))
+            self.send_header("Cache-Control", "public, max-age=86400")
+            self.end_headers()
+            self.wfile.write(data)
         elif path.startswith("/ping/"):
             rest = [urllib.parse.unquote(x) for x in path[len("/ping/"):].strip("/").split("/")]
             token = rest[-1] if len(rest) >= 2 else ""

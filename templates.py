@@ -32,6 +32,9 @@ PAGE = r"""<!DOCTYPE html>
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 128 128'%3E%3Crect x='6' y='6' width='116' height='116' rx='28' fill='%232f7cf6'/%3E%3Cpath d='M18 66H36L44 44L56 88L66 58L72 66H110' fill='none' stroke='%23fff' stroke-width='7' stroke-linecap='round' stroke-linejoin='round'/%3E%3Ccircle cx='110' cy='66' r='8' fill='%2334c759'/%3E%3C/svg%3E">
 <title>PulseDeck · 设备在线脉搏台</title>
+<link rel="manifest" href="/manifest.webmanifest">
+<meta name="theme-color" content="#2f7cf6">
+<link rel="apple-touch-icon" href="/icon-192.png">
 <script src="https://cdn.jsdelivr.net/npm/lucide@0.468.0/dist/umd/lucide.min.js"></script>
 <style>
 :root{color-scheme:light dark;--bg:#f2f2f7;--card:#fff;--ink:#1c1c1e;--sub:#6e6e73;--line:#e3e3e8;
@@ -441,8 +444,8 @@ function baseUrl(){return (CFG&&CFG.base_url)?CFG.base_url.replace(/\/$/,''):loc
 function reportUrl(d){return baseUrl()+'/ping/'+encodeURIComponent(d.name)+'/'+d.token;}
 function copyText(t){if(navigator.clipboard){navigator.clipboard.writeText(t).then(function(){toast('已复制');},function(){fallbackCopy(t);});}else fallbackCopy(t);}
 function fallbackCopy(t){var a=document.createElement('textarea');a.value=t;document.body.appendChild(a);a.select();try{document.execCommand('copy');toast('已复制');}catch(e){toast('复制失败，请手动选择');}document.body.removeChild(a);}
-function renderTimeline(evs){
-  var now=Date.now()/1000, span=86400, start=now-span;
+function renderTimeline(evs,span,label){
+  var now=Date.now()/1000, start=now-span;
   var points=(evs||[]).filter(function(e){return e.ts>=start&&e.ts<=now;});
   var before=(evs||[]).filter(function(e){return e.ts<start;}).slice(-1)[0];
   var segs=[], cur=before?before.kind:null, t0=start;
@@ -452,15 +455,15 @@ function renderTimeline(evs){
   });
   if(t0<now)segs.push({s:t0,e:now,k:cur});
   if(!segs.length)segs.push({s:start,e:now,k:null});
-  return '<div class="timeline" title="近24小时在线状态">'+segs.map(function(g){
+  return '<div class="timeline" title="近'+label+'在线状态">'+segs.map(function(g){
     var w=Math.max(0,(g.e-g.s)/span*100);
     return '<span class="tl-seg '+(g.k||'unknown')+'" style="width:'+w+'%"></span>';
-  }).join('')+'</div><div class="tl-legend"><span>24小时前</span><span>现在</span></div>';
+  }).join('')+'</div><div class="tl-legend"><span>'+label+'前</span><span>现在</span></div>';
 }
 function statusOf(d){if(d.status==='down')return'down';if(d.age_seconds==null)return'new';if(d.age_seconds>d.period+d.grace)return'late';return'up';}
 function render(){
   if(!DATA)return;
-  var devs=DATA.devices.filter(function(d){return !d.hidden;});
+  var devs=DATA.devices.filter(function(d){return !d.hidden;}).sort(function(a,b){return (b.is_local?1:0)-(a.is_local?1:0);});
   var up=devs.filter(function(d){return statusOf(d)==='up';}).length;
   var down=devs.filter(function(d){return['down','late'].indexOf(statusOf(d))>=0;}).length;
   $('#stats').innerHTML='<div class="stat"><span class="num" style="color:var(--blue)">'+devs.length+'</span><span class="lbl">设备</span></div><div class="stat"><span class="num" style="color:var(--green)">'+up+'</span><span class="lbl">在线</span></div><div class="stat"><span class="num" style="color:var(--red)">'+down+'</span><span class="lbl">离线</span></div>';
@@ -482,7 +485,7 @@ function render(){
     }
     var stText=(d.is_local?'本机':(st==='up'?'在线':st==='down'?'离线':st==='late'?'迟到':'未上报'));
     var stDesc=(st==='up'?'设备在线':st==='down'?'设备离线':st==='late'?'心跳迟到':'尚未上报');
-    return'<article class="card" role="article" aria-label="设备 '+d.name+'，状态 '+stDesc+'"><div class="card-head"><span class="card-name" title="'+d.name+'" onclick="openEdit(\''+d.token+'\')" role="button" aria-label="编辑 '+d.name+'">'+d.name+'</span><span class="badge '+st+'" aria-label="状态：'+stDesc+'">'+stText+'</span></div><div class="tags">'+tags+'</div><div class="meta">'+(d.is_local?'服务运行中 · 自动在线':(d.age_seconds==null?'从未上报':'心跳 '+fmtDur(d.age_seconds)+' 前'))+'</div>'+(d.is_local?'<div class="timeline" title="本机随服务在线"><span class="tl-seg up" style="width:100%"></span></div><div class="tl-legend"><span>服务启动</span><span>现在</span></div>':renderTimeline(allEvs))+bars+'<div class="card-foot"><button class="iconbtn" onclick="openEdit(\''+d.token+'\')" data-tip="编辑设备信息" aria-label="编辑设备信息"><i data-lucide="settings-2" aria-hidden="true"></i></button></div></article>';
+    return'<article class="card" role="article" aria-label="设备 '+d.name+'，状态 '+stDesc+'"><div class="card-head"><span class="card-name" title="'+d.name+'" onclick="openEdit(\''+d.token+'\')" role="button" aria-label="编辑 '+d.name+'">'+d.name+'</span><span class="badge '+st+'" aria-label="状态：'+stDesc+'">'+stText+'</span></div><div class="tags">'+tags+'</div><div class="meta">'+(d.is_local?'服务运行中 · 自动在线':(d.age_seconds==null?'从未上报':'心跳 '+fmtDur(d.age_seconds)+' 前'))+'</div>'+(d.is_local?'<div class="timeline" title="本机随服务在线"><span class="tl-seg up" style="width:100%"></span></div><div class="tl-legend"><span>服务启动</span><span>现在</span></div><div class="timeline" title="本机随服务在线"><span class="tl-seg up" style="width:100%"></span></div><div class="tl-legend"><span>1小时前</span><span>现在</span></div>':renderTimeline(allEvs,86400,'24小时')+renderTimeline(allEvs,3600,'1小时'))+bars+'<div class="card-foot"><button class="iconbtn" onclick="openEdit(\''+d.token+'\')" data-tip="编辑设备信息" aria-label="编辑设备信息"><i data-lucide="settings-2" aria-hidden="true"></i></button></div></article>';
   }).join('');
   icons();
 }
@@ -843,7 +846,9 @@ async function showSec(sec){
       '<div class="set-row"><div><div class="k">当前令牌</div><div class="d">修改后需用新令牌重新登录</div></div></div>'+
       '<input type="password" id="sNew" placeholder="新令牌（至少 12 位）" data-enter="changeToken()">'+
       '<div class="set-actions"><button class="btn danger" onclick="changeToken()">修改令牌</button></div>'+
-      '<div class="err" id="sErr"></div>';
+      '<div class="err" id="sErr"></div>'+
+      '<div class="set-group" style="margin-top:24px"><div class="sg-title">会话</div>'+
+      '<div class="set-row"><div><div class="k">退出登录</div><div class="d">清除本机保存的令牌，下次打开需重新输入</div></div><button class="btn ghost sm" onclick="logout()">退出登录</button></div></div>';
   }else if(sec==='about'){
     var repo=(CFG.repo_url||'').replace(/"/g,'&quot;');
     p.innerHTML='<div class="about-card">'+
@@ -925,6 +930,7 @@ async function changeToken(){
   if(j.ok){toast('已修改，请用新令牌重新登录');AUTH='';localStorage.removeItem('pd_token');setTimeout(function(){showLogin();},1200);}
   else $('#sErr').textContent=j.error||'失败';
 }
+function logout(){AUTH='';localStorage.removeItem('pd_token');showLogin();}
 async function load(){
   try{
     var r=await api('/api/dashboard');
@@ -958,6 +964,7 @@ async function boot(){
   try{var r=await api('/api/config');CFG=await r.json();}catch(e){CFG={version:'?',check_interval:30,bark_url:'',tag_library:[],repo_url:''};}
   await load();
 }
+if('serviceWorker' in navigator){navigator.serviceWorker.register('/sw.js').catch(function(){});}
 boot();setInterval(load,15000);
 setInterval(function(){
   document.querySelectorAll('.tick[data-ts]').forEach(function(el){

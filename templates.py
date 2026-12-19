@@ -56,6 +56,8 @@ body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.5 -apple-system,
 .top{display:flex;align-items:center;gap:12px;flex-shrink:0;margin-bottom:12px}
 h1{font-size:24px;font-weight:700;letter-spacing:-.02em;margin:0}
 .brand{display:flex;align-items:center;gap:9px;white-space:nowrap;flex-shrink:0}
+.brand img{width:30px;height:30px;border-radius:8px;flex-shrink:0}
+.top-actions{display:flex;align-items:center;gap:12px;flex-shrink:0}
 .brand h1{margin:0}.brand .tag{font-size:13px;color:var(--sub);margin-left:9px}
 .spacer{flex:1}
 .stats{display:flex;gap:7px}
@@ -104,6 +106,7 @@ button:focus-visible{outline:2px solid var(--blue);outline-offset:2px}
 .tl-seg.up{background:var(--green)}
 .tl-seg.down{background:var(--red)}
 .tl-seg.unknown{background:var(--line)}
+.tl-seg.inferred{background-image:repeating-linear-gradient(135deg,rgba(255,255,255,.34) 0 4px,transparent 4px 8px)}
 .tl-legend{display:flex;justify-content:space-between;font-size:9.5px;color:var(--sub);margin-top:3px;opacity:.7}
 .badge{font-size:11.5px;font-weight:600;padding:3px 9px;border-radius:999px;white-space:nowrap;flex-shrink:0}
 .badge.up{background:var(--green-bg);color:var(--green)}.badge.down{background:var(--red-bg);color:var(--red)}
@@ -147,6 +150,9 @@ button:focus-visible{outline:2px solid var(--blue);outline-offset:2px}
 .modal.login-modal{position:relative;overflow-x:hidden}
 .modal h2{font-size:18px;font-weight:700;margin:0 0 3px}
 .modal .desc{font-size:13px;color:var(--sub);margin:0 0 12px}
+.modal-head{display:flex;align-items:flex-start;justify-content:space-between;gap:12px}
+.modal-head>div{min-width:0}
+.modal-head .iconbtn{flex-shrink:0;margin:-4px -6px 0 0}
 .modal label{display:block;font-size:12px;color:var(--sub);margin:10px 0 4px}
 .modal input{width:100%;padding:8px 10px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink);font:inherit;font-size:12.5px;outline:none}
 .modal input:focus{border-color:var(--blue);box-shadow:0 0 0 3px var(--blue-bg)}
@@ -221,6 +227,9 @@ button:focus-visible{outline:2px solid var(--blue);outline-offset:2px}
 .set-row .k{font-size:14px;font-weight:600}
 .set-row .d{font-size:12px;color:var(--sub);margin-top:2px}
 .set-row input{max-width:230px}
+.tok-mask{font-size:15px;letter-spacing:2px;color:var(--sub);user-select:none;white-space:nowrap;flex-shrink:0}
+.path-val{font:11px ui-monospace,Consolas,monospace;color:var(--sub);white-space:nowrap;min-width:0;max-width:100%;overflow-x:auto;overflow-y:hidden;scrollbar-width:none;-ms-overflow-style:none;-webkit-overflow-scrolling:touch}
+.path-val::-webkit-scrollbar{display:none}
 .set-group{border:1px solid var(--line);border-radius:12px;padding:12px 16px;margin-bottom:14px}
 .set-group .sg-title{font-size:12px;font-weight:700;color:var(--sub);margin-bottom:4px}
 .set-group .set-row:last-child{border-bottom:0}
@@ -248,16 +257,18 @@ svg.lucide{width:15px;height:15px;stroke-width:2}
   html,body{height:auto;min-height:100dvh;overflow:visible}
   body{overflow-y:auto;-webkit-text-size-adjust:100%}
   .app{height:auto;min-height:100dvh;padding:12px 12px calc(12px + env(safe-area-inset-bottom))}
-  .top{gap:5px;margin-bottom:10px}
-  .top>*{flex-shrink:0}
-  .brand{flex-shrink:0;gap:0}
-  .brand h1{position:absolute!important;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
+  .top{flex-wrap:wrap;gap:5px;row-gap:8px;margin-bottom:10px}
+  .spacer{display:none}
+  .brand{flex-shrink:0;gap:6px;min-width:0}
+  .brand h1{font-size:15px;white-space:nowrap;overflow:visible}
+  .brand img{width:26px;height:26px}
   .stats{display:none}
   .btn-label{display:none}
-  .btn{min-height:40px}
-  .top>.btn{padding:0;width:40px;height:40px;min-height:40px;justify-content:center}
-  .iconbtn{width:40px;height:40px}
-  .theme-opt{width:32px;height:32px}
+  .btn{min-height:38px}
+  .top-actions{gap:5px;margin-left:auto}
+  .top-actions>.btn{padding:0;width:38px;height:38px;min-height:38px;justify-content:center}
+  .iconbtn{width:38px;height:38px}
+  .theme-opt{width:30px;height:30px}
   .cards,.cards[data-timeline="both"]{grid-template-columns:1fr;grid-auto-rows:max-content;gap:10px;overflow:visible;flex:none;min-height:0;padding-right:0}
   .card{padding:12px 14px;overflow:hidden}
   .bars{overflow:hidden}
@@ -268,7 +279,7 @@ svg.lucide{width:15px;height:15px;stroke-width:2}
   .tags{gap:3px;margin-top:5px}
   .tag{font-size:9.5px;padding:1px 5px}
   .overlay{padding:10px;align-items:center}
-  .modal{padding:16px;max-height:92vh;max-height:92dvh;font-size:15px}
+  .modal{padding:16px;max-height:min(560px,90vh);max-height:min(560px,90dvh);font-size:15px}
   .modal input,.modal textarea,.set-pane select,.set-pane input{font-size:16px}
   .modal .actions{gap:8px}
   .settings-modal{height:min(560px,90vh);height:min(560px,90dvh)}
@@ -279,7 +290,7 @@ svg.lucide{width:15px;height:15px;stroke-width:2}
   .set-row{flex-wrap:wrap;gap:8px}
   .set-row>input:not([type=checkbox]):not([type=number]){max-width:none;width:100%;flex-basis:100%}
   .set-row>input[type=number]{max-width:120px}
-  .hist-modal{max-height:90vh;max-height:90dvh}
+  .hist-modal{max-height:min(560px,90vh);max-height:min(560px,90dvh)}
   .hist-body{flex-direction:column;gap:12px;padding:12px 16px}
   .hist-cal{width:100%;display:flex;flex-direction:column;align-items:center}
   .cal-month{width:100%;max-width:336px;margin-bottom:8px}
@@ -294,11 +305,13 @@ svg.lucide{width:15px;height:15px;stroke-width:2}
 }
 @media(max-width:360px){
   .top{gap:4px}
+  .brand h1{font-size:14px}
+  .brand img{width:24px;height:24px}
+  .top-actions{gap:4px}
+  .iconbtn,.top-actions>.btn{width:36px;height:36px;min-height:36px}
+  .theme-opt{width:28px;height:28px}
+  .set-row>.btn{margin-left:auto}
   .set-nav-item{font-size:12px;padding:9px 6px;gap:4px}
-}
-@media(max-width:340px){
-  .top{flex-wrap:wrap;row-gap:8px}
-  .spacer{display:none}
 }
 @media(min-width:641px) and (max-height:480px){
   .app{max-width:none;padding:10px 16px 4px}
@@ -330,9 +343,10 @@ svg.lucide{width:15px;height:15px;stroke-width:2}
 <body>
 <div class="app">
   <div class="top">
-    <div class="brand"><img src="/icon.svg" alt="" style="width:30px;height:30px;border-radius:8px;flex-shrink:0"><h1>PulseDeck</h1></div>
+    <div class="brand"><img src="/icon.svg" alt=""><h1>PulseDeck</h1></div>
     <span class="spacer"></span>
     <div class="stats" id="stats" role="status" aria-live="polite" aria-label="设备统计"></div>
+    <div class="top-actions">
     <div class="theme-switch" role="group" aria-label="主题颜色">
     <button class="theme-opt" id="themeSystem" onclick="setTheme('system')" data-tip="跟随系统" aria-label="跟随系统"><i data-lucide="monitor"></i></button>
     <button class="theme-opt" id="themeLight" onclick="setTheme('light')" data-tip="浅色" aria-label="浅色"><i data-lucide="sun"></i></button>
@@ -341,13 +355,14 @@ svg.lucide{width:15px;height:15px;stroke-width:2}
     <button class="iconbtn" onclick="manualCheck()" data-tip="立即检查" aria-label="立即检查"><i data-lucide="refresh-cw"></i></button>
     <button class="iconbtn" onclick="openSettings()" data-tip="设置" aria-label="设置" aria-haspopup="dialog"><i data-lucide="settings"></i></button>
     <button class="btn" onclick="openAdd()" aria-haspopup="dialog" aria-label="新增设备"><i data-lucide="plus" aria-hidden="true"></i><span class="btn-label">新增设备</span></button>
+    </div>
   </div>
   <div class="cards" id="cards" role="region" aria-label="设备列表"></div>
   <div class="foot" id="foot"></div>
 </div>
 
 <div class="overlay" id="editOverlay" role="presentation"><div class="modal" role="dialog" aria-modal="true" aria-labelledby="editTitle">
-  <h2 id="editTitle">编辑设备信息</h2><p class="desc" id="editName"></p>
+  <div class="modal-head"><div><h2 id="editTitle">编辑设备信息</h2><p class="desc" id="editName"></p></div><button class="iconbtn" onclick="closeModal('editOverlay')" data-tip="关闭" aria-label="关闭"><i data-lucide="x"></i></button></div>
   <label for="eName">设备名称</label><input type="text" id="eName" maxlength="60" data-enter="saveSettings(true)" oninput="onNameInput()">
   <div class="name-err" id="eNameErr"></div>
   <div class="created-at" id="eCreated"></div>
@@ -375,7 +390,7 @@ svg.lucide{width:15px;height:15px;stroke-width:2}
 </div></div>
 
 <div class="overlay" id="addOverlay" role="presentation"><div class="modal" role="dialog" aria-modal="true" aria-labelledby="addTitle">
-  <h2 id="addTitle">新增设备</h2><p class="desc">只需填一个名字，其余自动生成。</p>
+  <div class="modal-head"><div><h2 id="addTitle">新增设备</h2><p class="desc">只需填一个名字，其余自动生成。</p></div><button class="iconbtn" onclick="closeModal('addOverlay')" data-tip="关闭" aria-label="关闭"><i data-lucide="x"></i></button></div>
   <label for="aName">设备名称 <span class="req">*</span></label><input type="text" id="aName" placeholder="英文字母、数字、连字符，如 Study-NAS" data-enter="addDevice()">
   <label for="aPeriod">Period（秒）<span class="lhint">默认 300（5 分钟）</span></label><input type="number" id="aPeriod" value="300" min="10" data-enter="addDevice()">
   <label for="aGrace">Grace（秒）<span class="lhint">默认 120（2 分钟）</span></label><input type="number" id="aGrace" value="120" min="0" data-enter="addDevice()">
@@ -529,7 +544,8 @@ function baseUrl(){return (CFG&&CFG.base_url)?CFG.base_url.replace(/\/$/,''):loc
 function reportUrl(d){return baseUrl()+'/ping/'+encodeURIComponent(d.name)+'/'+d.token;}
 function copyText(t){if(navigator.clipboard){navigator.clipboard.writeText(t).then(function(){toast('已复制');},function(){fallbackCopy(t);});}else fallbackCopy(t);}
 function fallbackCopy(t){var a=document.createElement('textarea');a.value=t;document.body.appendChild(a);a.select();try{document.execCommand('copy');toast('已复制');}catch(e){toast('复制失败，请手动选择');}document.body.removeChild(a);}
-function renderTimeline(evs,span,label){
+function tokMask(){var n=(AUTH||'').length;return new Array(Math.max(12,Math.min(20,n||12))+1).join('•');}
+function renderTimeline(evs,span,label,nowKind){
   var now=Date.now()/1000, start=now-span;
   var points=(evs||[]).filter(function(e){return e.ts>=start&&e.ts<=now;});
   var before=(evs||[]).filter(function(e){return e.ts<start;}).slice(-1)[0];
@@ -542,15 +558,17 @@ function renderTimeline(evs,span,label){
   if(!segs.length)segs.push({s:start,e:now,k:null});
   return '<div class="timeline">'+segs.map(function(g){
     var w=Math.max(0,(g.e-g.s)/span*100);
-    var tip=fmtStamp(g.s)+' - '+fmtStamp(g.e);
-    return '<span class="tl-seg '+(g.k||'unknown')+'" style="width:'+w+'%" data-tip="'+tip+'" data-tip-tap="1"></span>';
+    var k=g.k, inferred=false;
+    if(k===null&&nowKind&&g.e>=now-1){k=nowKind;inferred=true;}
+    var tip=fmtStamp(g.s)+' - '+fmtStamp(g.e)+(inferred?'（无历史记录，按当前状态显示）':'');
+    return '<span class="tl-seg '+(k||'unknown')+(inferred?' inferred':'')+'" style="width:'+w+'%" data-tip="'+tip+'" data-tip-tap="1"></span>';
   }).join('')+'</div><div class="tl-legend"><span>'+label+'前</span><span>现在</span></div>';
 }
-function localTimeline(label){var tip=fmtStamp(Date.now()/1000-86400)+' - '+fmtStamp(Date.now()/1000);return'<div class="timeline"><span class="tl-seg up" style="width:100%" data-tip="'+tip+'" data-tip-tap="1"></span></div><div class="tl-legend"><span>'+label+'</span><span>现在</span></div>';}
 function cardTimelines(d,allEvs){
   var mode=timelineMode();
-  if(d.is_local)return(mode!=='1h'?localTimeline('服务启动'):'')+(mode!=='24h'?localTimeline('1小时前'):'');
-  return(mode!=='1h'?renderTimeline(allEvs,86400,'24小时'):'')+(mode!=='24h'?renderTimeline(allEvs,3600,'1小时'):'');
+  var st=statusOf(d);
+  var cur=(st==='up')?'up':(st==='new'?null:'down');
+  return(mode!=='1h'?renderTimeline(allEvs,86400,'24小时',cur):'')+(mode!=='24h'?renderTimeline(allEvs,3600,'1小时',cur):'');
 }
 function statusOf(d){if(d.status==='down')return'down';if(d.age_seconds==null)return'new';if(d.age_seconds>d.period+d.grace)return'late';return'up';}
 function render(){
@@ -596,13 +614,13 @@ function updateTagScroll(){
 }
 document.addEventListener('scroll',function(e){
   var t=e.target;
-  if(t&&t.classList&&t.classList.contains('tags'))updateTagScroll();
+  if(t&&t.classList&&(t.classList.contains('tags')||t.classList.contains('path-val')))return;
 },true);
 window.addEventListener('resize',updateTagScroll);
 // 鼠标滚轮在标签行上转为横向滚动；到边界时交还给页面
 document.addEventListener('wheel',function(e){
   if(e.shiftKey||e.ctrlKey)return;
-  var el=e.target&&e.target.closest?e.target.closest('.tags'):null;
+  var el=e.target&&e.target.closest?e.target.closest('.tags,.path-val'):null;
   if(!el||el.scrollWidth-el.clientWidth<7)return;
   var dy=e.deltaY,dx=e.deltaX;
   if(e.deltaMode===1)dy*=16;else if(e.deltaMode===2)dy*=el.clientWidth;
@@ -611,9 +629,25 @@ document.addEventListener('wheel',function(e){
   el.scrollLeft=before+dy;
   if(el.scrollLeft!==before)e.preventDefault();
 },{passive:false});
-function openModal(id){if(!AUTH&&id!=='loginOverlay'){showLogin();return;}hideTip();var el=$('#'+id);el.classList.add('open');icons();if(TOUCH_UI)return;var f=el.querySelector('input:not([readonly]),textarea,button');if(f)setTimeout(function(){try{f.focus();}catch(e){}},50);}
+function openModal(id){if(!AUTH&&id!=='loginOverlay'){showLogin();return;}hideTip();var el=$('#'+id);el.classList.add('open');icons();if(TOUCH_UI)return;var f=el.querySelector('input:not([readonly]):not([type=hidden]),textarea,select')||el.querySelector('button:not([aria-label="关闭"])');if(f)setTimeout(function(){try{f.focus();}catch(e){}},50);}
+function hideModal(id){$('#'+id).classList.remove('open');}
+function editDirty(){
+  var d=DATA&&DATA.devices?DATA.devices.find(function(x){return x.token===EDIT_TOKEN;}):null;
+  if(!d)return false;
+  var isLocal=!!d.is_local;
+  var p=parseInt($('#ePeriod').value),g=parseInt($('#eGrace').value);
+  return $('#eName').value.trim()!==d.name||(!isLocal&&(p!==d.period||g!==d.grace))||
+    $('#eDesc').value.trim()!==(d.description||'')||JSON.stringify(SEL_TAGS)!==JSON.stringify(d.tags||[]);
+}
+async function closeEdit(){
+  if(editDirty()){
+    if(!await askConfirm('放弃未保存的修改','当前设备信息尚未保存，关闭将丢弃这些修改。如需保留，请返回后点击「保存并关闭」。','放弃修改',{cancelText:'返回编辑',danger:true}))return;
+  }
+  hideModal('editOverlay');
+}
 function closeModal(id){
   if(id==='loginOverlay')return;
+  if(id==='editOverlay'&&editDirty()){closeEdit();return;}
   if(id==='setOverlay'&&SET_DIRTY){(function(){discardConfirm(function(){SET_DIRTY=false;closeModal('setOverlay');});})();return;}
   $('#'+id).classList.remove('open');
   if(id==='confirmOverlay'&&_confirmResolve){_confirmResolve(false);_confirmResolve=null;}
@@ -869,7 +903,7 @@ async function saveSettings(keepOpen){
   var tagsChanged=JSON.stringify(SEL_TAGS)!==JSON.stringify(d.tags||[]);
   var changed=(nameChanged||(!isLocal&&(p!==d.period||g!==d.grace))||desc!==(d.description||'')||tagsChanged);
   if(!changed){
-    if(!keepOpen)closeModal('editOverlay');
+    if(!keepOpen)hideModal('editOverlay');
     toast('没有进行任何更改');return;
   }
   if(nameChanged && !isLocal){
@@ -888,7 +922,7 @@ async function saveSettings(keepOpen){
       var r3=await api('/api/description',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({token:EDIT_TOKEN,description:desc})});
       var j3=await r3.json();if(!j3.ok){$('#eErr').textContent=j3.error||'描述保存失败';return;}
     }
-    if(!keepOpen)closeModal('editOverlay');toast('已保存');await load();
+    if(!keepOpen)hideModal('editOverlay');toast('已保存');await load();
   }catch(e){$('#eErr').textContent='网络错误';}
 }
 async function resetUrl(){
@@ -900,7 +934,7 @@ async function resetUrl(){
 }
 async function hideLocal(){
   var r=await api('/api/hide',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({token:EDIT_TOKEN,hidden:true})});
-  if(r.ok){closeModal('editOverlay');toast('已隐藏本机，可在设置→常规重新显示');await load();}else toast('失败');
+  if(r.ok){hideModal('editOverlay');toast('已隐藏本机，可在设置→常规重新显示');await load();}else toast('失败');
 }
 function openAdd(){if(!AUTH){showLogin();return;}$('#aName').value='';$('#aPeriod').value=300;$('#aGrace').value=120;$('#aErr').textContent='';$('#aResult').style.display='none';$('#aSubmit').style.display='';openModal('addOverlay');}
 async function addDevice(){
@@ -931,7 +965,7 @@ async function doDelete(){
   try{
     var r=await api('/api/delete',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({token:EDIT_TOKEN})});
     var j=await r.json();
-    if(j.ok){closeModal('editOverlay');toast('已删除');await load();}
+    if(j.ok){hideModal('editOverlay');toast('已删除');await load();}
     else toast(j.error||'删除失败');
   }catch(e){toast('网络错误');}
 }
@@ -1024,16 +1058,15 @@ async function showSec(sec){
       '<div class="set-row"><div><div class="k">当前设备</div><div class="d">面板中在管的设备数量</div></div><div style="font-size:16px;font-weight:700;font-variant-numeric:tabular-nums">'+devCount+'</div></div>'+
       '</div>'+
       '<div class="set-group" style="margin-top:24px"><div class="sg-title">运行信息</div>'+
-      '<div class="set-row"><div><div class="k">配置文件</div><div class="d">服务级设置存放位置</div></div><div style="font:11px ui-monospace,monospace;color:var(--sub)">'+(CFG.config_path||'')+'</div></div>'+
-      '<div class="set-row"><div><div class="k">数据库</div><div class="d">设备与事件数据</div></div><div style="font:11px ui-monospace,monospace;color:var(--sub)">'+(CFG.db_path||'')+'</div></div>'+
-      '<div class="set-row"><div><div class="k">日志</div><div class="d">按系统自动选择</div></div><div style="font:11px ui-monospace,monospace;color:var(--sub)">'+(CFG.log_path||'')+'</div></div>'+
+      '<div class="set-row"><div><div class="k">配置文件</div><div class="d">服务级设置存放位置</div></div><div class="path-val">'+(CFG.config_path||'')+'</div></div>'+
+      '<div class="set-row"><div><div class="k">数据库</div><div class="d">设备与事件数据</div></div><div class="path-val">'+(CFG.db_path||'')+'</div></div>'+
+      '<div class="set-row"><div><div class="k">日志</div><div class="d">按系统自动选择</div></div><div class="path-val">'+(CFG.log_path||'')+'</div></div>'+
       '</div>';
     }else if(sec==='security'){
     p.innerHTML='<p class="hint">管理令牌用于访问控制面板与所有设置接口。</p>'+
       '<div class="set-group"><div class="sg-title">管理令牌</div>'+
-      '<div class="set-row"><div><div class="k">当前令牌</div><div class="d">用于访问控制面板与所有设置接口，修改后需用新令牌重新登录</div></div></div>'+
-      '<div class="set-row"><div><div class="k">新令牌</div><div class="d">至少 12 位，建议随机长串</div></div><input type="password" id="sNew" placeholder="输入新令牌" data-enter="changeToken()"></div>'+
-      '<div class="set-actions" style="margin-top:6px"><button class="btn danger" onclick="changeToken()">修改令牌</button></div>'+
+      '<div class="set-row"><div><div class="k">当前令牌</div><div class="d">用于访问控制面板与所有设置接口，修改后需用新令牌重新登录</div></div><span class="tok-mask" aria-label="已设置管理令牌">'+tokMask()+'</span></div>'+
+      '<div class="set-row"><div><div class="k">新令牌</div><div class="d">至少 12 位，建议随机长串</div></div><input type="password" id="sNew" placeholder="输入新令牌" data-enter="changeToken()"><button class="btn danger" onclick="changeToken()">修改令牌</button></div>'+
       '<div class="err" id="sErr"></div>'+
       '</div>'+
       '<div class="set-group"><div class="sg-title">会话</div>'+

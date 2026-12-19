@@ -288,6 +288,8 @@ button:focus-visible{outline:2px solid var(--blue);outline-offset:2px}
 .modal h2{font-size:18px;font-weight:700;margin:0 0 3px}
 .modal .desc{font-size:13px;color:var(--sub);margin:0 0 12px}
 .modal-head{display:flex;align-items:flex-start;justify-content:space-between;gap:12px}
+#editOverlay .modal,#addOverlay .modal,#histOverlay .modal{padding:16px}
+@media(max-width:640px){#editOverlay .modal,#addOverlay .modal,#histOverlay .modal{padding:16px}}
 .modal-head>div{min-width:0}
 .modal-head .iconbtn{flex-shrink:0;margin:-4px -6px 0 0}
 .modal label{display:block;font-size:12px;color:var(--sub);margin:10px 0 4px}
@@ -369,7 +371,10 @@ button:focus-visible{outline:2px solid var(--blue);outline-offset:2px}
 .popconfirm .pc-body{font-size:12px;color:var(--sub);margin-bottom:12px;line-height:1.55}
 .popconfirm .pc-actions{display:flex;justify-content:flex-end;gap:6px}
 .settings-modal{max-width:760px;padding:0;display:flex;flex-direction:column;height:min(560px,86vh)}
-.set-head{padding:18px 20px 14px;border-bottom:1px solid var(--line);display:flex;align-items:center}
+.set-head{padding:14px 16px 12px;border-bottom:1px solid var(--line);display:flex;align-items:center}
+.set-head h2{line-height:1.3;margin:0}
+.modal-head h2{line-height:1.3;margin:0}
+.set-head .iconbtn{width:28px;height:28px}
 .set-head h2{font-size:18px;font-weight:700;margin:0}
 .set-head .iconbtn{margin-left:auto;flex-shrink:0}
 .set-body{display:flex;flex:1;min-height:0}
@@ -382,9 +387,12 @@ button:focus-visible{outline:2px solid var(--blue);outline-offset:2px}
 .set-pane .hint{font-size:13px;color:var(--label-3,var(--sub));opacity:.85;margin:0 0 18px}
 .set-row{display:flex;justify-content:space-between;align-items:center;gap:16px;padding:12px 0;border-bottom:1px solid var(--line)}
 .set-row .k{font-size:14px;font-weight:600}
-.set-row>div:first-child{min-width:0}
+.set-row .k{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.set-row>div:first-child{min-width:0;flex:1 1 auto}
 .set-row .d{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .set-row input{max-width:230px}
+.set-row .seg{flex-shrink:0}
+.set-row select{flex:0 1 190px;min-width:120px;max-width:190px}
 .tok-mask{font-size:15px;letter-spacing:2px;color:var(--sub);user-select:none;white-space:nowrap;flex-shrink:0}
 .path-val{font:11px ui-monospace,Consolas,monospace;color:var(--sub);white-space:nowrap;min-width:0;max-width:100%;overflow-x:auto;overflow-y:hidden;scrollbar-width:none;-ms-overflow-style:none;-webkit-overflow-scrolling:touch}
 .path-val::-webkit-scrollbar{display:none}
@@ -450,6 +458,7 @@ svg.lucide{width:15px;height:15px;stroke-width:2}
   .tag{font-size:9.5px;padding:1px 5px}
   .overlay{padding:10px;align-items:center}
   .modal{padding:16px;max-height:min(560px,90vh);max-height:min(560px,90dvh);font-size:15px}
+  .settings-modal{padding:0}
   .modal input,.modal textarea,.modal select,.set-pane select,.set-pane input{font-size:16px}
   .modal .actions{gap:8px}
   .settings-modal{height:min(560px,90vh);height:min(560px,90dvh)}

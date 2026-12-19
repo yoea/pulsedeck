@@ -351,14 +351,14 @@ svg.lucide{width:15px;height:15px;stroke-width:2}
 </div>
 
 <div class="overlay" id="setOverlay" role="presentation"><div class="modal settings-modal" role="dialog" aria-modal="true" aria-labelledby="setTitle">
-  <div class="set-head"><h2 id="setTitle">设置</h2><span class="spacer"></span><button class="iconbtn" onclick="closeModal('setOverlay')" data-tip="关闭" aria-label="关闭"><i data-lucide="x"></i></button></div>
+  <div class="set-head"><h2 id="setTitle">设置</h2><span class="spacer"></span><button class="iconbtn" onclick="closeSettings()" data-tip="关闭" aria-label="关闭"><i data-lucide="x"></i></button></div>
   <div class="set-body">
     <div class="set-nav" role="tablist" aria-label="设置分类">
-      <button class="set-nav-item active" role="tab" aria-selected="true" data-sec="general" onclick="showSec('general')"><i data-lucide="sliders-horizontal" aria-hidden="true"></i>常规</button>
-      <button class="set-nav-item" role="tab" aria-selected="false" data-sec="notify" onclick="showSec('notify')"><i data-lucide="bell" aria-hidden="true"></i>通知</button>
-      <button class="set-nav-item" role="tab" aria-selected="false" data-sec="data" onclick="showSec('data')"><i data-lucide="database" aria-hidden="true"></i>数据</button>
-      <button class="set-nav-item" role="tab" aria-selected="false" data-sec="security" onclick="showSec('security')"><i data-lucide="shield" aria-hidden="true"></i>安全</button>
-      <button class="set-nav-item" role="tab" aria-selected="false" data-sec="about" onclick="showSec('about')"><i data-lucide="info" aria-hidden="true"></i>关于</button>
+      <button class="set-nav-item active" role="tab" aria-selected="true" data-sec="general" onclick="switchSec('general')"><i data-lucide="sliders-horizontal" aria-hidden="true"></i>常规</button>
+      <button class="set-nav-item" role="tab" aria-selected="false" data-sec="notify" onclick="switchSec('notify')"><i data-lucide="bell" aria-hidden="true"></i>通知</button>
+      <button class="set-nav-item" role="tab" aria-selected="false" data-sec="data" onclick="switchSec('data')"><i data-lucide="database" aria-hidden="true"></i>数据</button>
+      <button class="set-nav-item" role="tab" aria-selected="false" data-sec="security" onclick="switchSec('security')"><i data-lucide="shield" aria-hidden="true"></i>安全</button>
+      <button class="set-nav-item" role="tab" aria-selected="false" data-sec="about" onclick="switchSec('about')"><i data-lucide="info" aria-hidden="true"></i>关于</button>
     </div>
     <div class="set-pane" id="setPane" role="tabpanel" aria-live="polite"></div>
   </div>
@@ -497,6 +497,7 @@ function render(){
 }
 function openModal(id){hideTip();var el=$('#'+id);el.classList.add('open');icons();var f=el.querySelector('input:not([readonly]),textarea,button');if(f)setTimeout(function(){try{f.focus();}catch(e){}},50);}
 function closeModal(id){
+  if(id==='setOverlay'&&SET_DIRTY){(function(){discardConfirm(function(){SET_DIRTY=false;closeModal('setOverlay');});})();return;}
   $('#'+id).classList.remove('open');
   if(id==='confirmOverlay'&&_confirmResolve){_confirmResolve(false);_confirmResolve=null;}
 }
@@ -507,7 +508,14 @@ document.querySelectorAll('.overlay').forEach(function(o){
 });
 document.addEventListener('click',function(e){var pc=$('#delConfirm');if(pc.classList.contains('open')&&!pc.contains(e.target)&&e.target.closest('[onclick*=askDelete]')===null)pc.classList.remove('open');});
 document.addEventListener('keydown',function(e){
-  if(e.key==='Escape'){document.querySelectorAll('.overlay.open').forEach(function(o){closeModal(o.id);});return;}
+  if(e.key==='Escape'){
+    var open=document.querySelectorAll('.overlay.open');
+    if(open.length){
+      var top=open[open.length-1];
+      if(top.id==='setOverlay')closeSettings();else closeModal(top.id);
+    }
+    return;
+  }
   var t=e.target;
   if(!t||!t.dataset||!t.dataset.enter)return;
   if(t.tagName==='TEXTAREA'){if(e.key==='Enter'&&(e.ctrlKey||e.metaKey)){e.preventDefault();eval(t.dataset.enter);}return;}
@@ -808,10 +816,32 @@ async function doDelete(){
 }
 async function openSettings(){
   try{var r=await api('/api/config');CFG=await r.json();}catch(e){CFG={version:'?',check_interval:30,bark_url:'',tag_library:[]};}
+  SET_DIRTY=false;
   showSec('general');openModal('setOverlay');render();
 }
 function nav(sec){document.querySelectorAll('.set-nav-item').forEach(function(x){var on=x.dataset.sec===sec;x.classList.toggle('active',on);x.setAttribute('aria-selected',on?'true':'false');});}
+var SET_DIRTY=false,SET_SEC='general';
+var SAVE_FIELDS=['gCi','gTimeline','gBase','nBark','nLevel','nSound','nGroup','nIconOff','nIconOn','nClick','nVolume','nCall','sNew'];
+function watchDirty(){
+  var p=$('#setPane');if(!p)return;
+  p.oninput=p.onchange=function(e){
+    var el=e.target;if(el&&el.id&&SAVE_FIELDS.indexOf(el.id)>=0)SET_DIRTY=true;
+  };
+}
+async function discardConfirm(onDiscard){
+  if(!SET_DIRTY){onDiscard();return;}
+  if(!await askConfirm('放弃未保存的修改','当前设置尚未保存，切换或关闭将丢弃这些修改。如需保留，请返回后点击「保存并关闭」。','放弃修改'))return;
+  SET_DIRTY=false;onDiscard();
+}
+function switchSec(sec){
+  if(sec===SET_SEC)return;
+  discardConfirm(function(){showSec(sec);});
+}
+function closeSettings(){
+  discardConfirm(function(){closeModal('setOverlay');});
+}
 async function showSec(sec){
+  SET_SEC=sec;
   nav(sec);var p=$('#setPane');
   if(sec==='general'){
     p.innerHTML='<p class="hint">服务运行参数，修改后立即生效。</p>'+
@@ -877,6 +907,7 @@ async function showSec(sec){
       (repo?'<a class="repo-link" href="'+repo+'" target="_blank" rel="noopener" data-tip="点击打开项目页面" aria-label="点击打开项目页面"><i data-lucide="github"></i></a>':'')+
       '</div>';
   }
+  watchDirty();
   icons();
 }
 async function saveGeneral(){
@@ -895,6 +926,7 @@ async function saveGeneral(){
   if(base!==oldBase){
     await askConfirm('基础 URL 已更新','所有设备的上报 URL 前缀已变化，设备端定时任务里的地址需要同步更新，否则会停止上报。请到每台设备编辑弹窗复制新的上报 URL。','我知道了');
   }
+  SET_DIRTY=false;
   closeModal('setOverlay');
 }
 function toggleShowLocal(on){
@@ -910,7 +942,7 @@ async function saveBark(){
   var u=$('#nBark').value.trim();
   var body={bark_url:u,bark_level:$('#nLevel').value,bark_sound:$('#nSound').value.trim(),bark_group:$('#nGroup').value.trim(),bark_icon_offline:$('#nIconOff').value.trim(),bark_icon_online:$('#nIconOn').value.trim(),bark_click_url:$('#nClick').value.trim(),bark_volume:parseInt($('#nVolume').value),bark_call:$('#nCall').checked?'1':''};
   var r=await api('/api/config',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});
-  var j=await r.json();if(j.ok){Object.assign(CFG,body);toast('已保存');closeModal('setOverlay');}else toast(j.error||'失败');
+  var j=await r.json();if(j.ok){Object.assign(CFG,body);toast('已保存');SET_DIRTY=false;closeModal('setOverlay');}else toast(j.error||'失败');
 }
 async function testNotify(){
   var r=await api('/api/test-notify',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({})});

@@ -505,8 +505,9 @@ function render(){
       }).join('')+'</div>';
     }
     var stText=(d.is_local?'本机':(st==='up'?'在线':st==='down'?'离线':st==='late'?'迟到':'未上报'));
-    var stDesc=(st==='up'?'设备在线':st==='down'?'设备离线':st==='late'?'心跳迟到':'尚未上报');
-    return'<article class="card" role="article" aria-label="设备 '+d.name+'，状态 '+stDesc+'"><div class="card-head"><span class="card-name" title="'+d.name+'" onclick="openEdit(\''+d.token+'\')" role="button" aria-label="编辑 '+d.name+'">'+d.name+'</span><span class="badge '+st+'" aria-label="状态：'+stDesc+'">'+stText+'</span></div><div class="tags">'+tags+'</div><div class="meta">'+(d.is_local?'服务运行中 · 自动在线':(d.age_seconds==null?'从未上报':'心跳 '+fmtDur(d.age_seconds)+' 前'))+'</div>'+cardTimelines(d,allEvs)+bars+'<div class="card-foot"><button class="iconbtn" onclick="openEdit(\''+d.token+'\')" data-tip="编辑设备信息" aria-label="编辑设备信息"><i data-lucide="settings-2" aria-hidden="true"></i></button></div></article>';
+    var stDesc=(d.is_local?'服务运行中':(st==='up'?'设备在线':st==='down'?'设备离线':st==='late'?'心跳迟到':'尚未上报'));
+    var metaTxt=d.is_local?(allEvs.length?'本次运行 '+fmtDurFull(Date.now()/1000-allEvs[allEvs.length-1].ts):'服务运行中'):(d.age_seconds==null?'从未上报':'心跳 '+fmtDur(d.age_seconds)+' 前');
+    return'<article class="card" role="article" aria-label="设备 '+d.name+'，状态 '+stDesc+'"><div class="card-head"><span class="card-name" title="'+d.name+'" onclick="openEdit(\''+d.token+'\')" role="button" aria-label="编辑 '+d.name+'">'+d.name+'</span><span class="badge '+st+'" aria-label="状态：'+stDesc+'">'+stText+'</span></div><div class="tags">'+tags+'</div><div class="meta">'+metaTxt+'</div>'+cardTimelines(d,allEvs)+bars+'<div class="card-foot"><button class="iconbtn" onclick="openEdit(\''+d.token+'\')" data-tip="编辑设备信息" aria-label="编辑设备信息"><i data-lucide="settings-2" aria-hidden="true"></i></button></div></article>';
   }).join('');
   icons();
 }

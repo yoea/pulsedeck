@@ -82,6 +82,7 @@ def main():
     cfg["_db_path"] = db_file
     store = Store(db_file)
     local = store.ensure_local(socket.gethostname())
+    store.local_boot()
     Handler.cfg = cfg
     Handler.store = store
 
@@ -103,6 +104,7 @@ def main():
     finally:
         watchdog.stop()
         server.server_close()
+        store.local_stop()
         log("服务已停止", log_file)
 
 

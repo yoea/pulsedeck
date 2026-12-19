@@ -225,6 +225,28 @@ class Store:
         finally:
             conn.close()
 
+    def local_boot(self, ts=None):
+        """本机服务启动：闭合上次遗留的未结束事件，写一条新 up。"""
+        ts = ts if ts is not None else time.time()
+        conn = self._conn()
+        try:
+            conn.execute("UPDATE events SET duration=MAX(0,?-ts) WHERE token='local' AND duration IS NULL", (ts,))
+            conn.execute("INSERT INTO events(token,kind,ts,duration) VALUES('local','up',?,NULL)", (ts,))
+            conn.commit()
+        finally:
+            conn.close()
+
+    def local_stop(self, ts=None):
+        """本机服务关闭：闭合未结束的 up，写一条 down。"""
+        ts = ts if ts is not None else time.time()
+        conn = self._conn()
+        try:
+            conn.execute("UPDATE events SET duration=MAX(0,?-ts) WHERE token='local' AND duration IS NULL", (ts,))
+            conn.execute("INSERT INTO events(token,kind,ts,duration) VALUES('local','down',?,NULL)", (ts,))
+            conn.commit()
+        finally:
+            conn.close()
+
     def recover(self, token, ts=None):
         """恢复：关闭所有未结束的 down 事件，写一条 up，返回离线时长。原子事务。"""
         ts = ts if ts is not None else time.time()

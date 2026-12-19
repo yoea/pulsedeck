@@ -89,14 +89,18 @@ class Handler(BaseHTTPRequestHandler):
                 return
             devices = []
             for d in self.store.all():
+                is_local = int(d.get("is_local", 0)) == 1
                 devices.append({
-                    "token": d["token"], "name": d["name"], "status": d["status"],
+                    "token": d["token"], "name": d["name"],
+                    "status": "up" if is_local else d["status"],
                     "period": d["period"], "grace": d["grace"],
                     "tags": json.loads(d.get("tags") or "[]"),
                     "description": d.get("description", ""),
                     "notify": int(d.get("notify", 1)),
                     "created_at": d.get("created_at", 0),
-                    "age_seconds": int(time.time() - d["last_seen"]) if d["last_seen"] else None,
+                    "is_local": is_local,
+                    "hidden": int(d.get("hidden", 0)),
+                    "age_seconds": 0 if is_local else (int(time.time() - d["last_seen"]) if d["last_seen"] else None),
                     "events": [{"kind": e["kind"], "ts": e["ts"], "duration": e["duration"]}
                                for e in sorted(self.store.events(d["token"], limit=100), key=lambda x: x["ts"])],
                 })
@@ -281,6 +285,14 @@ class Handler(BaseHTTPRequestHandler):
                 self.cfg["repo_url"] = ru
             self._save_config()
             log("CONFIG check_interval=%ss" % self.cfg.get("check_interval"), self.cfg.get("log_file"))
+            self._json(200, {"ok": True})
+        elif path == "/api/hide":
+            token = body.get("token", "")
+            dev = self.store.device_by_token(token)
+            if not dev or not dev.get("is_local"):
+                self._json(404, {"ok": False, "error": "仅本机设备可隐藏"})
+                return
+            self.store.set_hidden(token, bool(body.get("hidden", True)))
             self._json(200, {"ok": True})
         elif path == "/api/notify":
             token = body.get("token", "")

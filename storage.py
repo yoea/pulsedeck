@@ -13,7 +13,9 @@ CREATE TABLE IF NOT EXISTS devices (
     tags TEXT NOT NULL DEFAULT '[]',
     description TEXT NOT NULL DEFAULT '',
     notify INTEGER NOT NULL DEFAULT 1,
-    created_at REAL NOT NULL DEFAULT 0
+    created_at REAL NOT NULL DEFAULT 0,
+    is_local INTEGER NOT NULL DEFAULT 0,
+    hidden INTEGER NOT NULL DEFAULT 0
 );
 CREATE TABLE IF NOT EXISTS events (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -56,6 +58,10 @@ class Store:
                 conn.execute("ALTER TABLE devices ADD COLUMN notify INTEGER NOT NULL DEFAULT 1")
             if "created_at" not in cols:
                 conn.execute("ALTER TABLE devices ADD COLUMN created_at REAL NOT NULL DEFAULT 0")
+            if "is_local" not in cols:
+                conn.execute("ALTER TABLE devices ADD COLUMN is_local INTEGER NOT NULL DEFAULT 0")
+            if "hidden" not in cols:
+                conn.execute("ALTER TABLE devices ADD COLUMN hidden INTEGER NOT NULL DEFAULT 0")
             conn.commit()
         finally:
             conn.close()
@@ -64,6 +70,43 @@ class Store:
         conn = sqlite3.connect(self.path, timeout=10)
         conn.row_factory = sqlite3.Row
         return conn
+
+    def ensure_local(self, hostname):
+        """确保本机设备存在：首次创建，之后仅更新名称。返回该设备。"""
+        conn = self._conn()
+        try:
+            row = conn.execute("SELECT * FROM devices WHERE is_local=1").fetchone()
+            if row:
+                if row["name"] != hostname:
+                    conn.execute("UPDATE devices SET name=? WHERE token=?", (hostname, row["token"]))
+                    conn.commit()
+                return dict(conn.execute("SELECT * FROM devices WHERE is_local=1").fetchone())
+            row = conn.execute("SELECT 1 FROM devices WHERE token='local'").fetchone()
+            if row:
+                conn.execute("UPDATE devices SET is_local=1, name=?, last_seen=0, status='up' WHERE token='local'", (hostname,))
+            else:
+                conn.execute("INSERT INTO devices(token,name,period,grace,last_seen,status,tags,description,notify,created_at,is_local,hidden) "
+                             "VALUES('local',?,300,120,0,'up','[]','',1,?,1,0)", (hostname, time.time()))
+            conn.commit()
+            return dict(conn.execute("SELECT * FROM devices WHERE is_local=1").fetchone())
+        finally:
+            conn.close()
+
+    def local_device(self):
+        conn = self._conn()
+        try:
+            r = conn.execute("SELECT * FROM devices WHERE is_local=1").fetchone()
+            return dict(r) if r else None
+        finally:
+            conn.close()
+
+    def set_hidden(self, token, hidden):
+        conn = self._conn()
+        try:
+            conn.execute("UPDATE devices SET hidden=? WHERE token=?", (1 if hidden else 0, token))
+            conn.commit()
+        finally:
+            conn.close()
 
     def device_by_token(self, token):
         conn = self._conn()
@@ -139,8 +182,8 @@ class Store:
     def delete_device(self, token):
         conn = self._conn()
         try:
-            row = conn.execute("SELECT name FROM devices WHERE token=?", (token,)).fetchone()
-            if not row:
+            row = conn.execute("SELECT name, is_local FROM devices WHERE token=?", (token,)).fetchone()
+            if not row or row["is_local"]:
                 return None
             conn.execute("INSERT OR REPLACE INTO deleted_devices(token,name,deleted_at) VALUES(?,?,?)",
                          (token, row["name"], time.time()))

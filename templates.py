@@ -289,19 +289,24 @@ svg.lucide{width:15px;height:15px;stroke-width:2}
   <label for="eName">设备名称</label><input type="text" id="eName" maxlength="60" data-enter="saveSettings(true)" oninput="onNameInput()">
   <div class="name-err" id="eNameErr"></div>
   <div class="created-at" id="eCreated"></div>
+  <div id="eRemoteOnly1">
   <label for="eUrl">上报 URL</label>
   <div class="urlrow"><input type="text" id="eUrl" readonly onfocus="this.select()" onclick="this.select()"><button class="iconbtn" onclick="copyText(document.getElementById('eUrl').value)" data-tip="复制" aria-label="复制"><i data-lucide="copy"></i></button><button class="iconbtn" onclick="resetUrl()" data-tip="重设" aria-label="重设"><i data-lucide="refresh-cw"></i></button></div>
+  </div>
   <label for="eDesc">设备描述</label>
   <div class="desc-wrap"><input type="text" id="eDesc" maxlength="100" placeholder="例如：办公室文件服务器" data-enter="saveSettings(true)" oninput="onDescInput()"><span class="desc-count" id="eDescCount">0/100</span></div>
+  <div id="eRemoteOnly2">
   <label for="ePeriod">Period（秒）<span class="lhint">期望心跳间隔，超过这个时间未收到上报开始计时</span></label><input type="number" id="ePeriod" min="10" data-enter="saveSettings(true)">
   <label for="eGrace">Grace（秒）<span class="lhint">宽限期，迟到的容忍时间，超过 Period + Grace 判离线</span></label><input type="number" id="eGrace" min="0" data-enter="saveSettings(true)">
+  </div>
   <label id="eTagsLabel">标签（最多打 10 个）</label>
   <div class="tagpicker" id="eTagsSel" style="margin-bottom:6px;padding-bottom:6px;border-bottom:1px solid var(--line)"></div>
   <input type="text" id="eTagSearch" placeholder="输入文字检索标签..." oninput="renderTags()" style="margin-top:6px">
   <div class="tagpicker" id="eTags"></div>
   <div class="err" id="eErr"></div>
   <div class="actions">
-    <button class="iconbtn danger-icon" onclick="askDelete(this)" data-tip="删除设备" aria-label="删除设备"><i data-lucide="trash-2"></i></button>
+    <button class="iconbtn danger-icon" id="eDeleteBtn" onclick="askDelete(this)" data-tip="删除设备" aria-label="删除设备"><i data-lucide="trash-2"></i></button>
+    <button class="btn ghost sm" id="eHideBtn" onclick="hideLocal()" style="display:none"><i data-lucide="eye-off"></i>隐藏本机</button>
     <span style="flex:1"></span>
     <button class="btn" onclick="saveSettings()">保存并关闭</button>
   </div>
@@ -443,11 +448,11 @@ function renderTimeline(evs){
 function statusOf(d){if(d.status==='down')return'down';if(d.age_seconds==null)return'new';if(d.age_seconds>d.period+d.grace)return'late';return'up';}
 function render(){
   if(!DATA)return;
-  var devs=DATA.devices;
+  var devs=DATA.devices.filter(function(d){return !d.hidden;});
   var up=devs.filter(function(d){return statusOf(d)==='up';}).length;
   var down=devs.filter(function(d){return['down','late'].indexOf(statusOf(d))>=0;}).length;
   $('#stats').innerHTML='<div class="stat"><span class="num" style="color:var(--blue)">'+devs.length+'</span><span class="lbl">设备</span></div><div class="stat"><span class="num" style="color:var(--green)">'+up+'</span><span class="lbl">在线</span></div><div class="stat"><span class="num" style="color:var(--red)">'+down+'</span><span class="lbl">离线</span></div>';
-  var v=(CFG&&CFG.version)?CFG.version:'2.0.0';
+  var v=(CFG&&CFG.version)?CFG.version:'2.1.0';
   $('#foot').innerHTML='© 2026 PulseDeck · v'+v;
   $('#cards').innerHTML=devs.map(function(d){
     var st=statusOf(d);var allEvs=d.events||[];var evs=allEvs.slice(-3).reverse();
@@ -463,9 +468,9 @@ function render(){
         return'<div class="'+cls+'" aria-label="'+fmtTime(e.ts)+' '+(isUp?'上线':'离线')+' '+durTxt+'"><span class="dot '+(isUp?'up':'down')+'" aria-hidden="true"></span><span class="t">'+fmtTime(e.ts)+'</span><span class="ev">'+(isUp?'上线':'离线')+'</span><span class="'+dcls+'"'+attr+'>'+durTxt+'</span></div>';
       }).join('')+'</div>';
     }
-    var stText=(st==='up'?'在线':st==='down'?'离线':st==='late'?'迟到':'未上报');
+    var stText=(d.is_local?'本机':(st==='up'?'在线':st==='down'?'离线':st==='late'?'迟到':'未上报'));
     var stDesc=(st==='up'?'设备在线':st==='down'?'设备离线':st==='late'?'心跳迟到':'尚未上报');
-    return'<article class="card" role="article" aria-label="设备 '+d.name+'，状态 '+stDesc+'"><div class="card-head"><span class="card-name" title="'+d.name+'" onclick="openEdit(\''+d.token+'\')" role="button" aria-label="编辑 '+d.name+'">'+d.name+'</span><span class="badge '+st+'" aria-label="状态：'+stDesc+'">'+stText+'</span></div><div class="tags">'+tags+'</div><div class="meta">'+(d.age_seconds==null?'从未上报':'心跳 '+fmtDur(d.age_seconds)+' 前')+'</div>'+renderTimeline(allEvs)+bars+'<div class="card-foot"><button class="iconbtn" onclick="openEdit(\''+d.token+'\')" data-tip="编辑设备信息" aria-label="编辑设备信息"><i data-lucide="settings-2" aria-hidden="true"></i></button></div></article>';
+    return'<article class="card" role="article" aria-label="设备 '+d.name+'，状态 '+stDesc+'"><div class="card-head"><span class="card-name" title="'+d.name+'" onclick="openEdit(\''+d.token+'\')" role="button" aria-label="编辑 '+d.name+'">'+d.name+'</span><span class="badge '+st+'" aria-label="状态：'+stDesc+'">'+stText+'</span></div><div class="tags">'+tags+'</div><div class="meta">'+(d.is_local?'服务运行中 · 自动在线':(d.age_seconds==null?'从未上报':'心跳 '+fmtDur(d.age_seconds)+' 前'))+'</div>'+(d.is_local?'<div class="timeline" title="本机随服务在线"><span class="tl-seg up" style="width:100%"></span></div><div class="tl-legend"><span>服务启动</span><span>现在</span></div>':renderTimeline(allEvs))+bars+'<div class="card-foot"><button class="iconbtn" onclick="openEdit(\''+d.token+'\')" data-tip="编辑设备信息" aria-label="编辑设备信息"><i data-lucide="settings-2" aria-hidden="true"></i></button></div></article>';
   }).join('');
   icons();
 }
@@ -635,28 +640,34 @@ function openEdit(token){
   EDIT_TOKEN=token;SEL_TAGS=(d.tags||[]).slice();
   $('#editName').textContent='ID: '+d.token;
   $('#eName').value=d.name;
+  var ro1=$('#eRemoteOnly1'),ro2=$('#eRemoteOnly2'),del=$('#eDeleteBtn'),hb=$('#eHideBtn');
+  if(ro1)ro1.style.display=d.is_local?'none':'';
+  if(ro2)ro2.style.display=d.is_local?'none':'';
+  if(del)del.style.display=d.is_local?'none':'';
+  if(hb)hb.style.display=d.is_local?'':'none';
   $('#eCreated').textContent=d.created_at?'添加于 '+fmtTime(d.created_at):'';
   $('#eUrl').value=reportUrl(d);$('#eDesc').value=d.description||'';onDescInput();
   $('#ePeriod').value=d.period;$('#eGrace').value=d.grace;$('#eErr').textContent='';$('#eNameErr').textContent='';
   renderTags();openModal('editOverlay');
 }
 async function saveSettings(keepOpen){
-  var p=parseInt($('#ePeriod').value),g=parseInt($('#eGrace').value);
-  if(!(p>=10)||!(g>=0)){$('#eErr').textContent='period 至少 10，grace 不能为负';return;}
-  if(SEL_TAGS.length>10){$('#eErr').textContent='最多 10 个标签';return;}
   var d=DATA.devices.find(function(x){return x.token===EDIT_TOKEN;});
   if(!d)return;
+  var isLocal=!!d.is_local;
+  var p=parseInt($('#ePeriod').value),g=parseInt($('#eGrace').value);
+  if(!isLocal && (!(p>=10)||!(g>=0))){$('#eErr').textContent='period 至少 10，grace 不能为负';return;}
+  if(SEL_TAGS.length>10){$('#eErr').textContent='最多 10 个标签';return;}
   var nm=$('#eName').value.trim();
   if(!/^[A-Za-z0-9_-]{1,40}$/.test(nm)){$('#eErr').textContent='不支持此字符或格式，仅允许字母、数字、下划线、连字符（1-40 位）';return;}
   var desc=$('#eDesc').value.trim();
   var nameChanged=(nm!==d.name);
   var tagsChanged=JSON.stringify(SEL_TAGS.slice().sort())!==JSON.stringify((d.tags||[]).slice().sort());
-  var changed=(nameChanged||p!==d.period||g!==d.grace||desc!==(d.description||'')||tagsChanged);
+  var changed=(nameChanged||(!isLocal&&(p!==d.period||g!==d.grace))||desc!==(d.description||'')||tagsChanged);
   if(!changed){
     if(!keepOpen)closeModal('editOverlay');
     toast('没有进行任何更改');return;
   }
-  if(nameChanged){
+  if(nameChanged && !isLocal){
     if(!await askConfirm('更改设备名称','更改设备名称后，上报 URL 也会同步更改。请确认已复制新的上报 URL，并在设备端更新定时任务，否则会停止上报。','确认保存'))return;
   }
   try{
@@ -681,6 +692,11 @@ async function resetUrl(){
   var j=await r.json();
   if(j.ok){EDIT_TOKEN=j.token;var d=DATA.devices.find(function(x){return x.token===j.token;});$('#eUrl').value=d?reportUrl(d):'';toast('已生成新 URL');await load();}
   else toast(j.error||'失败');
+}
+async function hideLocal(){
+  if(!await askConfirm('隐藏本机设备','本机设备将从面板隐藏，可在 设置→常规 中重新显示。','确认隐藏'))return;
+  var r=await api('/api/hide',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({token:EDIT_TOKEN,hidden:true})});
+  if(r.ok){closeModal('editOverlay');toast('已隐藏');await load();}else toast('失败');
 }
 function openAdd(){$('#aName').value='';$('#aPeriod').value=300;$('#aGrace').value=120;$('#aErr').textContent='';$('#aResult').style.display='none';$('#aSubmit').style.display='';openModal('addOverlay');}
 async function addDevice(){
@@ -726,6 +742,7 @@ async function showSec(sec){
     p.innerHTML='<p class="hint">服务运行参数，修改后立即生效。</p>'+
       '<div class="set-row"><div><div class="k">探测间隔</div><div class="d">看门狗扫描周期，秒</div></div><input type="number" id="gCi" min="10" data-enter="saveGeneral()" value="'+(CFG.check_interval||30)+'"></div>'+
       '<div class="set-row"><div><div class="k">基础 URL</div><div class="d">上报地址前缀，留空用当前访问地址</div></div><input type="text" id="gBase" data-enter="saveGeneral()" value="'+((CFG.base_url||'').replace(/"/g,'&quot;'))+'" placeholder="http://本机IP:端口"></div>'+
+      '<div class="set-row"><div><div class="k">显示本机设备</div><div class="d">本机随服务在线，隐藏后不显示在面板</div></div><label class="sw"><input type="checkbox" role="switch" aria-checked="false" id="gShowLocal" aria-label="显示本机设备" onchange="toggleShowLocal(this.checked)"'+((DATA&&DATA.devices.some(function(d){return d.is_local&&!d.hidden;}))?' checked':'')+'><span class="sw-track"><span class="sw-thumb"></span></span></label></div>'+
       '<div class="set-actions"><button class="btn" onclick="saveGeneral()">保存</button></div>';
   }else if(sec==='notify'){
     p.innerHTML='<p class="hint">设备离线或恢复时通过 Bark 推送到手机。</p>'+
@@ -802,6 +819,11 @@ async function saveGeneral(){
   if(base!==oldBase){
     await askConfirm('基础 URL 已更新','所有设备的上报 URL 前缀已变化，设备端定时任务里的地址需要同步更新，否则会停止上报。请到每台设备编辑弹窗复制新的上报 URL。','我知道了');
   }
+}
+function toggleShowLocal(on){
+  var loc=(DATA&&DATA.devices||[]).find(function(d){return d.is_local;});
+  if(!loc)return;
+  api('/api/hide',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({token:loc.token,hidden:!on})}).then(function(r){if(r.ok){load();toast(on?'已显示本机':'已隐藏本机');}});
 }
 function onLevelChange(){
   var v=$('#nLevel').value;

@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """PulseDeck 主入口：解析参数、装配服务并启动。"""
-import argparse, json, os, signal, sys, threading
+import argparse, json, os, signal, socket, sys, threading
 from http.server import ThreadingHTTPServer
 
 from config import C, ROOT, VERSION, default_log_path, log
@@ -81,13 +81,14 @@ def main():
     cfg["_config_path"] = args.config
     cfg["_db_path"] = db_file
     store = Store(db_file)
+    local = store.ensure_local(socket.gethostname())
     Handler.cfg = cfg
     Handler.store = store
 
     watchdog = Watchdog(cfg, store)
     watchdog.start()
     server = ThreadingHTTPServer((host, port), Handler)
-    log("PulseDeck v%s 启动  http://%s:%d  设备 %d 台" % (VERSION, host, port, len(store.all())), log_file, "ok")
+    log("PulseDeck v%s 启动  http://%s:%d  设备 %d 台（本机 %s）" % (VERSION, host, port, len(store.all()), local["name"]), log_file, "ok")
 
     def shutdown(signum, frame):
         log("收到退出信号", log_file)

@@ -18,6 +18,8 @@ class Watchdog(threading.Thread):
             try:
                 now = time.time()
                 for d in self.store.all():
+                    if int(d.get("is_local", 0)) == 1:
+                        continue
                     if d["last_seen"] == 0:
                         continue
                     threshold = d["period"] + d["grace"]

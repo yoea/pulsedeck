@@ -102,6 +102,16 @@ class Handler(BaseHTTPRequestHandler):
                 self._json(200, self.store.stray_detail(token))
             else:
                 self._json(200, self.store.stray_stats())
+        elif path == "/api/events":
+            if not self._auth(self._qtoken()):
+                self._json(401, {"error": "unauthorized"})
+                return
+            q = urllib.parse.parse_qs(parts.query)
+            tok = q.get("token2", [""])[0]
+            if not tok:
+                self._json(400, {"error": "missing token2"})
+                return
+            self._json(200, self.store.events_history(tok))
         elif path == "/api/config":
             if not self._auth(self._qtoken()):
                 self._json(401, {"error": "unauthorized"})

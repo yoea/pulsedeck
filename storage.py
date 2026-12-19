@@ -201,7 +201,6 @@ class Store:
         try:
             conn.execute("INSERT INTO events(token, kind, ts, duration) VALUES(?,?,?,?)",
                          (token, kind, ts if ts is not None else time.time(), duration))
-            conn.execute("DELETE FROM events WHERE ts < ?", (time.time() - 30 * 86400,))
             conn.commit()
         finally:
             conn.close()
@@ -307,6 +306,15 @@ class Store:
         try:
             conn.execute("DELETE FROM events")
             conn.commit()
+        finally:
+            conn.close()
+
+    def events_history(self, token):
+        conn = self._conn()
+        try:
+            rows = conn.execute(
+                "SELECT kind, ts, duration FROM events WHERE token=? ORDER BY ts ASC", (token,)).fetchall()
+            return [dict(r) for r in rows]
         finally:
             conn.close()
 

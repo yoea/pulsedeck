@@ -8,6 +8,31 @@ from config import ROOT, VERSION, log, valid_name, valid_tag
 from notify import send_bark
 from templates import PAGE
 
+# 卡片上显示的系统类型图标（黑白单色，统一风格）
+OS_TYPES = ("", "windows", "macos", "linux", "ubuntu", "debian", "centos", "android", "other")
+
+
+def detect_os(ua):
+    """按上报请求的 User-Agent 粗略识别系统；无法判断时返回空字符串。"""
+    u = (ua or "").lower()
+    if not u:
+        return ""
+    if "android" in u:
+        return "android"
+    if "windows nt" in u or "windows" in u:
+        return "windows"
+    if "macintosh" in u or "mac os" in u or "macos" in u:
+        return "macos"
+    if "ubuntu" in u:
+        return "ubuntu"
+    if "debian" in u:
+        return "debian"
+    if "centos" in u or "red hat" in u or "rhel" in u or "tencentos" in u or "alinux" in u:
+        return "centos"
+    if "linux" in u and "curl" not in u:
+        return "linux"
+    return ""
+
 
 class Handler(BaseHTTPRequestHandler):
     cfg = None
@@ -77,6 +102,11 @@ class Handler(BaseHTTPRequestHandler):
             if token and dev_name:
                 row = self.store.device_by_token(token)
                 if row:
+                    # 系统类型未设置时，按上报请求的 User-Agent 自动识别一次
+                    if not (row.get("os") or ""):
+                        guess = detect_os(self.headers.get("User-Agent", ""))
+                        if guess:
+                            self.store.set_os_if_empty(token, guess)
                     # 节流：最小接受间隔为 period 的 1/4（至少 3 秒），
                     # 正常按 period 上报不会被拦，高频刷才会被忽略
                     floor = max(3, row["period"] // 4)
@@ -123,6 +153,7 @@ class Handler(BaseHTTPRequestHandler):
                     "period": d["period"], "grace": d["grace"],
                     "tags": json.loads(d.get("tags") or "[]"),
                     "description": d.get("description", ""),
+                    "os": d.get("os", "") or "",
                     "notify": int(d.get("notify", 1)),
                     "created_at": d.get("created_at", 0),
                     "added_seq": int(d.get("added_seq") or 0),
@@ -212,7 +243,11 @@ class Handler(BaseHTTPRequestHandler):
             tags = tags[:10]
             for t in tags:
                 self.store.add_tag(t)
-            self.store.add_device(token, name, period, grace, tags)
+            os_type = body.get("os", "")
+            if os_type not in OS_TYPES:
+                self._json(400, {"ok": False, "error": "系统类型无效"})
+                return
+            self.store.add_device(token, name, period, grace, tags, os_type)
             log("REGISTER %s (%s)" % (name, token), self.cfg.get("log_file"), "ok")
             self._json(200, {"ok": True, "token": token})
         elif path == "/api/settings":
@@ -234,6 +269,12 @@ class Handler(BaseHTTPRequestHandler):
                 for t in tags:
                     self.store.add_tag(t)
                 self.store.set_tags(token, tags)
+            if "os" in body:
+                os_type = body["os"]
+                if os_type not in OS_TYPES:
+                    self._json(400, {"ok": False, "error": "系统类型无效"})
+                    return
+                self.store.set_os(token, os_type)
             log("SETTINGS %s period=%ds grace=%ds" % (token, period, grace), self.cfg.get("log_file"))
             self._json(200, {"ok": True})
         elif path == "/api/description":

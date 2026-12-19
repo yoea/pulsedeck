@@ -97,7 +97,7 @@ h1{font-size:24px;font-weight:700;letter-spacing:-.02em;margin:0}
 .badge{font-size:11.5px;font-weight:600;padding:3px 9px;border-radius:999px;white-space:nowrap;flex-shrink:0}
 .badge.up{background:var(--green-bg);color:var(--green)}.badge.down{background:var(--red-bg);color:var(--red)}
 .badge.new,.badge.late{background:var(--orange-bg);color:var(--orange)}
-.tags{display:flex;flex-wrap:wrap;gap:4px;margin-top:7px;overflow:hidden;max-height:74px;line-height:1.5}
+.tags{display:flex;flex-wrap:wrap;gap:4px;margin-top:7px;overflow:hidden;max-height:44px;line-height:1.5}
 .tag{font-size:10.5px;padding:2px 7px;border-radius:5px;line-height:1.5;background:hsl(var(--h,210) 70% 92%);color:hsl(var(--h,210) 65% 28%);white-space:nowrap}
 @media(prefers-color-scheme:dark){.tag{background:hsl(var(--h,210) 45% 22%);color:hsl(var(--h,210) 75% 82%)}}
 .meta{font-size:12px;color:var(--sub);margin-top:6px;font-variant-numeric:tabular-nums;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -510,7 +510,7 @@ function render(){
   var v=(CFG&&CFG.version)?CFG.version:'?';
   $('#foot').innerHTML='© 2026 PulseDeck · v'+v;
   $('#cards').innerHTML=devs.map(function(d){
-    var st=statusOf(d);var allEvs=d.events||[];var evs=allEvs.slice(-3).reverse();
+    var st=statusOf(d);var allEvs=d.events||[];var evs=allEvs.slice(-5).reverse();
     var tags=(d.tags||[]).slice(0,8).map(function(t){return '<span class="tag" style="'+tagStyle(t)+'">'+t+'</span>';}).join('');
     var bars='<div class="nohistory">暂无动态</div>';
     if(evs.length){

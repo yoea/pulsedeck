@@ -4,5 +4,6 @@
   "check_interval": 30,
   "bark_url": "https://push.example.com/your_key",
   "db_file": "heartbeat.db",
-  "admin_token": "CHANGE_ME_随机长串"
+  "admin_token": "CHANGE_ME_随机长串",
+  "repo_url": "https://github.com/yoea/pulsedeck"
 }

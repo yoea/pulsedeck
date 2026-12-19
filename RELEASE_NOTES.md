@@ -1,12 +1,12 @@
 ## 本次更新
 
-- 新增「配色方案」：设置 → 常规 → 外观里可以选择主题配色，共 17 套
-  - 默认（Apple，原有外观）
-  - Windows Terminal 官方 16 套：CGA、Campbell、Campbell PowerShell、Dark+、Dimidium、IBM 5153、One Half Dark、One Half Light、Ottosson、Solarized Dark、Solarized Light、Tango Dark、Tango Light、VSCode Dark Modern、VSCode Light Modern、Vintage
-- 配色方案覆盖范围：状态时间线、标签、在线/离线状态徽标、上线/离线文字、圆点、进行中的时长、卡片与页面背景、统计数字、按钮与 Switch、选中项与焦点环等全部跟随所选方案
-- 选择方案时会自动切到它本来的明暗（深色方案自动用深色界面，浅色方案自动用浅色界面），之后仍可用「主题」手动改成跟随系统 / 浅色 / 深色
-- 配色选择列表里，每套方案的小卡片直接用自己的原生背景和文字色渲染，深色方案就是深色卡片、浅色方案就是浅色卡片，一眼就能分辨深浅，和 Windows Terminal 的列表一致
-- 配色方案只在本机保存，刷新或重新打开 PWA 后保持不变；「主题」明暗设置也仍然只在本机保存
+- 配色方案与顶部「主题」完全联动：浅色、深色各记住一套配色方案（默认都是「默认（Apple）」），切换顶部的跟随系统 / 浅色 / 深色时，配色列表会自动勾选当前正在使用的那一套
+  - 浅色 / 深色互为成对的方案会自动配对切换：Solarized Light ↔ Solarized Dark、One Half Light ↔ One Half Dark、Tango Light ↔ Tango Dark、VSCode Light Modern ↔ VSCode Dark Modern
+  - 只有深色版的方案（Campbell、CGA、Dark+、Dimidium、IBM 5153、Ottosson、Vintage）选浅色时回到默认浅色方案，再切回深色自动回到它
+  - 只有浅色版的方案（One Half Light 等）同理
+- 顶部「跟随系统」时，系统浅色用浅色槽的方案，系统深色用深色槽的方案，切到系统深色/浅色时勾选与界面同步变化
+- 配色选择列表里，每套方案的小卡片直接用自己的原生背景和文字色渲染，不再单独标注深浅文字，深色方案就是深色卡片、浅色方案就是浅色卡片
+- 配色方案仍覆盖：状态时间线、标签、状态徽标、上线/离线文字、圆点、时长、卡片与页面背景、统计数字、按钮与 Switch、选中项与焦点环等全部颜色
 
 ## 升级说明
 

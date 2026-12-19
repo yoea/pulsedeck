@@ -95,19 +95,58 @@ function tagColors(sc,v,m){
     return {bg:bg,fg:fg,bd:mix(v.card,c,dark?0.46:0.34)};
   });
 }
-var CUR={sc:SCHEMES[0],v:null,m:'light',tags:[]};
+var CUR={sc:SCHEMES[0],v:null,m:'light',tags:[],light:'apple',dark:'apple'};
+var SIB={'solarized-dark':'solarized-light','solarized-light':'solarized-dark','one-half-dark':'one-half-light','one-half-light':'one-half-dark','tango-dark':'tango-light','tango-light':'tango-dark','vscode-dark-modern':'vscode-light-modern','vscode-light-modern':'vscode-dark-modern'};
+function readPair(){
+  var p={light:'apple',dark:'apple'},raw=null;
+  try{raw=localStorage.getItem('pd_scheme_pair');}catch(e){}
+  if(raw){
+    try{
+      var o=JSON.parse(raw);
+      if(o&&o.light&&byId(o.light).id===o.light)p.light=o.light;
+      if(o&&o.dark&&byId(o.dark).id===o.dark)p.dark=o.dark;
+    }catch(e){}
+    return p;
+  }
+  var old=null;try{old=localStorage.getItem('pd_scheme');}catch(e){}
+  if(old){
+    var os=byId(old);
+    if(!os.preset){
+      var onm=nativeMode(os);p[onm]=os.id;
+      var osib=SIB[os.id];if(osib)p[onm==='dark'?'light':'dark']=osib;
+    }
+  }
+  return p;
+}
+function savePair(p){try{localStorage.setItem('pd_scheme_pair',JSON.stringify(p));localStorage.removeItem('pd_scheme');}catch(e){}}
 function apply(){
-  var id='apple';try{id=localStorage.getItem('pd_scheme')||'apple';}catch(e){}
-  var sc=byId(id),m=mode(),v=vars(sc,m),st=document.documentElement.style;
+  var m=mode(),p=readPair(),sc=byId(m==='dark'?p.dark:p.light);
+  if(!sc.preset&&nativeMode(sc)!==m)sc=byId('apple');
+  var v=vars(sc,m),st=document.documentElement.style;
   for(var k in KEY)st.setProperty(KEY[k],v[k]);
   document.documentElement.setAttribute('data-scheme',sc.id);
-  CUR={sc:sc,v:v,m:m,tags:tagColors(sc,v,m)};
+  document.documentElement.setAttribute('data-tone',m);
+  CUR={sc:sc,v:v,m:m,tags:tagColors(sc,v,m),light:p.light,dark:p.dark};
   var mt=document.getElementById('themeMeta');if(mt)mt.setAttribute('content',v.bg);
+  if(window.PD_onScheme)window.PD_onScheme();
 }
 function hashIdx(t,n){var h=0,x=String(t||'');for(var i=0;i<x.length;i++)h=(h*31+x.charCodeAt(i))%100003;return h%n;}
 function tagStyle(t){var c=CUR.tags[hashIdx(t,CUR.tags.length)];return 'background:'+c.bg+';color:'+c.fg+';border-color:'+c.bd;}
 function nativeMode(sc){return sc.preset?'system':(lum(sc.bg)<0.5?'dark':'light');}
-function setScheme(id){try{localStorage.setItem('pd_scheme',id);}catch(e){}apply();if(window.PD_onScheme)window.PD_onScheme();}
+function setScheme(id){
+  var sc=byId(id),p=readPair(),nm=nativeMode(sc);
+  if(sc.preset){p.light='apple';p.dark='apple';}
+  else{
+    p[nm]=sc.id;
+    var sib=SIB[sc.id];if(sib)p[nm==='dark'?'light':'dark']=sib;
+  }
+  savePair(p);
+  if(!sc.preset&&mode()!==nm){
+    try{localStorage.setItem('pd_theme',nm);}catch(e){}
+    document.documentElement.setAttribute('data-theme',nm);
+  }
+  apply();
+}
 try{var _pt=localStorage.getItem('pd_theme');document.documentElement.setAttribute('data-theme',(_pt==='light'||_pt==='dark')?_pt:'system');}catch(e){document.documentElement.setAttribute('data-theme','system');}
 apply();
 window.PDS={SCHEMES:SCHEMES,apply:apply,setScheme:setScheme,tagStyle:tagStyle,native:nativeMode,nativeVars:function(sc){var m=nativeMode(sc);return vars(sc,m==='system'?'light':m);},cur:function(){return CUR;}};
@@ -1090,7 +1129,7 @@ function toggleTag(t){
 }
 const BARK_SOUNDS=['mute','silence','alarm','anticipate','bell','birdsong','bloom','calypso','chime','choo','descent','electronic','fanfare','glass','gotosleep','healthnotification','horn','ladder','mailsent','minuet','multiwayinvitation','newmail','newsflash','noir','paymentsuccess','shake','sherwoodforest','spell','suspense','telegraph','tiptoes','typewriters','update'];
 function soundOptions(){var cur=(CFG&&CFG.bark_sound)||'';return '<option value=""'+(cur?'':' selected')+'>跟随 App 默认</option>'+BARK_SOUNDS.map(function(s){return '<option value="'+s+'"'+(cur===s?' selected':'')+'>'+s+'</option>';}).join('');}
-function setScheme(id){PDS.setScheme(id);applyTheme(PDS.native(PDS.cur().sc));}
+function setScheme(id){PDS.setScheme(id);markTheme(localStorage.getItem('pd_theme')||'system');}
 function schemePicker(){
   var cur=PDS.cur().sc.id;
   return '<div class="scheme-grid">'+PDS.SCHEMES.map(function(s){
@@ -1110,6 +1149,13 @@ function updateSchemePicker(){
 }
 window.PD_onScheme=function(){if(DATA)render();updateSchemePicker();};
 const THEMES=['system','light','dark'];
+function markTheme(t){
+  document.querySelectorAll('[data-theme-opt]').forEach(function(b){
+    var on=b.getAttribute('data-theme-opt')===t;
+    b.classList.toggle('on',on);
+    b.setAttribute('aria-pressed',on?'true':'false');
+  });
+}
 function applyTheme(t){
   if(!THEMES.includes(t))t='system';
   document.documentElement.setAttribute('data-theme',t);
@@ -1117,11 +1163,7 @@ function applyTheme(t){
   if(window.PDS)PDS.apply();
   var m=$('#themeMeta');
   if(m&&!window.PDS)m.setAttribute('content',t==='dark'?'#181818':(t==='light'?'#2f7cf6':(window.matchMedia&&window.matchMedia('(prefers-color-scheme: dark)').matches?'#181818':'#2f7cf6')));
-  document.querySelectorAll('[data-theme-opt]').forEach(function(b){
-    var on=b.getAttribute('data-theme-opt')===t;
-    b.classList.toggle('on',on);
-    b.setAttribute('aria-pressed',on?'true':'false');
-  });
+  markTheme(t);
   if(window.lucide)lucide.createIcons();
 }
 if(window.matchMedia){var _mq=window.matchMedia('(prefers-color-scheme: dark)');var _onMq=function(){if((localStorage.getItem('pd_theme')||'system')==='system')applyTheme('system');else if(window.PDS)PDS.apply();};if(_mq.addEventListener)_mq.addEventListener('change',_onMq);else if(_mq.addListener)_mq.addListener(_onMq);}
@@ -1388,7 +1430,7 @@ async function showSec(sec){
     p.innerHTML='<p class="hint">服务运行参数与外观，修改后立即生效。</p>'+
       '<div class="set-group"><div class="sg-title">外观</div>'+
       '<div class="set-row"><div><div class="k">主题</div><div class="d">跟随系统、浅色或深色；仅在本机保存，不影响其他设备</div></div><div class="seg" role="group" aria-label="主题"><button type="button" class="seg-opt'+(curT==='system'?' on':'')+'" data-theme-opt="system" aria-pressed="'+(curT==='system'?'true':'false')+'" onclick="setTheme(\'system\')">跟随系统</button><button type="button" class="seg-opt'+(curT==='light'?' on':'')+'" data-theme-opt="light" aria-pressed="'+(curT==='light'?'true':'false')+'" onclick="setTheme(\'light\')">浅色</button><button type="button" class="seg-opt'+(curT==='dark'?' on':'')+'" data-theme-opt="dark" aria-pressed="'+(curT==='dark'?'true':'false')+'" onclick="setTheme(\'dark\')">深色</button></div></div>'+
-      '<div class="set-row col"><div><div class="k">配色方案</div><div class="d">时间线、标签、状态徽标、上线/离线文字、圆点、时长、卡片与背景、统计数字、按钮与开关等全部颜色都跟随所选方案；仅在本机保存，不影响其他设备</div></div>'+schemePicker()+'</div>'+'<div class="set-row"><div><div class="k">卡片默认显示</div><div class="d">打开面板时卡片默认展开还是折叠；保存在服务端，所有设备同步。单个卡片的展开折叠状态只在本机保存</div></div><select id="gFold"><option value="expanded"'+(foldDefault()==='expanded'?' selected':'')+'>默认全部展开</option><option value="collapsed"'+(foldDefault()==='collapsed'?' selected':'')+'>默认全部折叠</option></select></div>'+
+      '<div class="set-row col"><div><div class="k">配色方案</div><div class="d">时间线、标签、状态徽标、上线/离线文字、圆点、时长、卡片与背景、统计数字、按钮与开关等全部颜色都跟随所选方案；浅色与深色各记住一套（默认都是「默认（Apple）」），切换顶部主题时自动勾选对应方案；仅在本机保存</div></div>'+schemePicker()+'</div>'+'<div class="set-row"><div><div class="k">卡片默认显示</div><div class="d">打开面板时卡片默认展开还是折叠；保存在服务端，所有设备同步。单个卡片的展开折叠状态只在本机保存</div></div><select id="gFold"><option value="expanded"'+(foldDefault()==='expanded'?' selected':'')+'>默认全部展开</option><option value="collapsed"'+(foldDefault()==='collapsed'?' selected':'')+'>默认全部折叠</option></select></div>'+
       '</div>'+
       '<div class="set-group"><div class="sg-title">运行参数</div>'+
       '<div class="set-row"><div><div class="k">超时检查间隔</div><div class="d">服务端检查设备超时的周期（秒），不影响上报频率</div></div><input type="number" id="gCi" min="10" data-enter="saveGeneral()" value="'+(CFG.check_interval||30)+'"></div>'+

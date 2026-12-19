@@ -168,6 +168,7 @@ class Handler(BaseHTTPRequestHandler):
                 "bark_call": self.cfg.get("bark_call", ""),
                 "tag_library": self.store.all_tags(),
                 "sort_mode": self.cfg.get("sort_mode", "default"),
+                "card_fold": self.cfg.get("card_fold", "expanded"),
             })
         elif path == "/health":
             self._respond(200, "ok")
@@ -320,6 +321,12 @@ class Handler(BaseHTTPRequestHandler):
                     self._json(400, {"ok": False, "error": "排序方式无效"})
                     return
                 self.cfg["sort_mode"] = sm
+            if "card_fold" in body:
+                cf = body["card_fold"]
+                if cf not in ("expanded", "collapsed"):
+                    self._json(400, {"ok": False, "error": "卡片默认显示方式无效"})
+                    return
+                self.cfg["card_fold"] = cf
             self._save_config()
             log("CONFIG check_interval=%ss" % self.cfg.get("check_interval"), self.cfg.get("log_file"))
             self._json(200, {"ok": True})

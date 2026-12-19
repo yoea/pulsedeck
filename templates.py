@@ -148,11 +148,12 @@ button:focus-visible{outline:2px solid var(--blue);outline-offset:2px}
 .card-foot{display:flex;justify-content:flex-end;align-items:center;gap:4px;margin-top:5px;flex-shrink:0}
 .card-head .iconbtn{width:28px;height:28px;background:transparent;margin-left:2px}
 .card-head .iconbtn::after{content:'';position:absolute;inset:-6px}
-.cards.reorder .card-head .iconbtn{display:none}
-.cards.mini{grid-auto-rows:max-content}
-.cards.mini .card{padding:8px 12px}
-.cards.mini .tags,.cards.mini .timeline,.cards.mini .tl-legend,.cards.mini .bars,.cards.mini .nohistory,.cards.mini .card-head .iconbtn{display:none}
-.cards.mini .card-foot{margin-top:6px}
+.cards.reorder .card-head .iconbtn:not(.card-fold){display:none}
+.card.collapsed{padding:8px 12px}
+.card.collapsed .tags,.card.collapsed .timeline,.card.collapsed .tl-legend,.card.collapsed .bars,.card.collapsed .nohistory,.card.collapsed .card-head .iconbtn:not(.card-fold){display:none}
+.card-fold i,.card-fold svg.lucide{transition:transform .15s}
+.card.collapsed .card-fold i,.card.collapsed .card-fold svg.lucide{transform:rotate(180deg)}
+.card.collapsed .card-foot{margin-top:6px}
 .seg{display:inline-flex;background:var(--card);border:1px solid var(--line);border-radius:9px;padding:2px;gap:2px;flex-shrink:0}
 .seg-opt{border:0;background:transparent;color:var(--sub);font:inherit;font-size:13px;padding:6px 10px;border-radius:7px;cursor:pointer;white-space:nowrap;min-height:32px}
 .seg-opt.on{background:var(--blue);color:#fff}
@@ -647,7 +648,7 @@ function statusOf(d){if(d.status==='down')return'down';if(d.age_seconds==null)re
 function render(){
   if(!DATA)return;
   var cards=$('#cards');
-  if(cards){cards.setAttribute('data-timeline',timelineMode());cards.classList.toggle('reorder',REORDER);cards.classList.toggle('mini',displayMode()==='mini');}
+  if(cards){cards.setAttribute('data-timeline',timelineMode());cards.classList.toggle('reorder',REORDER);}
   var keepTags={};
   document.querySelectorAll('#cards .tags').forEach(function(el){var tk=el.getAttribute('data-token');if(tk&&el.scrollLeft)keepTags[tk]=el.scrollLeft;});
   var devs=sortedDevices(DATA.devices).filter(function(d){return !d.hidden;});
@@ -675,7 +676,8 @@ function render(){
     }
     var stText=(d.is_local?'服务端':(st==='up'?'在线':st==='down'?'离线':st==='late'?'迟到':'未上报'));
     var stDesc=(d.is_local?'服务运行中':(st==='up'?'设备在线':st==='down'?'设备离线':st==='late'?'心跳迟到':'尚未上报'));
-    return'<article class="card" role="article" aria-label="设备 '+d.name+'，状态 '+stDesc+'"><div class="card-head"><span class="card-name" data-tip="编辑设备信息" onclick="openEdit(\''+d.token+'\')" role="button" aria-label="编辑 '+d.name+'">'+d.name+'</span><button class="iconbtn" onclick="openHistory(\''+d.token+'\')" data-tip="查看全部动态" aria-label="查看全部动态 '+d.name+'"><i data-lucide="calendar-clock" aria-hidden="true"></i></button><span class="badge '+st+'" aria-label="状态：'+stDesc+'">'+stText+'</span></div><div class="tags" data-token="'+d.token+'">'+tags+'</div>'+cardTimelines(d,allEvs)+bars+cardFoot(d,i,devs.length)+'</article>';
+    var folded=isFolded(d.token);
+    return'<article class="card'+(folded?' collapsed':'')+'" role="article" aria-label="设备 '+d.name+'，状态 '+stDesc+'"><div class="card-head"><span class="card-name" data-tip="编辑设备信息" onclick="openEdit(\''+d.token+'\')" role="button" aria-label="编辑 '+d.name+'">'+d.name+'</span><button class="iconbtn" onclick="openHistory(\''+d.token+'\')" data-tip="查看全部动态" aria-label="查看全部动态 '+d.name+'"><i data-lucide="calendar-clock" aria-hidden="true"></i></button><button class="iconbtn card-fold" onclick="toggleFold(\''+d.token+'\')" data-tip="'+(folded?'展开':'折叠')+'" aria-expanded="'+(folded?'false':'true')+'" aria-label="'+(folded?'展开':'折叠')+' '+d.name+'"><i data-lucide="chevron-up" aria-hidden="true"></i></button><span class="badge '+st+'" aria-label="状态：'+stDesc+'">'+stText+'</span></div><div class="tags" data-token="'+d.token+'">'+tags+'</div>'+cardTimelines(d,allEvs)+bars+cardFoot(d,i,devs.length)+'</article>';
   }).join('');
   icons();
   document.querySelectorAll('#cards .tags').forEach(function(el){var v=keepTags[el.getAttribute('data-token')];if(v)el.scrollLeft=v;});
@@ -1176,9 +1178,15 @@ async function openSettings(){
 function nav(sec){document.querySelectorAll('.set-nav-item').forEach(function(x){var on=x.dataset.sec===sec;x.classList.toggle('active',on);x.setAttribute('aria-selected',on?'true':'false');});}
 var SET_DIRTY=false,SET_SEC='general',SET_VALUES={};
 function setTimelineMode(m){localStorage.setItem('pd_timeline',m);if(DATA)render();toast('已切换时间线显示');}
-function displayMode(){return localStorage.getItem('pd_display')==='mini'?'mini':'full';}
-function setDisplayMode(m){localStorage.setItem('pd_display',m==='mini'?'mini':'full');if(DATA)render();toast(m==='mini'?'已切换到最小模式':'已切换到标准模式');}
-var SAVE_FIELDS=['gCi','gBase','nBark','nLevel','nSound','nGroup','nIconOff','nIconOn','nClick','nVolume','nCall','sNew'];
+function foldState(){try{var m=JSON.parse(localStorage.getItem('pd_fold')||'{}');return (m&&typeof m==='object')?m:{};}catch(e){return {};}}
+function foldDefault(){return (CFG&&CFG.card_fold==='collapsed')?'collapsed':'expanded';}
+function isFolded(token){var m=foldState();if(Object.prototype.hasOwnProperty.call(m,token))return !!m[token];return foldDefault()==='collapsed';}
+function toggleFold(token){
+  var m=foldState();m[token]=!isFolded(token);
+  try{localStorage.setItem('pd_fold',JSON.stringify(m));}catch(e){}
+  if(DATA)render();
+}
+var SAVE_FIELDS=['gCi','gBase','gFold','nBark','nLevel','nSound','nGroup','nIconOff','nIconOn','nClick','nVolume','nCall','sNew'];
 function fieldVal(el){return el.type==='checkbox'?el.checked:el.value;}
 function stashValues(){SAVE_FIELDS.forEach(function(id){var el=document.getElementById(id);if(el)SET_VALUES[id]=fieldVal(el);});}
 function restoreValues(){
@@ -1217,7 +1225,7 @@ async function showSec(sec){
     p.innerHTML='<p class="hint">服务运行参数与外观，修改后立即生效。</p>'+
       '<div class="set-group"><div class="sg-title">外观</div>'+
       '<div class="set-row"><div><div class="k">主题</div><div class="d">跟随系统、浅色或深色；仅在本机保存，不影响其他设备</div></div><div class="seg" role="group" aria-label="主题"><button type="button" class="seg-opt'+(curT==='system'?' on':'')+'" data-theme-opt="system" aria-pressed="'+(curT==='system'?'true':'false')+'" onclick="setTheme(\'system\')">跟随系统</button><button type="button" class="seg-opt'+(curT==='light'?' on':'')+'" data-theme-opt="light" aria-pressed="'+(curT==='light'?'true':'false')+'" onclick="setTheme(\'light\')">浅色</button><button type="button" class="seg-opt'+(curT==='dark'?' on':'')+'" data-theme-opt="dark" aria-pressed="'+(curT==='dark'?'true':'false')+'" onclick="setTheme(\'dark\')">深色</button></div></div>'+
-      '<div class="set-row"><div><div class="k">显示模式</div><div class="d">最小模式只显示设备名称与在线状态；仅在本机保存，不影响其他设备</div></div><select id="gDisplay" onchange="setDisplayMode(this.value)"><option value="full"'+(displayMode()==='full'?' selected':'')+'>标准</option><option value="mini"'+(displayMode()==='mini'?' selected':'')+'>最小（仅名称与状态）</option></select></div>'+
+      '<div class="set-row"><div><div class="k">卡片默认显示</div><div class="d">打开面板时卡片默认展开还是折叠；保存在服务端，所有设备同步。单个卡片的展开折叠状态只在本机保存</div></div><select id="gFold"><option value="expanded"'+(foldDefault()==='expanded'?' selected':'')+'>默认全部展开</option><option value="collapsed"'+(foldDefault()==='collapsed'?' selected':'')+'>默认全部折叠</option></select></div>'+
       '</div>'+
       '<div class="set-group"><div class="sg-title">运行参数</div>'+
       '<div class="set-row"><div><div class="k">超时检查间隔</div><div class="d">服务端检查设备超时的周期（秒），不影响上报频率</div></div><input type="number" id="gCi" min="10" data-enter="saveGeneral()" value="'+(CFG.check_interval||30)+'"></div>'+
@@ -1299,14 +1307,18 @@ async function saveGeneral(){
   if(!(ci>=10)){toast('探测间隔至少 10 秒');return;}
   var base=$('#gBase')?$('#gBase').value.trim():'';
   var oldBase=CFG.base_url||'';
+  var fold=$('#gFold')?$('#gFold').value:'expanded';
+  var oldFold=foldDefault();
   var body={check_interval:ci};
   if(base||oldBase) body.base_url=base;
+  if(fold!==oldFold) body.card_fold=fold;
   var r=await api('/api/config',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});
   var j=await r.json();
   if(!j.ok){toast(j.error||'失败');return;}
-  CFG.check_interval=ci;CFG.base_url=base;
+  CFG.check_interval=ci;CFG.base_url=base;CFG.card_fold=fold;
+  if(fold!==oldFold){try{localStorage.removeItem('pd_fold');}catch(e){}}
   if(DATA)render();
-  toast('已保存');
+  toast(fold!==oldFold?'已保存，卡片已按新的默认显示方式刷新':'已保存');
   if(base!==oldBase){
     await askConfirm('基础 URL 已更新','所有设备的上报 URL 前缀已变化，设备端定时任务里的地址需要同步更新，否则会停止上报。请到每台设备编辑弹窗复制新的上报 URL。','我知道了');
   }

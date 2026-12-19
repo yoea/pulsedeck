@@ -7,7 +7,7 @@
 面板里每台设备的「编辑设备信息」弹窗会显示完整上报 URL，格式：
 
 ```
-<BASE_URL>/ping/<设备名>/<8位ID>
+<BASE_URL>/ping/<设备名>/<16位ID>
 ```
 
 `<BASE_URL>` 来自服务端设置的「基础 URL」。未设置时取浏览器当前访问地址。推荐在服务端设置成固定域名，避免每台设备用不同地址。
@@ -16,11 +16,11 @@
 
 | 方式 | 地址 | 前提 | 适用 |
 |---|---|---|---|
-| 反向代理（推荐） | `https://pulse.ewing.top` | 已配 TLS 与代理 | 所有公网设备 |
-| 直接端口 | `http://101.132.172.82:14600` | 安全组放行 14600 | 临时或内网环境 |
-| 本机回环 | `http://127.0.0.1:14600` | 设备就是服务端本身 | FischerECS |
+| 反向代理（推荐） | `https://你的域名` | 已配 TLS 与代理 | 所有公网设备 |
+| 直接端口 | `http://服务器IP:14600` | 安全组放行 14600 | 临时或内网环境 |
+| 本机回环 | `http://127.0.0.1:14600` | 设备就是服务端本身 | 服务端本机 |
 
-下文用 `<BASE>` 代表选定的地址，`<TOKEN>` 代表面板显示的 8 位 ID。
+下文用 `<BASE>` 代表选定的地址，`<TOKEN>` 代表面板显示的 16 位 ID。
 
 ## 二、Linux / Armbian（FischerECS、X96max、tencent-xhit-OS）
 
@@ -100,9 +100,9 @@ Get-ScheduledTaskInfo -TaskName 'PulseDeck-Heartbeat' | Select-Object LastRunTim
 
 | 设备 | 上报 URL | 间隔 |
 | --- | --- | --- |
-| Ethan-Station | `<BASE>/ping/Ethan-Station/7f3a9c2e` | 5 分钟 |
-| XHEF-R2D2 | `<BASE>/ping/XHEF-R2D2/2c8e4b7a` | 5 分钟 |
-| HP800G4DM-2 | `<BASE>/ping/HP800G4DM-2/9d1f6a3c` | 2 小时（period 7200 秒） |
+| Ethan-Station | `<BASE>/ping/Ethan-Station/<TOKEN>` | 5 分钟 |
+| XHEF-R2D2 | `<BASE>/ping/XHEF-R2D2/<TOKEN>` | 5 分钟 |
+| HP800G4DM-2 | `<BASE>/ping/HP800G4DM-2/<TOKEN>` | 5 分钟 |
 
 ### 验证
 

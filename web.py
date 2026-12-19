@@ -1,10 +1,10 @@
 #!/usr/bin/env python3
 """PulseDeck HTTP 路由与接口。"""
-import json, os, re, secrets, time, urllib.parse
+import hmac, ipaddress, json, os, re, secrets, time, urllib.parse
 from datetime import datetime
 from http.server import BaseHTTPRequestHandler
 
-from config import ROOT, VERSION, log, valid_name
+from config import ROOT, VERSION, log, valid_name, valid_tag
 from notify import send_bark
 from templates import PAGE
 
@@ -27,7 +27,17 @@ class Handler(BaseHTTPRequestHandler):
 
     def _auth(self, token):
         expected = self.cfg.get("admin_token", "")
-        return bool(expected) and token == expected
+        return bool(expected) and hmac.compare_digest(str(token), str(expected))
+
+    def _private_url(self, url):
+        host = urllib.parse.urlsplit(url).hostname or ""
+        if host.lower() in ("localhost", "::1"):
+            return True
+        try:
+            ip = ipaddress.ip_address(host)
+            return ip.is_private or ip.is_loopback or ip.is_link_local or ip.is_reserved or ip.is_multicast
+        except ValueError:
+            return False
 
     def _htoken(self):
         return self.headers.get("X-AUTH-TOKEN", "")
@@ -173,17 +183,19 @@ class Handler(BaseHTTPRequestHandler):
 
     def _body(self):
         length = int(self.headers.get("Content-Length", 0))
+        if length <= 0 or length > 1024 * 1024:
+            raise ValueError("请求体过大或为空")
         return json.loads(self.rfile.read(length).decode("utf-8"))
 
     def do_POST(self):
         path = urllib.parse.urlsplit(self.path).path
+        if not self._auth(self._htoken()):
+            self._json(403, {"ok": False, "error": "令牌错误"})
+            return
         try:
             body = self._body()
         except Exception as e:
             self._json(400, {"ok": False, "error": str(e)})
-            return
-        if not self._auth(self._htoken()):
-            self._json(403, {"ok": False, "error": "令牌错误"})
             return
         if path == "/api/register":
             name = body.get("name", "").strip()
@@ -195,11 +207,15 @@ class Handler(BaseHTTPRequestHandler):
             if period < 10 or grace < 0:
                 self._json(400, {"ok": False, "error": "period 至少 10，grace 不能为负"})
                 return
-            token = secrets.token_hex(4)
+            token = secrets.token_hex(8)
             while self.store.has_device(token):
-                token = secrets.token_hex(4)
+                token = secrets.token_hex(8)
             tags = body.get("tags", [])
-            tags = [str(t).strip() for t in tags if str(t).strip()][:10]
+            tags = [str(t).strip() for t in tags if str(t).strip()]
+            if not all(valid_tag(t) for t in tags):
+                self._json(400, {"ok": False, "error": "标签只能包含中文、字母、数字、下划线、连字符，长度 1-20"})
+                return
+            tags = tags[:10]
             for t in tags:
                 self.store.add_tag(t)
             self.store.add_device(token, name, period, grace, tags)
@@ -216,7 +232,11 @@ class Handler(BaseHTTPRequestHandler):
                 self._json(404, {"ok": False, "error": "设备不存在"})
                 return
             if "tags" in body:
-                tags = [str(t).strip() for t in body["tags"] if str(t).strip()][:10]
+                tags = [str(t).strip() for t in body["tags"] if str(t).strip()]
+                if not all(valid_tag(t) for t in tags):
+                    self._json(400, {"ok": False, "error": "标签只能包含中文、字母、数字、下划线、连字符，长度 1-20"})
+                    return
+                tags = tags[:10]
                 for t in tags:
                     self.store.add_tag(t)
                 self.store.set_tags(token, tags)
@@ -246,9 +266,9 @@ class Handler(BaseHTTPRequestHandler):
             self._json(200, {"ok": True})
         elif path == "/api/reset-token":
             old = body.get("token", "")
-            new = secrets.token_hex(4)
+            new = secrets.token_hex(8)
             while self.store.has_device(new):
-                new = secrets.token_hex(4)
+                new = secrets.token_hex(8)
             if not self.store.reset_token(old, new):
                 self._json(404, {"ok": False, "error": "设备不存在"})
                 return
@@ -275,6 +295,9 @@ class Handler(BaseHTTPRequestHandler):
                 bu = bu.strip()
                 if bu and not bu.startswith("https://"):
                     self._json(400, {"ok": False, "error": "bark_url 必须是 https:// 开头"})
+                    return
+                if bu and self._private_url(bu):
+                    self._json(400, {"ok": False, "error": "bark_url 不能指向内网或本机地址"})
                     return
                 self.cfg["bark_url"] = bu
             for bk in ("bark_level", "bark_sound", "bark_group", "bark_icon_offline", "bark_icon_online", "bark_click_url", "bark_call"):

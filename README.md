@@ -65,7 +65,7 @@ Bark 可选参数（`bark_level` / `bark_sound` / `bark_group` / `bark_icon_offl
 在面板「新增设备」创建设备后，得到专属上报 URL：
 
 ```
-http://<host>:<port>/ping/<设备名>/<8位ID>
+http://<host>:<port>/ping/<设备名>/<16位ID>
 ```
 
 设备端定时 GET 这个 URL 即可。成功返回：

@@ -7,10 +7,15 @@ ROOT = os.path.dirname(os.path.abspath(__file__))
 VERSION = "2.1.0"
 
 SAFE_NAME_RE = re.compile(r"^[A-Za-z0-9_-]{1,40}$")
+SAFE_TAG_RE = re.compile(r"^[\w\u4e00-\u9fff-]{1,20}$")
 
 
 def valid_name(name):
     return bool(SAFE_NAME_RE.match(name or ""))
+
+
+def valid_tag(name):
+    return bool(SAFE_TAG_RE.match(name or ""))
 
 
 def default_log_path():

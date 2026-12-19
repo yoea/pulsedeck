@@ -34,7 +34,9 @@ class Watchdog(threading.Thread):
                                       sound=self.cfg.get("bark_sound", "alarm"),
                                       group=self.cfg.get("bark_group", "pulsesdeck"),
                                       icon=self.cfg.get("bark_icon_offline", ""),
-                                      url=self.cfg.get("bark_click_url", ""))
+                                      url=self.cfg.get("bark_click_url", ""),
+                                      volume=self.cfg.get("bark_volume"),
+                                      call=self.cfg.get("bark_call", ""))
                     elif elapsed <= threshold and d["status"] == "down":
                         self.store.set_status(d["token"], "up")
                         down_dur = self.store.close_open_event(d["token"], now)

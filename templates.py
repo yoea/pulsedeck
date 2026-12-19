@@ -353,7 +353,7 @@ function render(){
   var up=devs.filter(function(d){return statusOf(d)==='up';}).length;
   var down=devs.filter(function(d){return['down','late'].indexOf(statusOf(d))>=0;}).length;
   $('#stats').innerHTML='<div class="stat"><span class="num" style="color:var(--blue)">'+devs.length+'</span><span class="lbl">设备</span></div><div class="stat"><span class="num" style="color:var(--green)">'+up+'</span><span class="lbl">在线</span></div><div class="stat"><span class="num" style="color:var(--red)">'+down+'</span><span class="lbl">离线</span></div>';
-  var v=(CFG&&CFG.version)?CFG.version:'1.6.4';
+  var v=(CFG&&CFG.version)?CFG.version:'1.6.5';
   $('#foot').innerHTML='© 2026 PulseDeck · v'+v;
   $('#cards').innerHTML=devs.map(function(d){
     var st=statusOf(d);var evs=d.events.slice(0,5);
@@ -581,8 +581,12 @@ async function showSec(sec){
   }else if(sec==='notify'){
     p.innerHTML='<p class="hint">设备离线或恢复时通过 Bark 推送到手机。</p>'+
       '<label for="nBark">Bark URL</label><input type="text" id="nBark" value="'+(CFG.bark_url||'').replace(/"/g,'&quot;')+'" placeholder="https://push.example.com/yourkey" data-enter="saveBark()">'+
-      '<div class="set-row"><div><div class="k">通知级别</div><div class="d">离线通知的送达级别</div></div><select id="nLevel"><option value="timeSensitive">timeSensitive（时效性）</option><option value="active">active（普通）</option><option value="passive">passive（静默）</option></select></div>'+
-      '<div class="set-row"><div><div class="k">离线提示音</div><div class="d">on 设备离线时的提示音</div></div><input type="text" id="nSound" value="'+(CFG.bark_sound||'').replace(/"/g,'&quot;')+'" placeholder="alarm"></div>'+
+      '<div class="set-row"><div><div class="k">通知级别</div><div class="d">离线通知的送达级别</div></div><select id="nLevel" onchange="onLevelChange()"><option value="timeSensitive"'+(CFG.bark_level==='timeSensitive'?' selected':'')+'>timeSensitive · 时效性（专注模式也显示）</option><option value="active"'+(CFG.bark_level==='active'?' selected':'')+'>active · 普通（立即亮屏）</option><option value="passive"'+(CFG.bark_level==='passive'?' selected':'')+'>passive · 静默（不亮屏）</option><option value="critical"'+(CFG.bark_level==='critical'?' selected':'')+'>critical · 重要警告（静音也响铃）</option></select></div>'+
+      '<div id="criticalOpts" style="display:'+(CFG.bark_level==='critical'?'block':'none')+'">'+
+      '<div class="set-row"><div><div class="k">重要警告音量</div><div class="d">仅 critical 生效，0-10</div></div><select id="nVolume">'+Array.from({length:11},function(_,i){return '<option value="'+i+'"'+(i===(CFG.bark_volume!=null?CFG.bark_volume:5)?' selected':'')+'>'+i+'</option>';}).join('')+'</select></div>'+
+      '<div class="set-row"><div><div class="k">循环响铃</div><div class="d">仅 critical 生效，响铃 30 秒</div></div><label class="sw"><input type="checkbox" role="switch" aria-checked="'+(CFG.bark_call==='1'?'true':'false')+'" id="nCall" aria-label="循环响铃"'+(CFG.bark_call==='1'?' checked':'')+'><span class="sw-track"><span class="sw-thumb"></span></span></label></div>'+
+      '</div>'+
+      '<div class="set-row"><div><div class="k">离线提示音</div><div class="d">铃声名，可填内置或 App 导入的铃声</div></div><input type="text" id="nSound" list="soundList" value="'+(CFG.bark_sound||'').replace(/"/g,'&quot;')+'" placeholder="留空用 App 默认"><datalist id="soundList"><option value="minuet"><option value="alarm"><option value="birdsong"><option value="bell"><option value="chimes"><option value="glass"></datalist></div>'+
       '<div class="set-row"><div><div class="k">通知分组</div><div class="d">手机通知折叠分组名</div></div><input type="text" id="nGroup" value="'+(CFG.bark_group||'').replace(/"/g,'&quot;')+'" placeholder="pulsesdeck"></div>'+
       '<div class="set-row"><div><div class="k">离线图标</div><div class="d">离线通知的图标 URL（可空）</div></div><input type="text" id="nIconOff" value="'+(CFG.bark_icon_offline||'').replace(/"/g,'&quot;')+'"></div>'+
       '<div class="set-row"><div><div class="k">在线图标</div><div class="d">恢复通知的图标 URL（可空）</div></div><input type="text" id="nIconOn" value="'+(CFG.bark_icon_online||'').replace(/"/g,'&quot;')+'"></div>'+
@@ -635,9 +639,13 @@ async function saveGeneral(){
   var r=await api('/api/config',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});
   var j=await r.json();if(j.ok){CFG.check_interval=ci;CFG.base_url=base;toast('已保存');}else toast(j.error||'失败');
 }
+function onLevelChange(){
+  var v=$('#nLevel').value;
+  $('#criticalOpts').style.display=(v==='critical')?'block':'none';
+}
 async function saveBark(){
   var u=$('#nBark').value.trim();
-  var body={admin_token:AUTH,bark_url:u,bark_level:$('#nLevel').value,bark_sound:$('#nSound').value.trim(),bark_group:$('#nGroup').value.trim(),bark_icon_offline:$('#nIconOff').value.trim(),bark_icon_online:$('#nIconOn').value.trim(),bark_click_url:$('#nClick').value.trim()};
+  var body={admin_token:AUTH,bark_url:u,bark_level:$('#nLevel').value,bark_sound:$('#nSound').value.trim(),bark_group:$('#nGroup').value.trim(),bark_icon_offline:$('#nIconOff').value.trim(),bark_icon_online:$('#nIconOn').value.trim(),bark_click_url:$('#nClick').value.trim(),bark_volume:parseInt($('#nVolume').value),bark_call:$('#nCall').checked?'1':''};
   var r=await api('/api/config',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});
   var j=await r.json();if(j.ok){Object.assign(CFG,body);delete CFG.admin_token;toast('已保存');}else toast(j.error||'失败');
 }

@@ -4,7 +4,7 @@ import json, urllib.parse, urllib.request
 from config import log
 
 
-def send_bark(cfg, title, body, level=None, sound=None, icon=None, group=None, url=None):
+def send_bark(cfg, title, body, level=None, sound=None, icon=None, group=None, url=None, volume=None, call=None):
     url_base = cfg.get("bark_url", "")
     if not url_base:
         log("BARK 未配置 bark_url，跳过", cfg.get("log_file"), "warn")
@@ -14,7 +14,7 @@ def send_bark(cfg, title, body, level=None, sound=None, icon=None, group=None, u
         key = parts.path.strip("/")
         server = "%s://%s" % (parts.scheme, parts.netloc)
         payload_obj = {"device_key": key, "title": title, "body": body, "group": "heartbeat"}
-        for k, v in (("level", level), ("sound", sound), ("icon", icon), ("group", group), ("url", url)):
+        for k, v in (("level", level), ("sound", sound), ("icon", icon), ("group", group), ("url", url), ("volume", volume), ("call", call)):
             if v:
                 payload_obj[k] = v
         payload = json.dumps(payload_obj).encode("utf-8")

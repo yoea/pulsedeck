@@ -137,6 +137,8 @@ class Handler(BaseHTTPRequestHandler):
                 "bark_icon_offline": self.cfg.get("bark_icon_offline", ""),
                 "bark_icon_online": self.cfg.get("bark_icon_online", ""),
                 "bark_click_url": self.cfg.get("bark_click_url", ""),
+                "bark_volume": self.cfg.get("bark_volume", 5),
+                "bark_call": self.cfg.get("bark_call", ""),
                 "tag_library": self.store.all_tags(),
             })
         elif path == "/health":
@@ -250,9 +252,15 @@ class Handler(BaseHTTPRequestHandler):
                     self._json(400, {"ok": False, "error": "bark_url 必须是 https:// 开头"})
                     return
                 self.cfg["bark_url"] = bu
-            for bk in ("bark_level", "bark_sound", "bark_group", "bark_icon_offline", "bark_icon_online", "bark_click_url"):
+            for bk in ("bark_level", "bark_sound", "bark_group", "bark_icon_offline", "bark_icon_online", "bark_click_url", "bark_call"):
                 if bk in body:
                     self.cfg[bk] = body[bk].strip() if isinstance(body[bk], str) else body[bk]
+            if "bark_volume" in body:
+                v = int(body["bark_volume"])
+                if v < 0 or v > 10:
+                    self._json(400, {"ok": False, "error": "音量范围 0-10"})
+                    return
+                self.cfg["bark_volume"] = v
             if "base_url" in body:
                 bu2 = body["base_url"].strip().rstrip("/")
                 if bu2 and not re.match(r"^https?://", bu2):
@@ -284,7 +292,9 @@ class Handler(BaseHTTPRequestHandler):
                       level=self.cfg.get("bark_level", "active"),
                       sound=self.cfg.get("bark_sound", ""),
                       group=self.cfg.get("bark_group", "pulsesdeck"),
-                      url=self.cfg.get("bark_click_url", ""))
+                      url=self.cfg.get("bark_click_url", ""),
+                      volume=self.cfg.get("bark_volume"),
+                      call=self.cfg.get("bark_call", ""))
             self._json(200, {"ok": True})
         elif path == "/api/clear-strays":
             self.store.clear_strays()

@@ -101,7 +101,6 @@ class Handler(BaseHTTPRequestHandler):
                     "time": datetime.now().isoformat(timespec="seconds"),
                 })
             else:
-                self.store.add_stray(token)
                 self._json(404, {
                     "success": False,
                     "error": "unknown device",
@@ -129,20 +128,7 @@ class Handler(BaseHTTPRequestHandler):
                     "events": [{"kind": e["kind"], "ts": e["ts"], "duration": e["duration"]}
                                for e in sorted(self.store.events(d["token"], limit=100), key=lambda x: x["ts"])],
                 })
-            self._json(200, {
-                "devices": devices,
-                "stray_count": sum(s["cnt"] for s in self.store.stray_stats()),
-            })
-        elif path == "/api/strays":
-            if not self._auth(self._htoken()):
-                self._json(401, {"error": "unauthorized"})
-                return
-            q = urllib.parse.parse_qs(parts.query)
-            token = q.get("token2", [""])[0]
-            if token:
-                self._json(200, self.store.stray_detail(token))
-            else:
-                self._json(200, self.store.stray_stats())
+            self._json(200, {"devices": devices})
         elif path == "/api/events":
             if not self._auth(self._htoken()):
                 self._json(401, {"error": "unauthorized"})
@@ -358,10 +344,6 @@ class Handler(BaseHTTPRequestHandler):
                       url=self.cfg.get("bark_click_url", ""),
                       volume=self.cfg.get("bark_volume"),
                       call=self.cfg.get("bark_call", ""))
-            self._json(200, {"ok": True})
-        elif path == "/api/clear-strays":
-            self.store.clear_strays()
-            log("CLEAR strays", self.cfg.get("log_file"), "warn")
             self._json(200, {"ok": True})
         elif path == "/api/clear-events":
             self.store.clear_events()

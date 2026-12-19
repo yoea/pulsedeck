@@ -210,11 +210,6 @@ h1{font-size:24px;font-weight:700;letter-spacing:-.02em;margin:0}
 .repo-link:hover{opacity:.75}
 .repo-link svg{width:20px;height:20px}
 .set-actions{display:flex;justify-content:flex-end;gap:8px;margin-top:18px}
-.stray-row{display:flex;align-items:center;gap:10px;padding:10px 0;border-bottom:1px solid var(--line);cursor:pointer;font-size:13px}
-.stray-row:hover{opacity:.75}
-.stray-row .nm{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.stray-row .cnt{background:var(--red-bg);color:var(--red);font-size:11px;font-weight:600;padding:2px 7px;border-radius:999px}
-.stray-detail{font:11px/1.7 ui-monospace,Consolas,monospace;color:var(--sub);max-height:180px;overflow:auto;background:var(--bg);border-radius:8px;padding:9px 11px;margin-top:8px}
 .about-card{background:var(--bg);border-radius:12px;padding:18px}
 .about-head{display:flex;align-items:center;gap:12px;margin-bottom:14px}
 .about-logo{font-size:20px;font-weight:700;letter-spacing:-.02em}
@@ -419,9 +414,10 @@ function hideTip(){
 function initTips(){
   var tip=$('#tipFloat');
   document.addEventListener('pointerover',function(e){
-    if(document.querySelector('.overlay.open'))return;
     var el=e.target.closest&&e.target.closest('[data-tip]');
     if(!el)return;
+    var openOverlay=document.querySelector('.overlay.open');
+    if(openOverlay&&!openOverlay.contains(el))return;
     tip.textContent=el.getAttribute('data-tip');
     tip.classList.add('show');
     var r=el.getBoundingClientRect();
@@ -593,6 +589,8 @@ function toggleTag(t){
   }
   renderTags();
 }
+const BARK_SOUNDS=['mute','silence','alarm','anticipate','bell','birdsong','bloom','calypso','chime','choo','descent','electronic','fanfare','glass','gotosleep','healthnotification','horn','ladder','mailsent','minuet','multiwayinvitation','newmail','newsflash','noir','paymentsuccess','shake','sherwoodforest','spell','suspense','telegraph','tiptoes','typewriters','update'];
+function soundOptions(){var cur=(CFG&&CFG.bark_sound)||'';return '<option value=""'+(cur?'':' selected')+'>跟随 App 默认</option>'+BARK_SOUNDS.map(function(s){return '<option value="'+s+'"'+(cur===s?' selected':'')+'>'+s+'</option>';}).join('');}
 const THEMES=['system','light','dark'];
 function applyTheme(t){
   if(!THEMES.includes(t))t='system';
@@ -829,12 +827,12 @@ async function showSec(sec){
       '<div class="set-row"><div><div class="k">重要警告音量</div><div class="d">0-10，仅 critical 生效</div></div><select id="nVolume">'+Array.from({length:11},function(_,i){return '<option value="'+i+'"'+(i===(CFG.bark_volume!=null?CFG.bark_volume:5)?' selected':'')+'>'+i+'</option>';}).join('')+'</select></div>'+
       '<div class="set-row"><div><div class="k">循环响铃</div><div class="d">响铃 30 秒，仅 critical 生效</div></div><label class="sw"><input type="checkbox" role="switch" aria-checked="'+(CFG.bark_call==='1'?'true':'false')+'" id="nCall" aria-label="循环响铃"'+(CFG.bark_call==='1'?' checked':'')+'><span class="sw-track"><span class="sw-thumb"></span></span></label></div>'+
       '</div>'+
-      '<div class="set-row"><div><div class="k">提示音</div><div class="d">铃声名，留空用 App 默认</div></div><input type="text" id="nSound" list="soundList" value="'+(CFG.bark_sound||'').replace(/"/g,'&quot;')+'" placeholder="alarm"><datalist id="soundList"><option value="mute"><option value="silence"><option value="alarm"><option value="anticipate"><option value="bell"><option value="birdsong"><option value="bloom"><option value="calypso"><option value="chime"><option value="choo"><option value="descent"><option value="electronic"><option value="fanfare"><option value="glass"><option value="gotosleep"><option value="healthnotification"><option value="horn"><option value="ladder"><option value="mailsent"><option value="minuet"><option value="multiwayinvitation"><option value="newmail"><option value="newsflash"><option value="noir"><option value="paymentsuccess"><option value="shake"><option value="sherwoodforest"><option value="spell"><option value="suspense"><option value="telegraph"><option value="tiptoes"><option value="typewriters"><option value="update"></datalist></div>'+
+      '<div class="set-row"><div><div class="k">提示音</div><div class="d">通知铃声；mute / silence 均为静音，留空用 Bark App 默认</div></div><select id="nSound">'+soundOptions()+'</select></div>'+
       '<div class="set-row"><div><div class="k">通知分组</div><div class="d">通知中心的折叠分组</div></div><input type="text" id="nGroup" value="'+(CFG.bark_group||'').replace(/"/g,'&quot;')+'" placeholder="pulsesdeck"></div>'+
       '</div>'+
       '<div class="set-group"><div class="sg-title">可选增强</div>'+
-      '<div class="set-row"><div><div class="k">离线图标</div><div class="d">图标 URL，可空</div></div><input type="text" id="nIconOff" value="'+(CFG.bark_icon_offline||'').replace(/"/g,'&quot;')+'"></div>'+
-      '<div class="set-row"><div><div class="k">在线图标</div><div class="d">图标 URL，可空</div></div><input type="text" id="nIconOn" value="'+(CFG.bark_icon_online||'').replace(/"/g,'&quot;')+'"></div>'+
+      '<div class="set-row"><div><div class="k">离线图标</div><div class="d">设备离线通知上显示的图片 URL，仅影响推送外观，留空用 Bark 默认图标</div></div><input type="text" id="nIconOff" placeholder="https://..." value="'+(CFG.bark_icon_offline||'').replace(/"/g,'&quot;')+'"></div>'+
+      '<div class="set-row"><div><div class="k">在线图标</div><div class="d">设备恢复通知上显示的图片 URL，仅影响推送外观，留空用 Bark 默认图标</div></div><input type="text" id="nIconOn" placeholder="https://..." value="'+(CFG.bark_icon_online||'').replace(/"/g,'&quot;')+'"></div>'+
       '<div class="set-row"><div><div class="k">点击跳转</div><div class="d">点击通知打开的页面，可空</div></div><input type="text" id="nClick" value="'+(CFG.bark_click_url||'').replace(/"/g,'&quot;')+'" placeholder="https://..."></div>'+
       '</div>'+
       '<div class="set-actions"><button class="btn" onclick="saveBark()">保存并关闭</button><button class="btn ghost" onclick="testNotify()">发送测试推送</button></div>'+
@@ -846,16 +844,13 @@ async function showSec(sec){
     p.innerHTML='<p class="hint">清空操作不可撤销。</p>'+
       '<div class="set-group"><div class="sg-title">历史数据</div>'+
       '<div class="set-row"><div><div class="k">掉线事件</div><div class="d">所有上线/离线记录，永久保留</div></div><button class="btn ghost sm" onclick="clearEvents()">清空</button></div>'+
-      '<div class="set-row"><div><div class="k">失联上报</div><div class="d">未知 token 的上报，保留 30 天</div></div><button class="btn ghost sm" onclick="clearStrays()">清空</button></div>'+
       '<div class="set-row"><div><div class="k">设备数量</div><div class="d">当前在管设备</div></div><div style="font-size:16px;font-weight:700">'+(DATA?DATA.devices.length:'-')+'</div></div>'+
       '</div>'+
-      '<div class="set-group" style="margin-top:24px"><div class="sg-title">失联记录明细</div><p class="hint">未知设备向服务端上报的记录，点击展开时间戳。</p><div id="setStrays">加载中…</div></div>'+
       '<div class="set-group" style="margin-top:24px"><div class="sg-title">运行信息</div>'+
       '<div class="set-row"><div><div class="k">配置文件</div><div class="d">服务级设置存放位置</div></div><div style="font:11px ui-monospace,monospace;color:var(--sub)">'+(CFG.config_path||'')+'</div></div>'+
       '<div class="set-row"><div><div class="k">数据库</div><div class="d">设备与事件数据</div></div><div style="font:11px ui-monospace,monospace;color:var(--sub)">'+(CFG.db_path||'')+'</div></div>'+
       '<div class="set-row"><div><div class="k">日志</div><div class="d">按系统自动选择</div></div><div style="font:11px ui-monospace,monospace;color:var(--sub)">'+(CFG.log_path||'')+'</div></div>'+
       '</div>';
-    loadStrays();
     }else if(sec==='security'){
     p.innerHTML='<p class="hint">管理令牌用于访问控制面板与所有设置接口。</p>'+
       '<div class="set-row"><div><div class="k">当前令牌</div><div class="d">修改后需用新令牌重新登录</div></div></div>'+
@@ -916,23 +911,6 @@ async function saveBark(){
 async function testNotify(){
   var r=await api('/api/test-notify',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({})});
   if(r.ok)toast('测试推送已发出');else toast('推送失败');
-}
-async function loadStrays(){
-  var r=await api('/api/strays');var j=await r.json();
-  var box=$('#setStrays');if(!box)return;
-  if(!j.length){box.innerHTML='<div class="desc">暂无失联上报记录</div>';return;}
-  box.innerHTML=j.map(function(s){return'<div class="stray-row" onclick="showStray(\''+s.token+'\',this)"><span class="nm">'+s.name+' · '+fmtTime(s.last_ts)+'</span><span class="cnt">'+s.cnt+' 次</span></div>';}).join('');
-}
-async function showStray(token,row){
-  var old=row.parentNode.querySelector('.stray-detail');if(old){old.remove();return;}
-  var r=await api('/api/strays?token2='+encodeURIComponent(token));var j=await r.json();
-  var div=document.createElement('div');div.className='stray-detail';
-  div.innerHTML=j.length?j.map(function(ts){return fmtTime(ts);}).join(' · '):'无明细';
-  row.parentNode.insertBefore(div,row.nextSibling);
-}
-async function clearStrays(){
-  var r=await api('/api/clear-strays',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({})});
-  if(r.ok){toast('已清空');showSec('data');load();}else toast('失败');
 }
 async function clearEvents(){
   var r=await api('/api/clear-events',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({})});

@@ -180,7 +180,7 @@ h1{font-size:24px;font-weight:700;letter-spacing:-.02em;margin:0}
 .toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:9px 16px;border-radius:9px;font-size:13px;opacity:0;transition:opacity .2s;pointer-events:none;z-index:20}
 .toast.show{opacity:1}
 svg.lucide{width:15px;height:15px;stroke-width:2}
-@media(max-width:640px){.app{padding:12px}.stats{display:none}.brand .tag{display:none}.cards{grid-template-columns:1fr}.set-nav{width:100px}}
+@media(max-width:640px){.app{padding:12px}.stats{display:none}.brand .tag{display:none}.cards{grid-template-columns:1fr;grid-auto-rows:auto}.set-nav{width:100px}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
 </style>
 </head>
@@ -285,7 +285,7 @@ function render(){
   var up=devs.filter(function(d){return statusOf(d)==='up';}).length;
   var down=devs.filter(function(d){return['down','late'].indexOf(statusOf(d))>=0;}).length;
   $('#stats').innerHTML='<div class="stat"><span class="num" style="color:var(--blue)">'+devs.length+'</span><span class="lbl">设备</span></div><div class="stat"><span class="num" style="color:var(--green)">'+up+'</span><span class="lbl">在线</span></div><div class="stat"><span class="num" style="color:var(--red)">'+down+'</span><span class="lbl">离线</span></div>';
-  var v=(CFG&&CFG.version)?CFG.version:'1.6.1';
+  var v=(CFG&&CFG.version)?CFG.version:'1.6.2';
   $('#foot').innerHTML='© 2026 PulseDeck · v'+v;
   $('#cards').innerHTML=devs.map(function(d){
     var st=statusOf(d);var evs=d.events.slice(0,5);

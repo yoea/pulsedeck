@@ -205,19 +205,41 @@ class Store:
         finally:
             conn.close()
 
-    def close_open_event(self, token, end_ts):
-        """关闭最近一条未结束的 down 事件，填入时长并返回该时长（秒）。"""
+    def close_open_event(self, token, end_ts, kind="down"):
+        """关闭所有未结束的指定类型事件，填入时长，返回最后一条的时长（秒）。"""
         conn = self._conn()
         try:
-            row = conn.execute(
-                "SELECT id, ts FROM events WHERE token=? AND kind='down' AND duration IS NULL "
-                "ORDER BY ts DESC LIMIT 1", (token,)).fetchone()
-            if row:
-                dur = end_ts - row["ts"]
+            rows = conn.execute(
+                "SELECT id, ts FROM events WHERE token=? AND kind=? AND duration IS NULL "
+                "ORDER BY ts ASC", (token, kind)).fetchall()
+            last = None
+            for row in rows:
+                dur = max(0, end_ts - row["ts"])
                 conn.execute("UPDATE events SET duration=? WHERE id=?", (dur, row["id"]))
+                last = dur
+            if rows:
                 conn.commit()
-                return dur
-            return None
+            return last
+        finally:
+            conn.close()
+
+    def recover(self, token, ts=None):
+        """恢复：关闭所有未结束的 down 事件，写一条 up，返回离线时长。原子事务。"""
+        ts = ts if ts is not None else time.time()
+        conn = self._conn()
+        try:
+            rows = conn.execute(
+                "SELECT id, ts FROM events WHERE token=? AND kind='down' AND duration IS NULL "
+                "ORDER BY ts ASC", (token,)).fetchall()
+            dur = None
+            for row in rows:
+                d = max(0, ts - row["ts"])
+                conn.execute("UPDATE events SET duration=? WHERE id=?", (d, row["id"]))
+                dur = d
+            conn.execute("INSERT INTO events(token, kind, ts, duration) VALUES(?, 'up', ?, NULL)",
+                         (token, ts))
+            conn.commit()
+            return dur
         finally:
             conn.close()
 

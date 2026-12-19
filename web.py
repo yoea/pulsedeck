@@ -61,10 +61,20 @@ class Handler(BaseHTTPRequestHandler):
             if ok:
                 row = self.store.device_by_token(token)
                 if row and row["status"] != "up":
-                    # 首次上报（new→up）或从 down 恢复：记录事件并更新状态
+                    was_down = (row["status"] == "down")
+                    # 首次上报（new→up）或从 down 恢复：统一走 recover，
+                    # 关闭所有未结束的 down 并写一条 up，保证事件成对出现
                     self.store.set_status(token, "up")
-                    if row["status"] == "new":
-                        self.store.add_event(token, "up", ts=time.time())
+                    off_dur = self.store.recover(token, time.time())
+                    if was_down and int(row.get("notify", 1)) == 1:
+                        send_bark(self.cfg, "🟢 %s 已恢复" % row["name"],
+                                  "心跳已恢复 —— 发自 PulseDeck",
+                                  level="active", sound="birdsong",
+                                  group=self.cfg.get("bark_group", "pulsesdeck"),
+                                  icon=self.cfg.get("bark_icon_online", ""),
+                                  url=self.cfg.get("bark_click_url", ""),
+                                  volume=self.cfg.get("bark_volume"),
+                                  call=self.cfg.get("bark_call", ""))
                 self._json(200, {
                     "success": True,
                     "version": VERSION,

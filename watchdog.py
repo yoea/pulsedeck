@@ -25,7 +25,8 @@ class Watchdog(threading.Thread):
                     notify_on = int(d.get("notify", 1)) == 1
                     if elapsed > threshold and d["status"] != "down":
                         self.store.set_status(d["token"], "down")
-                        self.store.add_event(d["token"], "down", ts=d["last_seen"] + threshold)
+                        self.store.close_open_event(d["token"], now, kind="up")
+                        self.store.add_event(d["token"], "down", ts=now)
                         log("DOWN  %s  (last seen %ds ago)" % (d["name"], int(elapsed)), self.cfg.get("log_file"), "error")
                         if notify_on:
                             send_bark(self.cfg, "🔴 %s 已关机" % d["name"],
@@ -39,8 +40,7 @@ class Watchdog(threading.Thread):
                                       call=self.cfg.get("bark_call", ""))
                     elif elapsed <= threshold and d["status"] == "down":
                         self.store.set_status(d["token"], "up")
-                        down_dur = self.store.close_open_event(d["token"], now)
-                        self.store.add_event(d["token"], "up", ts=now, duration=down_dur)
+                        self.store.recover(d["token"], now)
                         log("UP    %s" % d["name"], self.cfg.get("log_file"), "ok")
                         if notify_on:
                             send_bark(self.cfg, "🟢 %s 已恢复" % d["name"],

@@ -288,8 +288,8 @@ button:focus-visible{outline:2px solid var(--blue);outline-offset:2px}
 .modal h2{font-size:18px;font-weight:700;margin:0 0 3px}
 .modal .desc{font-size:13px;color:var(--sub);margin:0 0 12px}
 .modal-head{display:flex;align-items:flex-start;justify-content:space-between;gap:12px}
-#editOverlay .modal,#addOverlay .modal,#histOverlay .modal{padding:16px}
-@media(max-width:640px){#editOverlay .modal,#addOverlay .modal,#histOverlay .modal{padding:16px}}
+#editOverlay .modal,#histOverlay .modal{padding:16px}
+@media(max-width:640px){#editOverlay .modal,#histOverlay .modal{padding:16px}}
 .modal-head>div{min-width:0}
 .modal-head .iconbtn{flex-shrink:0;margin:-4px -6px 0 0}
 .modal label{display:block;font-size:12px;color:var(--sub);margin:10px 0 4px}
@@ -608,18 +608,7 @@ svg.lucide{width:15px;height:15px;stroke-width:2}
   </div>
 </div></div>
 
-<div class="overlay" id="addOverlay" role="presentation"><div class="modal" role="dialog" aria-modal="true" aria-labelledby="addTitle">
-  <div class="modal-head"><div><h2 id="addTitle">新增设备</h2><p class="desc">只需填一个名字，其余自动生成。</p></div><button class="iconbtn" onclick="closeModal('addOverlay')" data-tip="关闭" aria-label="关闭"><i data-lucide="x"></i></button></div>
-  <label for="aName">设备名称 <span class="req">*</span></label><input type="text" id="aName" maxlength="20" placeholder="英文字母、数字、连字符，如 Study-NAS" data-enter="addDevice()">
-  <label for="aPeriod">Period（秒）<span class="lhint">默认 300（5 分钟）</span></label><input type="number" id="aPeriod" min="10" data-enter="addDevice()">
-  <label for="aGrace">Grace（秒）<span class="lhint">默认 120（2 分钟）</span></label><input type="number" id="aGrace" min="0" data-enter="addDevice()">
-  <div class="err" id="aErr"></div>
-  <div id="aResult" style="display:none">
-    <label>上报 URL</label>
-    <div class="urlrow"><input type="text" id="aUrl" readonly onfocus="this.select()" onclick="this.select()"><button class="iconbtn" onclick="copyText(document.getElementById(&#39;aUrl&#39;).value)" data-tip="复制" aria-label="复制"><i data-lucide="copy"></i></button></div>
-  </div>
-  <div class="actions"><button class="btn ghost" onclick="closeModal('addOverlay')">关闭</button><button class="btn" id="aSubmit" onclick="addDevice()">创建</button></div>
-</div></div>
+
 
 <div class="overlay" id="histOverlay" role="presentation"><div class="modal hist-modal" role="dialog" aria-modal="true" aria-labelledby="histName">
   <div class="hist-head"><div><h2 id="histName"></h2><p class="desc">全部动态，按日期查看</p></div><button class="iconbtn" onclick="closeModal('histOverlay')" data-tip="关闭" aria-label="关闭"><i data-lucide="x"></i></button></div>
@@ -1344,7 +1333,6 @@ async function resetUrl(){
 async function hideLocal(){  var r=await api('/api/hide',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({token:EDIT_TOKEN,hidden:true})});
   if(r.ok){hideModal('editOverlay');toast('已隐藏服务端，可在设置→常规重新显示');await load();}else toast('失败');
 }
-function openAdd(){if(!AUTH){showLogin();return;}$('#aName').value='';$('#aPeriod').value=300;$('#aGrace').value=120;$('#aErr').textContent='';$('#aResult').style.display='none';$('#aSubmit').style.display='';openModal('addOverlay');}
 document.addEventListener('click',function(e){
   var b=e.target&&e.target.closest?e.target.closest('[data-copy]'):null;
   if(!b)return;

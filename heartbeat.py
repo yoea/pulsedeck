@@ -16,7 +16,7 @@ from datetime import datetime
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 ROOT = os.path.dirname(os.path.abspath(__file__))
-VERSION = "1.0.1"
+VERSION = "1.0.2"
 
 
 def rotate_log(log_file):
@@ -569,7 +569,7 @@ function render(){
   var up=devs.filter(function(d){return statusOf(d)==='up';}).length;
   var down=devs.filter(function(d){return['down','late'].indexOf(statusOf(d))>=0;}).length;
   $('#stats').innerHTML='<div class="stat"><span class="num" style="color:var(--blue)">'+devs.length+'</span><span class="lbl">设备</span></div><div class="stat"><span class="num" style="color:var(--green)">'+up+'</span><span class="lbl">在线</span></div><div class="stat"><span class="num" style="color:var(--red)">'+down+'</span><span class="lbl">离线</span></div>';
-  var v=(CFG&&CFG.version)?CFG.version:'1.0.1';
+  var v=(CFG&&CFG.version)?CFG.version:'1.0.2';
   $('#foot').innerHTML='© 2026 PulseDeck · v'+v+' · 设备在线脉搏台';
   var maxDur=Math.max.apply(null,[1].concat(devs.map(function(d){return (d.events[0]&&d.events[0].duration)||0;})));
   $('#cards').innerHTML=devs.map(function(d){

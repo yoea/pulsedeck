@@ -82,6 +82,8 @@ h1{font-size:24px;font-weight:700;letter-spacing:-.02em;margin:0}
 .btn:hover{opacity:.9}.btn.ghost{background:transparent;color:var(--blue)}
 .btn.danger{background:var(--red)}
 .btn.sm{padding:6px 11px;font-size:12px}
+button:focus{outline:none}
+button:focus-visible{outline:2px solid var(--blue);outline-offset:2px}
 .cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,420px));gap:10px;flex:1;min-height:0;grid-auto-rows:276px;align-content:start;overflow-y:auto;padding-right:2px;justify-content:start;width:100%}
 .cards[data-timeline="both"]{grid-auto-rows:312px}
 .card{background:var(--card);border-radius:12px;padding:11px 13px;display:flex;flex-direction:column;min-height:0;overflow:hidden}
@@ -122,7 +124,7 @@ h1{font-size:24px;font-weight:700;letter-spacing:-.02em;margin:0}
 .bar.old .dot.up{background:var(--green)}
 .bar.old .dot.down{background:var(--red)}
 .nohistory{font-size:11px;color:var(--sub);opacity:.65;margin-top:auto}
-.card-foot{display:flex;justify-content:flex-end;margin-top:5px;flex-shrink:0}
+.card-foot{display:flex;justify-content:flex-end;align-items:center;gap:4px;margin-top:5px;flex-shrink:0}
 .foot{flex-shrink:0;text-align:center;font-size:11px;color:var(--label-3,var(--sub));opacity:.6;padding:6px 0 2px}
 .overlay{position:fixed;inset:0;background:rgba(0,0,0,.4);backdrop-filter:blur(12px);display:flex;align-items:center;justify-content:center;padding:20px;opacity:0;visibility:hidden;transition:opacity .18s,visibility .18s;z-index:10}
 .overlay.open{opacity:1;visibility:visible}
@@ -228,19 +230,26 @@ h1{font-size:24px;font-weight:700;letter-spacing:-.02em;margin:0}
 .toast.show{opacity:1}
 svg.lucide{width:15px;height:15px;stroke-width:2}
 @media(max-width:640px){
-  .app{padding:12px 12px calc(8px + env(safe-area-inset-bottom))}
-  .top{gap:8px;margin-bottom:10px}
-  h1{font-size:20px}
-  .brand{gap:6px}.brand img{width:26px;height:26px}
+  html,body{height:auto;min-height:100dvh;overflow:visible}
+  body{overflow-y:auto;-webkit-text-size-adjust:100%}
+  .app{height:auto;min-height:100dvh;padding:12px 12px calc(12px + env(safe-area-inset-bottom))}
+  .top{gap:5px;margin-bottom:10px}
+  .top>*{flex-shrink:0}
+  .brand{flex-shrink:1;min-width:0;gap:6px}
+  .brand h1{overflow:hidden;text-overflow:ellipsis}
+  h1{font-size:18px}
+  .brand img{width:24px;height:24px}
   .stats{display:none}
   .btn-label{display:none}
   .btn{min-height:40px}
   .top>.btn{padding:0;width:40px;height:40px;min-height:40px;justify-content:center}
   .iconbtn{width:40px;height:40px}
-  .cards,.cards[data-timeline="both"]{grid-template-columns:1fr;grid-auto-rows:auto;gap:8px;overflow-y:auto}
-  .card{padding:12px 14px;overflow:visible}
-  .bars{overflow:visible}
-  .timeline{height:18px}
+  .theme-opt{width:32px;height:32px}
+  .cards,.cards[data-timeline="both"]{grid-template-columns:1fr;grid-auto-rows:max-content;gap:10px;overflow:visible;flex:none;min-height:0;padding-right:0}
+  .card{padding:12px 14px;overflow:hidden}
+  .bars{overflow:hidden}
+  .bar.e2{display:none}
+  .timeline{height:24px}
   .tl-seg[data-tip-tap]{cursor:pointer}
   .tags{max-height:48px;gap:3px;margin-top:5px}
   .tag{font-size:9.5px;padding:1px 5px}
@@ -251,25 +260,54 @@ svg.lucide{width:15px;height:15px;stroke-width:2}
   .settings-modal{height:min(560px,90vh);height:min(560px,90dvh)}
   .set-body{flex-direction:column}
   .set-nav{width:100%;display:flex;gap:4px;padding:8px;overflow-x:auto;border-right:0;border-bottom:1px solid var(--line);flex-shrink:0}
-  .set-nav-item{white-space:nowrap;flex-shrink:0;padding:9px 12px;min-height:40px}
+  .set-nav-item{width:auto;flex:1 0 auto;justify-content:center;white-space:nowrap;padding:9px 8px;min-height:40px;margin-bottom:0;gap:6px;font-size:13px}
   .set-pane{padding:14px 16px}
   .set-row{flex-wrap:wrap;gap:8px}
   .set-row>input:not([type=checkbox]):not([type=number]){max-width:none;width:100%;flex-basis:100%}
   .set-row>input[type=number]{max-width:120px}
   .hist-modal{max-height:90vh;max-height:90dvh}
   .hist-body{flex-direction:column;gap:12px;padding:12px 16px}
-  .hist-cal{width:100%;display:flex;justify-content:center}
+  .hist-cal{width:100%;display:flex;flex-direction:column;align-items:center}
+  .cal-month{width:100%;max-width:336px;margin-bottom:8px}
+  .cal-nav{width:40px;height:40px;border-radius:9px;font-size:16px}
   .cal-grid{grid-template-columns:repeat(7,1fr);max-width:336px;width:100%}
-  .cal-day{width:auto;height:36px}
+  .cal-day{width:auto;height:40px}
   .hist-list{width:100%}
   .about-grid{grid-template-columns:1fr}
+  .tag-move{width:26px;height:26px;font-size:14px;padding:0}
   .popconfirm{width:min(280px,calc(100vw - 24px))}
   .toast{bottom:calc(16px + env(safe-area-inset-bottom));max-width:calc(100vw - 24px);text-align:center}
 }
-@media(max-width:360px){
+@media(max-width:390px){
   .brand img{display:none}
-  h1{font-size:19px}
-  .top{gap:6px}
+}
+@media(max-width:360px){
+  h1{font-size:17px}
+  .top{gap:4px}
+  .set-nav-item{font-size:12px;padding:9px 6px;gap:4px}
+}
+@media(max-width:340px){
+  .top{flex-wrap:wrap;row-gap:8px}
+  .spacer{display:none}
+}
+@media(min-width:641px) and (max-height:480px){
+  .app{max-width:none;padding:10px 16px 4px}
+  .top{margin-bottom:8px}
+  h1{font-size:20px}
+  .brand img{width:26px;height:26px}
+  .cards,.cards[data-timeline="both"]{grid-template-columns:repeat(auto-fill,minmax(280px,1fr));grid-auto-rows:max-content;gap:8px}
+  .card{padding:9px 12px}
+  .tags{margin-top:4px;max-height:22px;gap:3px}
+  .tag{font-size:10px;padding:1px 6px}
+  .timeline{height:8px;margin-top:5px}
+  .tl-legend{font-size:9px;margin-top:2px}
+  .bars{padding-top:3px}
+  .bar{font-size:10.5px;margin:1px 0}
+  .bar.e3{display:none}
+  .card-foot{margin-top:3px}
+  .iconbtn{width:28px;height:28px}
+  .foot{padding:2px 0 0}
+  .cal-nav{width:28px;height:28px}
 }
 @media(max-height:480px){
   .modal{max-height:94vh;max-height:94dvh}
@@ -449,6 +487,12 @@ function initTips(){
     document.addEventListener('click',function(e){
       var tip=$('#tipFloat');
       var tap=e.target.closest&&e.target.closest('[data-tip-tap]');
+      var tl=e.target.closest&&e.target.closest('.timeline');
+      if(tl&&(!tap||tap.getBoundingClientRect().width<12)){
+        var segs=[].slice.call(tl.querySelectorAll('.tl-seg')),best=null,bd=1e9;
+        segs.forEach(function(s){var r=s.getBoundingClientRect();var d=Math.abs((r.left+r.right)/2-e.clientX);if(d<bd){bd=d;best=s;}});
+        if(best)tap=best;
+      }
       if(tap){
         e.preventDefault();e.stopPropagation();
         if(tip.classList.contains('show')&&tip.dataset.for===tap.getAttribute('data-tip')){hideTip();tip.dataset.for='';return;}
@@ -514,10 +558,10 @@ function render(){
     var tags=(d.tags||[]).slice(0,8).map(function(t){return '<span class="tag" style="'+tagStyle(t)+'">'+t+'</span>';}).join('');
     var bars='<div class="nohistory">暂无动态</div>';
     if(evs.length){
-      bars='<div class="bars"><div class="bars-label"><button class="mini-btn" onclick="openHistory(\''+d.token+'\')" data-tip="查看全部动态" aria-label="查看全部动态"><i data-lucide="calendar-clock"></i></button></div>'+evs.map(function(e,i){
+      bars='<div class="bars">'+evs.map(function(e,i){
         var isUp=(e.kind==='up'); var old=(i>0);
         var durTxt = fmtDurFull(e.duration!=null ? e.duration : Date.now()/1000-e.ts);
-        var cls='bar '+(isUp?'up':'down')+(old?' old':'');
+        var cls='bar '+(isUp?'up':'down')+(old?' old':'')+(i>=2?' e2':'')+(i>=3?' e3':'');
         var dcls='d'+(e.duration==null?' ongoing tick':'');
         var attr=e.duration==null?' data-ts="'+e.ts+'"':'';
         return'<div class="'+cls+'" aria-label="'+fmtTime(e.ts)+' '+(isUp?'上线':'离线')+' '+durTxt+'"><span class="dot '+(isUp?'up':'down')+'" aria-hidden="true"></span><span class="t">'+fmtTime(e.ts)+'</span><span class="ev">'+(isUp?'上线':'离线')+'</span><span class="'+dcls+'"'+attr+'>'+durTxt+'</span></div>';
@@ -525,11 +569,11 @@ function render(){
     }
     var stText=(d.is_local?'本机':(st==='up'?'在线':st==='down'?'离线':st==='late'?'迟到':'未上报'));
     var stDesc=(d.is_local?'服务运行中':(st==='up'?'设备在线':st==='down'?'设备离线':st==='late'?'心跳迟到':'尚未上报'));
-    return'<article class="card" role="article" aria-label="设备 '+d.name+'，状态 '+stDesc+'"><div class="card-head"><span class="card-name" title="'+d.name+'" onclick="openEdit(\''+d.token+'\')" role="button" aria-label="编辑 '+d.name+'">'+d.name+'</span><span class="badge '+st+'" aria-label="状态：'+stDesc+'">'+stText+'</span></div><div class="tags">'+tags+'</div>'+cardTimelines(d,allEvs)+bars+'<div class="card-foot"><button class="iconbtn" onclick="openEdit(\''+d.token+'\')" data-tip="编辑设备信息" aria-label="编辑设备信息"><i data-lucide="settings-2" aria-hidden="true"></i></button></div></article>';
+    return'<article class="card" role="article" aria-label="设备 '+d.name+'，状态 '+stDesc+'"><div class="card-head"><span class="card-name" title="'+d.name+'" onclick="openEdit(\''+d.token+'\')" role="button" aria-label="编辑 '+d.name+'">'+d.name+'</span><span class="badge '+st+'" aria-label="状态：'+stDesc+'">'+stText+'</span></div><div class="tags">'+tags+'</div>'+cardTimelines(d,allEvs)+bars+'<div class="card-foot"><button class="iconbtn" onclick="openHistory(\''+d.token+'\')" data-tip="查看全部动态" aria-label="查看全部动态"><i data-lucide="calendar-clock" aria-hidden="true"></i></button><button class="iconbtn" onclick="openEdit(\''+d.token+'\')" data-tip="编辑设备信息" aria-label="编辑设备信息"><i data-lucide="settings-2" aria-hidden="true"></i></button></div></article>';
   }).join('');
   icons();
 }
-function openModal(id){hideTip();var el=$('#'+id);el.classList.add('open');icons();var f=el.querySelector('input:not([readonly]),textarea,button');if(f)setTimeout(function(){try{f.focus();}catch(e){}},50);}
+function openModal(id){hideTip();var el=$('#'+id);el.classList.add('open');icons();if(TOUCH_UI)return;var f=el.querySelector('input:not([readonly]),textarea,button');if(f)setTimeout(function(){try{f.focus();}catch(e){}},50);}
 function closeModal(id){
   if(id==='setOverlay'&&SET_DIRTY){(function(){discardConfirm(function(){SET_DIRTY=false;closeModal('setOverlay');});})();return;}
   $('#'+id).classList.remove('open');
@@ -661,7 +705,7 @@ function histMonKey(ts){var d=new Date(ts*1000);return d.getFullYear()+'-'+Strin
 async function openHistory(token){
   HIST.token=token;HIST.all=[];HIST.selDay='';
   var dev=DATA.devices.find(function(x){return x.token===token;});
-  $('#histName').textContent=(dev?dev.name:'')+' · 全部动态';
+  $('#histName').textContent=(dev?dev.name:'');
   try{
     var r=await api('/api/events?token2='+encodeURIComponent(token));
     HIST.all=await r.json();

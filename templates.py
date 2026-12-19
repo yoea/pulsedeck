@@ -111,7 +111,7 @@ button:focus-visible{outline:2px solid var(--blue);outline-offset:2px}
 .tl-seg.inferred{background-image:repeating-linear-gradient(135deg,rgba(255,255,255,.34) 0 4px,transparent 4px 8px)}
 .tl-seg.tick{flex:0 0 3px}
 .tl-legend{display:flex;justify-content:space-between;font-size:9.5px;color:var(--sub);margin-top:3px;opacity:.7}
-.badge{font-size:11.5px;font-weight:600;padding:3px 9px;border-radius:999px;white-space:nowrap;flex-shrink:0;margin-left:auto}
+.badge{font-size:11.5px;font-weight:600;padding:3px 9px;border-radius:999px;white-space:nowrap;flex-shrink:0}
 .badge.up{background:var(--green-bg);color:var(--green)}.badge.down{background:var(--red-bg);color:var(--red)}
 .badge.new,.badge.late{background:var(--orange-bg);color:var(--orange)}
 .tags{display:flex;flex-wrap:nowrap;gap:4px;margin-top:7px;padding-bottom:2px;overflow-x:auto;overflow-y:hidden;line-height:1.5;scrollbar-width:none;-ms-overflow-style:none;overscroll-behavior-x:contain;-webkit-overflow-scrolling:touch}
@@ -147,6 +147,7 @@ button:focus-visible{outline:2px solid var(--blue);outline-offset:2px}
 .nohistory{font-size:11px;color:var(--sub);opacity:.65;margin-top:auto}
 .card-foot{display:flex;justify-content:flex-end;align-items:center;gap:4px;margin-top:5px;flex-shrink:0}
 .card-head .iconbtn{width:28px;height:28px;background:transparent;margin-left:2px}
+.card-head .card-fold{margin-left:auto}
 .card-head .iconbtn::after{content:'';position:absolute;inset:-6px}
 .cards.reorder .card-head .iconbtn:not(.card-fold){display:none}
 .card.collapsed{padding:8px 12px}

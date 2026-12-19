@@ -404,6 +404,7 @@ function fmtDurFull(sec){
   return s+'秒';
 }
 function fmtTime(ts){var d=new Date(ts*1000);var now=new Date();var y=d.getFullYear();var m=(d.getMonth()+1)+'月'+d.getDate()+'日';var hm=String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0');var yp='';if(y<now.getFullYear()){yp=(now.getFullYear()-y===1)?'去年':y+'年';}return yp+m+' '+hm;}
+function fmtStamp(ts){var d=new Date(ts*1000);return String(d.getMonth()+1).padStart(2,'0')+'/'+String(d.getDate()).padStart(2,'0')+' '+String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0');}
 function toast(m){var t=$('#toast');t.textContent=m;t.classList.add('show');setTimeout(function(){t.classList.remove('show');},1800);}
 var _confirmResolve=null;
 function askConfirm(title,body,okText){
@@ -463,12 +464,13 @@ function renderTimeline(evs,span,label){
   });
   if(t0<now)segs.push({s:t0,e:now,k:cur});
   if(!segs.length)segs.push({s:start,e:now,k:null});
-  return '<div class="timeline" title="近'+label+'在线状态">'+segs.map(function(g){
+  return '<div class="timeline">'+segs.map(function(g){
     var w=Math.max(0,(g.e-g.s)/span*100);
-    return '<span class="tl-seg '+(g.k||'unknown')+'" style="width:'+w+'%"></span>';
+    var tip=fmtStamp(g.s)+' - '+fmtStamp(g.e);
+    return '<span class="tl-seg '+(g.k||'unknown')+'" style="width:'+w+'%" data-tip="'+tip+'"></span>';
   }).join('')+'</div><div class="tl-legend"><span>'+label+'前</span><span>现在</span></div>';
 }
-function localTimeline(label){return'<div class="timeline" title="本机随服务在线"><span class="tl-seg up" style="width:100%"></span></div><div class="tl-legend"><span>'+label+'</span><span>现在</span></div>';}
+function localTimeline(label){var tip=fmtStamp(Date.now()/1000-86400)+' - '+fmtStamp(Date.now()/1000);return'<div class="timeline"><span class="tl-seg up" style="width:100%" data-tip="'+tip+'"></span></div><div class="tl-legend"><span>'+label+'</span><span>现在</span></div>';}
 function cardTimelines(d,allEvs){
   var mode=(CFG&&CFG.timeline_mode)||'both';
   if(d.is_local)return(mode!=='1h'?localTimeline('服务启动'):'')+(mode!=='24h'?localTimeline('1小时前'):'');
@@ -868,7 +870,7 @@ async function showSec(sec){
   if(sec==='general'){
     p.innerHTML='<p class="hint">服务运行参数，修改后立即生效。</p>'+
       '<div class="set-row"><div><div class="k">超时检查间隔</div><div class="d">服务端检查设备超时的周期（秒），不影响上报频率</div></div><input type="number" id="gCi" min="10" data-enter="saveGeneral()" value="'+(CFG.check_interval||30)+'"></div>'+
-      '<div class="set-row"><div><div class="k">卡片时间条</div><div class="d">每张设备卡片上显示多长时间段的在线状态</div></div><select id="gTimeline" data-enter="saveGeneral()"><option value="both"'+(CFG.timeline_mode==='both'?' selected':'')+'>24 小时 + 1 小时</option><option value="24h"'+(CFG.timeline_mode==='24h'?' selected':'')+'>仅 24 小时</option><option value="1h"'+(CFG.timeline_mode==='1h'?' selected':'')+'>仅 1 小时</option></select></div>'+
+      '<div class="set-row"><div><div class="k">状态时间线</div><div class="d">设备卡片上显示的状态时间线（status timeline）范围</div></div><select id="gTimeline" data-enter="saveGeneral()"><option value="both"'+(CFG.timeline_mode==='both'?' selected':'')+'>24 小时 + 1 小时</option><option value="24h"'+(CFG.timeline_mode==='24h'?' selected':'')+'>仅 24 小时</option><option value="1h"'+(CFG.timeline_mode==='1h'?' selected':'')+'>仅 1 小时</option></select></div>'+
       '<div class="set-row"><div><div class="k">基础 URL</div><div class="d">生成上报地址时使用的域名前缀；留空则用当前访问地址</div></div><input type="text" id="gBase" data-enter="saveGeneral()" value="'+((CFG.base_url||'').replace(/"/g,'&quot;'))+'" placeholder="https://你的域名"></div>'+
       '<div class="set-row"><div><div class="k">显示本机设备</div><div class="d">本机随服务自动在线；隐藏后仅不在面板显示，不影响服务</div></div><label class="sw"><input type="checkbox" role="switch" aria-checked="false" id="gShowLocal" aria-label="显示本机设备" onchange="toggleShowLocal(this.checked)"'+((DATA&&DATA.devices.some(function(d){return d.is_local&&!d.hidden;}))?' checked':'')+'><span class="sw-track"><span class="sw-thumb"></span></span></label></div>'+
       '<div class="set-actions"><button class="btn" onclick="saveGeneral()">保存并关闭</button></div>';

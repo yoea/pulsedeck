@@ -238,10 +238,12 @@ svg.lucide{width:15px;height:15px;stroke-width:2}
   .top>.btn{padding:0;width:40px;height:40px;min-height:40px;justify-content:center}
   .iconbtn{width:40px;height:40px}
   .cards,.cards[data-timeline="both"]{grid-template-columns:1fr;grid-auto-rows:auto;gap:8px;overflow-y:auto}
-  .card{padding:12px 14px}
+  .card{padding:12px 14px;overflow:visible}
+  .bars{overflow:visible}
   .timeline{height:18px}
   .tl-seg[data-tip-tap]{cursor:pointer}
-  .tags{max-height:56px}
+  .tags{max-height:48px;gap:3px;margin-top:5px}
+  .tag{font-size:9.5px;padding:1px 5px}
   .overlay{padding:10px;align-items:center}
   .modal{padding:16px;max-height:92vh;max-height:92dvh;font-size:15px}
   .modal input,.modal textarea,.set-pane select,.set-pane input{font-size:16px}
@@ -512,7 +514,7 @@ function render(){
     var tags=(d.tags||[]).slice(0,8).map(function(t){return '<span class="tag" style="'+tagStyle(t)+'">'+t+'</span>';}).join('');
     var bars='<div class="nohistory">暂无动态</div>';
     if(evs.length){
-      bars='<div class="bars"><div class="bars-label"><span>最近动态</span><button class="mini-btn" onclick="openHistory(\''+d.token+'\')" data-tip="查看全部动态" aria-label="查看全部动态"><i data-lucide="calendar-clock"></i></button></div>'+evs.map(function(e,i){
+      bars='<div class="bars"><div class="bars-label"><button class="mini-btn" onclick="openHistory(\''+d.token+'\')" data-tip="查看全部动态" aria-label="查看全部动态"><i data-lucide="calendar-clock"></i></button></div>'+evs.map(function(e,i){
         var isUp=(e.kind==='up'); var old=(i>0);
         var durTxt = fmtDurFull(e.duration!=null ? e.duration : Date.now()/1000-e.ts);
         var cls='bar '+(isUp?'up':'down')+(old?' old':'');
@@ -523,8 +525,7 @@ function render(){
     }
     var stText=(d.is_local?'本机':(st==='up'?'在线':st==='down'?'离线':st==='late'?'迟到':'未上报'));
     var stDesc=(d.is_local?'服务运行中':(st==='up'?'设备在线':st==='down'?'设备离线':st==='late'?'心跳迟到':'尚未上报'));
-    var metaTxt=d.is_local?(allEvs.length?'本次运行 '+fmtDurFull(Date.now()/1000-allEvs[allEvs.length-1].ts):'服务运行中'):(d.age_seconds==null?'从未上报':'心跳 '+fmtDur(d.age_seconds)+' 前');
-    return'<article class="card" role="article" aria-label="设备 '+d.name+'，状态 '+stDesc+'"><div class="card-head"><span class="card-name" title="'+d.name+'" onclick="openEdit(\''+d.token+'\')" role="button" aria-label="编辑 '+d.name+'">'+d.name+'</span><span class="badge '+st+'" aria-label="状态：'+stDesc+'">'+stText+'</span></div><div class="tags">'+tags+'</div><div class="meta">'+metaTxt+'</div>'+cardTimelines(d,allEvs)+bars+'<div class="card-foot"><button class="iconbtn" onclick="openEdit(\''+d.token+'\')" data-tip="编辑设备信息" aria-label="编辑设备信息"><i data-lucide="settings-2" aria-hidden="true"></i></button></div></article>';
+    return'<article class="card" role="article" aria-label="设备 '+d.name+'，状态 '+stDesc+'"><div class="card-head"><span class="card-name" title="'+d.name+'" onclick="openEdit(\''+d.token+'\')" role="button" aria-label="编辑 '+d.name+'">'+d.name+'</span><span class="badge '+st+'" aria-label="状态：'+stDesc+'">'+stText+'</span></div><div class="tags">'+tags+'</div>'+cardTimelines(d,allEvs)+bars+'<div class="card-foot"><button class="iconbtn" onclick="openEdit(\''+d.token+'\')" data-tip="编辑设备信息" aria-label="编辑设备信息"><i data-lucide="settings-2" aria-hidden="true"></i></button></div></article>';
   }).join('');
   icons();
 }

@@ -190,8 +190,8 @@ svg.lucide{width:15px;height:15px;stroke-width:2}
     <div class="brand"><img src="/icon.svg" alt="" style="width:30px;height:30px;border-radius:8px;flex-shrink:0"><h1>PulseDeck</h1></div>
     <span class="spacer"></span>
     <div class="stats" id="stats" role="status" aria-live="polite" aria-label="设备统计"></div>
-    <button class="iconbtn" id="themeBtn" onclick="cycleTheme()" data-tip="跟随系统" title="跟随系统" aria-label="切换主题" aria-haspopup="false"><i data-lucide="monitor"></i></button>
-    <button class="iconbtn" onclick="openSettings()" data-tip="设置" title="设置" aria-label="设置" aria-haspopup="dialog"><i data-lucide="settings"></i></button>
+    <button class="iconbtn" id="themeBtn" onclick="cycleTheme()" data-tip="跟随系统" aria-label="切换主题" aria-haspopup="false"><i data-lucide="monitor"></i></button>
+    <button class="iconbtn" onclick="openSettings()" data-tip="设置" aria-label="设置" aria-haspopup="dialog"><i data-lucide="settings"></i></button>
     <button class="btn" onclick="openAdd()" aria-haspopup="dialog"><i data-lucide="plus" aria-hidden="true"></i>新增设备</button>
   </div>
   <div class="cards" id="cards" role="region" aria-label="设备列表"></div>
@@ -202,7 +202,7 @@ svg.lucide{width:15px;height:15px;stroke-width:2}
   <h2 id="editTitle">编辑设备信息</h2><p class="desc" id="editName"></p>
   <label for="eName">设备名称</label><input type="text" id="eName" maxlength="60" data-enter="saveSettings()" oninput="onNameInput()">
   <label for="eUrl">上报 URL</label>
-  <div class="urlrow"><input type="text" id="eUrl" readonly onfocus="this.select()" onclick="this.select()"><button class="iconbtn" onclick="copyText(document.getElementById('eUrl').value)" data-tip="复制" title="复制" aria-label="复制"><i data-lucide="copy"></i></button><button class="iconbtn" onclick="resetUrl()" data-tip="重设" title="重设" aria-label="重设"><i data-lucide="refresh-cw"></i></button></div>
+  <div class="urlrow"><input type="text" id="eUrl" readonly onfocus="this.select()" onclick="this.select()"><button class="iconbtn" onclick="copyText(document.getElementById('eUrl').value)" data-tip="复制" aria-label="复制"><i data-lucide="copy"></i></button><button class="iconbtn" onclick="resetUrl()" data-tip="重设" aria-label="重设"><i data-lucide="refresh-cw"></i></button></div>
   <div id="eUrlHint" style="display:none;font-size:11px;color:var(--orange);margin-top:5px">设备名称已改，上报 URL 已变化，需在设备端更新后才可继续上报</div>
   <label for="eDesc">设备描述（100 字内）</label>
   <input type="text" id="eDesc" maxlength="100" placeholder="例如：办公室文件服务器" data-enter="saveSettings()">
@@ -214,7 +214,7 @@ svg.lucide{width:15px;height:15px;stroke-width:2}
   <div class="tagpicker" id="eTags"></div>
   <div class="err" id="eErr"></div>
   <div class="actions">
-    <button class="iconbtn danger-icon" onclick="askDelete(this)" data-tip="删除设备" title="删除设备" aria-label="删除设备"><i data-lucide="trash-2"></i></button>
+    <button class="iconbtn danger-icon" onclick="askDelete(this)" data-tip="删除设备" aria-label="删除设备"><i data-lucide="trash-2"></i></button>
     <span style="flex:1"></span>
     <button class="btn" onclick="saveSettings()">保存并关闭</button>
   </div>
@@ -228,13 +228,13 @@ svg.lucide{width:15px;height:15px;stroke-width:2}
   <div class="err" id="aErr"></div>
   <div id="aResult" style="display:none">
     <label>上报 URL</label>
-    <div class="urlrow"><input type="text" id="aUrl" readonly onfocus="this.select()" onclick="this.select()"><button class="iconbtn" onclick="copyText(document.getElementById('aUrl').value)" data-tip="复制" title="复制" aria-label="复制"><i data-lucide="copy"></i></button></div>
+    <div class="urlrow"><input type="text" id="aUrl" readonly onfocus="this.select()" onclick="this.select()"><button class="iconbtn" onclick="copyText(document.getElementById('aUrl').value)" data-tip="复制" aria-label="复制"><i data-lucide="copy"></i></button></div>
   </div>
   <div class="actions"><button class="btn ghost" onclick="closeModal('addOverlay')">关闭</button><button class="btn" id="aSubmit" onclick="addDevice()">创建</button></div>
 </div></div>
 
 <div class="overlay" id="histOverlay" role="presentation"><div class="modal hist-modal" role="dialog" aria-modal="true" aria-labelledby="histName">
-  <div class="hist-head"><div><h2 id="histName"></h2><p class="desc">全部动态，按日期查看</p></div><button class="iconbtn" onclick="closeModal('histOverlay')" data-tip="关闭" title="关闭" aria-label="关闭"><i data-lucide="x"></i></button></div>
+  <div class="hist-head"><div><h2 id="histName"></h2><p class="desc">全部动态，按日期查看</p></div><button class="iconbtn" onclick="closeModal('histOverlay')" data-tip="关闭" aria-label="关闭"><i data-lucide="x"></i></button></div>
   <div class="hist-body">
     <div class="hist-cal" id="histCal"></div>
     <div class="hist-list" id="histList"></div>
@@ -248,7 +248,7 @@ svg.lucide{width:15px;height:15px;stroke-width:2}
 </div>
 
 <div class="overlay" id="setOverlay" role="presentation"><div class="modal settings-modal" role="dialog" aria-modal="true" aria-labelledby="setTitle">
-  <div class="set-head"><h2 id="setTitle">设置</h2><span class="spacer"></span><button class="iconbtn" onclick="closeModal('setOverlay')" data-tip="关闭" title="关闭" aria-label="关闭"><i data-lucide="x"></i></button></div>
+  <div class="set-head"><h2 id="setTitle">设置</h2><span class="spacer"></span><button class="iconbtn" onclick="closeModal('setOverlay')" data-tip="关闭" aria-label="关闭"><i data-lucide="x"></i></button></div>
   <div class="set-body">
     <div class="set-nav" role="tablist" aria-label="设置分类">
       <button class="set-nav-item active" role="tab" aria-selected="true" data-sec="general" onclick="showSec('general')"><i data-lucide="sliders-horizontal" aria-hidden="true"></i>常规</button>
@@ -285,7 +285,7 @@ function render(){
   var up=devs.filter(function(d){return statusOf(d)==='up';}).length;
   var down=devs.filter(function(d){return['down','late'].indexOf(statusOf(d))>=0;}).length;
   $('#stats').innerHTML='<div class="stat"><span class="num" style="color:var(--blue)">'+devs.length+'</span><span class="lbl">设备</span></div><div class="stat"><span class="num" style="color:var(--green)">'+up+'</span><span class="lbl">在线</span></div><div class="stat"><span class="num" style="color:var(--red)">'+down+'</span><span class="lbl">离线</span></div>';
-  var v=(CFG&&CFG.version)?CFG.version:'1.6.0';
+  var v=(CFG&&CFG.version)?CFG.version:'1.6.1';
   $('#foot').innerHTML='© 2026 PulseDeck · v'+v;
   $('#cards').innerHTML=devs.map(function(d){
     var st=statusOf(d);var evs=d.events.slice(0,5);
@@ -293,7 +293,7 @@ function render(){
     var bars='<div class="nohistory">暂无动态</div>';
     if(evs.length){
       var lastIdx=evs.length-1;
-      bars='<div class="bars"><div class="bars-label"><span>最近动态</span><button class="mini-btn" onclick="openHistory(\''+d.token+'\')" data-tip="查看全部动态" title="查看全部动态" aria-label="查看全部动态"><i data-lucide="calendar-clock"></i></button></div>'+evs.map(function(e,i){
+      bars='<div class="bars"><div class="bars-label"><span>最近动态</span><button class="mini-btn" onclick="openHistory(\''+d.token+'\')" data-tip="查看全部动态" aria-label="查看全部动态"><i data-lucide="calendar-clock"></i></button></div>'+evs.map(function(e,i){
         var isUp=(e.kind==='up'); var old=(i<lastIdx);
         var durTxt = e.duration!=null ? fmtDur(e.duration) : '进行中';
         var cls='bar '+(isUp?'up':'down')+(old?' old':'');
@@ -303,7 +303,7 @@ function render(){
     }
     var stText=(st==='up'?'在线':st==='down'?'离线':st==='late'?'迟到':'未上报');
     var stDesc=(st==='up'?'设备在线':st==='down'?'设备离线':st==='late'?'心跳迟到':'尚未上报');
-    return'<article class="card" role="article" aria-label="设备 '+d.name+'，状态 '+stDesc+'"><div class="card-head"><span class="card-name" title="'+d.name+'">'+d.name+'</span><span class="badge '+st+'" aria-label="状态：'+stDesc+'">'+stText+'</span></div><div class="tags">'+tags+'</div><div class="meta">'+(d.age_seconds==null?'从未上报':'心跳 '+fmtDur(d.age_seconds)+' 前')+'</div>'+bars+'<div class="card-foot"><button class="iconbtn" onclick="openEdit(\''+d.token+'\')" data-tip="编辑设备信息" title="编辑设备信息" aria-label="编辑设备信息"><i data-lucide="settings-2" aria-hidden="true"></i></button></div></article>';
+    return'<article class="card" role="article" aria-label="设备 '+d.name+'，状态 '+stDesc+'"><div class="card-head"><span class="card-name" title="'+d.name+'">'+d.name+'</span><span class="badge '+st+'" aria-label="状态：'+stDesc+'">'+stText+'</span></div><div class="tags">'+tags+'</div><div class="meta">'+(d.age_seconds==null?'从未上报':'心跳 '+fmtDur(d.age_seconds)+' 前')+'</div>'+bars+'<div class="card-foot"><button class="iconbtn" onclick="openEdit(\''+d.token+'\')" data-tip="编辑设备信息" aria-label="编辑设备信息"><i data-lucide="settings-2" aria-hidden="true"></i></button></div></article>';
   }).join('');
   icons();
 }
@@ -331,7 +331,7 @@ function applyTheme(t){
   if(!THEMES.includes(t))t='system';
   document.documentElement.setAttribute('data-theme',t);
   localStorage.setItem('pd_theme',t);
-  var b=$('#themeBtn'); if(b){b.setAttribute('data-tip',themeLabel(t));b.setAttribute('title',themeLabel(t));b.setAttribute('aria-label',themeLabel(t));
+  var b=$('#themeBtn'); if(b){b.setAttribute('data-tip',themeLabel(t));b.setAttribute('aria-label',themeLabel(t));
     var ic=b.querySelector('i'); if(ic)ic.setAttribute('data-lucide',t==='system'?'monitor':t==='light'?'sun':'moon');
     b.setAttribute('aria-pressed', t==='system'?'false':'true');
     b.setAttribute('aria-label','当前主题：'+themeLabel(t)+'，点击切换');

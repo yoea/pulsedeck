@@ -7,11 +7,11 @@ LOGIN_PAGE = r"""<!DOCTYPE html>
 <style>
 :root{color-scheme:light dark;--bg:#f2f2f7;--card:#fff;--ink:#1c1c1e;--sub:#6e6e73;--line:#e3e3e8;--blue:#007aff}
 @media(prefers-color-scheme:dark){:root{--bg:#000;--card:#1c1c1e;--ink:#f5f5f7;--sub:#98989f;--line:#38383a;--blue:#0a84ff}}
-*{box-sizing:border-box}body{margin:0;height:100vh;display:flex;align-items:center;justify-content:center;background:var(--bg);color:var(--ink);font:14px/1.6 -apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC",sans-serif}
+*{box-sizing:border-box}body{margin:0;min-height:100vh;min-height:100dvh;display:flex;align-items:center;justify-content:center;background:var(--bg);color:var(--ink);font:14px/1.6 -apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC",sans-serif;padding:16px}
 .box{background:var(--card);border-radius:16px;padding:28px 30px;width:100%;max-width:360px}
 h1{font-size:20px;font-weight:700;margin:0 0 4px}p{color:var(--sub);font-size:12px;margin:0 0 20px}
-input{width:100%;padding:9px 11px;border:1px solid var(--line);border-radius:9px;background:var(--bg);color:var(--ink);font:inherit;font-size:13px}
-button{margin-top:14px;width:100%;background:var(--blue);color:#fff;border:0;border-radius:9px;padding:10px;font-size:13px;font-weight:600;cursor:pointer}
+input{width:100%;padding:11px 12px;border:1px solid var(--line);border-radius:9px;background:var(--bg);color:var(--ink);font:inherit;font-size:16px}
+button{margin-top:14px;width:100%;background:var(--blue);color:#fff;border:0;border-radius:9px;padding:12px;min-height:44px;font-size:15px;font-weight:600;cursor:pointer}
 .err{color:#ff3b30;font-size:12px;margin-top:10px;min-height:16px}
 </style></head><body><div class="box">
 <h1>PulseDeck</h1><p>设备在线脉搏台 · 请输入访问令牌</p>
@@ -37,9 +37,9 @@ PAGE = r"""<!DOCTYPE html>
 @media(prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#000;--card:#1c1c1e;--ink:#f5f5f7;--sub:#98989f;--line:#38383a;--blue:#0a84ff;--green:#30d158;--orange:#ff9f0a;--red:#ff453a;--green-bg:rgba(48,209,88,.15);--red-bg:rgba(255,69,58,.15);--orange-bg:rgba(255,159,10,.15);--blue-bg:rgba(10,132,255,.16)}}
 :root[data-theme="dark"]{color-scheme:dark;--bg:#000;--card:#1c1c1e;--ink:#f5f5f7;--sub:#98989f;--line:#38383a;--blue:#0a84ff;--green:#30d158;--orange:#ff9f0a;--red:#ff453a;--green-bg:rgba(48,209,88,.15);--red-bg:rgba(255,69,58,.15);--orange-bg:rgba(255,159,10,.15);--blue-bg:rgba(10,132,255,.16)}
 :root[data-theme="system"]{color-scheme:light dark}
-*{box-sizing:border-box}html,body{height:100%}
+*{box-sizing:border-box}html,body{height:100%;height:100dvh}
 body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;-webkit-font-smoothing:antialiased;overflow:hidden}
-.app{height:100vh;display:flex;flex-direction:column;padding:18px 24px 10px;max-width:1500px;margin:0 auto}
+.app{height:100vh;height:100dvh;display:flex;flex-direction:column;padding:18px 24px 10px;max-width:1500px;margin:0 auto}
 .top{display:flex;align-items:center;gap:12px;flex-shrink:0;margin-bottom:12px}
 h1{font-size:24px;font-weight:700;letter-spacing:-.02em;margin:0}
 .brand{display:flex;align-items:center;gap:9px;white-space:nowrap;flex-shrink:0}
@@ -180,7 +180,52 @@ h1{font-size:24px;font-weight:700;letter-spacing:-.02em;margin:0}
 .toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:9px 16px;border-radius:9px;font-size:13px;opacity:0;transition:opacity .2s;pointer-events:none;z-index:20}
 .toast.show{opacity:1}
 svg.lucide{width:15px;height:15px;stroke-width:2}
-@media(max-width:640px){.app{padding:12px}.stats{display:none}.brand .tag{display:none}.cards{grid-template-columns:1fr;grid-auto-rows:auto}.set-nav{width:100px}}
+@media(max-width:640px){
+  .app{padding:12px 12px calc(8px + env(safe-area-inset-bottom))}
+  .top{gap:8px;margin-bottom:10px}
+  h1{font-size:20px}
+  .brand{gap:6px}.brand img{width:26px;height:26px}
+  .stats{display:none}
+  .btn-label{display:none}
+  .btn{min-height:40px}
+  .top>.btn{padding:0;width:40px;height:40px;min-height:40px;justify-content:center}
+  .iconbtn{width:40px;height:40px}
+  .cards{grid-template-columns:1fr;grid-auto-rows:auto;gap:8px;overflow-y:auto}
+  .card{padding:12px 14px}
+  .tags{max-height:56px}
+  .overlay{padding:10px;align-items:center}
+  .modal{padding:16px;max-height:92vh;max-height:92dvh;font-size:15px}
+  .modal input,.modal textarea,.set-pane select,.set-pane input{font-size:16px}
+  .modal .actions{gap:8px}
+  .settings-modal{height:min(560px,90vh);height:min(560px,90dvh)}
+  .set-body{flex-direction:column}
+  .set-nav{width:100%;display:flex;gap:4px;padding:8px;overflow-x:auto;border-right:0;border-bottom:1px solid var(--line);flex-shrink:0}
+  .set-nav-item{white-space:nowrap;flex-shrink:0;padding:9px 12px;min-height:40px}
+  .set-pane{padding:14px 16px}
+  .set-row{flex-wrap:wrap;gap:8px}
+  .set-row>input:not([type=checkbox]):not([type=number]){max-width:none;width:100%;flex-basis:100%}
+  .set-row>input[type=number]{max-width:120px}
+  .hist-modal{max-height:90vh;max-height:90dvh}
+  .hist-body{flex-direction:column;gap:12px;padding:12px 16px}
+  .hist-cal{width:100%;display:flex;justify-content:center}
+  .cal-grid{grid-template-columns:repeat(7,1fr);max-width:336px;width:100%}
+  .cal-day{width:auto;height:36px}
+  .hist-list{width:100%}
+  .about-grid{grid-template-columns:1fr}
+  .popconfirm{width:min(280px,calc(100vw - 24px))}
+  .iconbtn[data-tip]:hover::after,.mini-btn[data-tip]:hover::after{display:none}
+  .toast{bottom:calc(16px + env(safe-area-inset-bottom));max-width:calc(100vw - 24px);text-align:center}
+}
+@media(max-width:360px){
+  .brand img{display:none}
+  h1{font-size:19px}
+  .top{gap:6px}
+}
+@media(max-height:480px){
+  .modal{max-height:94vh;max-height:94dvh}
+  .settings-modal{height:94vh;height:94dvh}
+  .hist-modal{max-height:94vh;max-height:94dvh}
+}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
 </style>
 </head>
@@ -192,7 +237,7 @@ svg.lucide{width:15px;height:15px;stroke-width:2}
     <div class="stats" id="stats" role="status" aria-live="polite" aria-label="设备统计"></div>
     <button class="iconbtn" id="themeBtn" onclick="cycleTheme()" data-tip="跟随系统" aria-label="切换主题" aria-haspopup="false"><i data-lucide="monitor"></i></button>
     <button class="iconbtn" onclick="openSettings()" data-tip="设置" aria-label="设置" aria-haspopup="dialog"><i data-lucide="settings"></i></button>
-    <button class="btn" onclick="openAdd()" aria-haspopup="dialog"><i data-lucide="plus" aria-hidden="true"></i>新增设备</button>
+    <button class="btn" onclick="openAdd()" aria-haspopup="dialog" aria-label="新增设备"><i data-lucide="plus" aria-hidden="true"></i><span class="btn-label">新增设备</span></button>
   </div>
   <div class="cards" id="cards" role="region" aria-label="设备列表"></div>
   <div class="foot" id="foot"></div>
@@ -285,7 +330,7 @@ function render(){
   var up=devs.filter(function(d){return statusOf(d)==='up';}).length;
   var down=devs.filter(function(d){return['down','late'].indexOf(statusOf(d))>=0;}).length;
   $('#stats').innerHTML='<div class="stat"><span class="num" style="color:var(--blue)">'+devs.length+'</span><span class="lbl">设备</span></div><div class="stat"><span class="num" style="color:var(--green)">'+up+'</span><span class="lbl">在线</span></div><div class="stat"><span class="num" style="color:var(--red)">'+down+'</span><span class="lbl">离线</span></div>';
-  var v=(CFG&&CFG.version)?CFG.version:'1.6.2';
+  var v=(CFG&&CFG.version)?CFG.version:'1.6.3';
   $('#foot').innerHTML='© 2026 PulseDeck · v'+v;
   $('#cards').innerHTML=devs.map(function(d){
     var st=statusOf(d);var evs=d.events.slice(0,5);

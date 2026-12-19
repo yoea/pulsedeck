@@ -150,7 +150,7 @@ button:focus-visible{outline:2px solid var(--blue);outline-offset:2px}
 .card-head .card-fold{margin-left:auto}
 .card-head .iconbtn::after{content:'';position:absolute;inset:-6px}
 .cards.reorder .card-head .iconbtn:not(.card-fold){display:none}
-.card.collapsed{padding:8px 12px}
+.card.collapsed{padding:8px 12px;align-self:start;min-height:0}
 .card.collapsed .tags,.card.collapsed .timeline,.card.collapsed .tl-legend,.card.collapsed .bars,.card.collapsed .nohistory,.card.collapsed .card-head .iconbtn:not(.card-fold){display:none}
 .card-fold i,.card-fold svg.lucide{transition:transform .15s}
 .card.collapsed .card-fold i,.card.collapsed .card-fold svg.lucide{transform:rotate(180deg)}
@@ -385,6 +385,12 @@ svg.lucide{width:15px;height:15px;stroke-width:2}
 }
 @media(min-width:641px){
   .sort-bar.reorder{display:flex}
+}
+@media(min-width:641px) and (min-height:481px){
+  .cards,.cards[data-timeline="both"]{grid-auto-rows:max-content}
+  .cards .card{min-height:276px}
+  .cards[data-timeline="both"] .card{min-height:312px}
+  .cards .card.collapsed{min-height:0}
 }
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
 </style>

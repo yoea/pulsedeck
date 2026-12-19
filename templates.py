@@ -394,7 +394,14 @@ button:focus-visible{outline:2px solid var(--blue);outline-offset:2px}
 .set-row select,.set-row input:not([type=checkbox]){width:190px;flex:0 0 190px;max-width:190px;min-width:0}
 .set-row input[type=number]{width:96px;flex:0 0 96px}
 .set-row input.wide{width:290px;flex:0 1 290px;max-width:100%}
-.set-quick{display:flex;justify-content:flex-end;margin:-6px 0 12px}
+.add-form .set-row{border-bottom:1px solid var(--line)}
+.add-form #aErr{font-size:12px;color:var(--red);min-height:0;margin:6px 0 0}
+.add-form #aErr:empty{display:none}
+.add-result-l{font-size:12px;color:var(--sub);margin:10px 0 4px}
+.set-urlrow{display:flex;align-items:center;gap:6px}
+.set-urlrow input{flex:1 1 auto;max-width:none;width:auto;flex-basis:auto}
+.add-actions{display:flex;justify-content:flex-end;padding:10px 0 2px}
+.set-group .add-form .set-row:last-of-type{border-bottom:1px solid var(--line)}
 .tok-mask{font-size:15px;letter-spacing:2px;color:var(--sub);user-select:none;white-space:nowrap;flex-shrink:0}
 .path-val{font:11px ui-monospace,Consolas,monospace;color:var(--sub);white-space:nowrap;min-width:0;max-width:100%;overflow-x:auto;overflow-y:hidden;scrollbar-width:none;-ms-overflow-style:none;-webkit-overflow-scrolling:touch}
 .path-val::-webkit-scrollbar{display:none}
@@ -604,12 +611,12 @@ svg.lucide{width:15px;height:15px;stroke-width:2}
 <div class="overlay" id="addOverlay" role="presentation"><div class="modal" role="dialog" aria-modal="true" aria-labelledby="addTitle">
   <div class="modal-head"><div><h2 id="addTitle">新增设备</h2><p class="desc">只需填一个名字，其余自动生成。</p></div><button class="iconbtn" onclick="closeModal('addOverlay')" data-tip="关闭" aria-label="关闭"><i data-lucide="x"></i></button></div>
   <label for="aName">设备名称 <span class="req">*</span></label><input type="text" id="aName" maxlength="20" placeholder="英文字母、数字、连字符，如 Study-NAS" data-enter="addDevice()">
-  <label for="aPeriod">Period（秒）<span class="lhint">默认 300（5 分钟）</span></label><input type="number" id="aPeriod" value="300" min="10" data-enter="addDevice()">
-  <label for="aGrace">Grace（秒）<span class="lhint">默认 120（2 分钟）</span></label><input type="number" id="aGrace" value="120" min="0" data-enter="addDevice()">
+  <label for="aPeriod">Period（秒）<span class="lhint">默认 300（5 分钟）</span></label><input type="number" id="aPeriod" min="10" data-enter="addDevice()">
+  <label for="aGrace">Grace（秒）<span class="lhint">默认 120（2 分钟）</span></label><input type="number" id="aGrace" min="0" data-enter="addDevice()">
   <div class="err" id="aErr"></div>
   <div id="aResult" style="display:none">
     <label>上报 URL</label>
-    <div class="urlrow"><input type="text" id="aUrl" readonly onfocus="this.select()" onclick="this.select()"><button class="iconbtn" onclick="copyText(document.getElementById('aUrl').value)" data-tip="复制" aria-label="复制"><i data-lucide="copy"></i></button></div>
+    <div class="urlrow"><input type="text" id="aUrl" readonly onfocus="this.select()" onclick="this.select()"><button class="iconbtn" onclick="copyText(document.getElementById(&#39;aUrl&#39;).value)" data-tip="复制" aria-label="复制"><i data-lucide="copy"></i></button></div>
   </div>
   <div class="actions"><button class="btn ghost" onclick="closeModal('addOverlay')">关闭</button><button class="btn" id="aSubmit" onclick="addDevice()">创建</button></div>
 </div></div>
@@ -1338,6 +1345,12 @@ async function hideLocal(){  var r=await api('/api/hide',{method:'POST',headers:
   if(r.ok){hideModal('editOverlay');toast('已隐藏服务端，可在设置→常规重新显示');await load();}else toast('失败');
 }
 function openAdd(){if(!AUTH){showLogin();return;}$('#aName').value='';$('#aPeriod').value=300;$('#aGrace').value=120;$('#aErr').textContent='';$('#aResult').style.display='none';$('#aSubmit').style.display='';openModal('addOverlay');}
+document.addEventListener('click',function(e){
+  var b=e.target&&e.target.closest?e.target.closest('[data-copy]'):null;
+  if(!b)return;
+  var el=document.getElementById(b.getAttribute('data-copy'));
+  if(el&&el.value)copyText(el.value);
+});
 async function addDevice(){
   var name=$('#aName').value.trim(),p=parseInt($('#aPeriod').value),g=parseInt($('#aGrace').value);
   if(!/^[A-Za-z0-9_-]{1,20}$/.test(name)){$('#aErr').textContent='设备名只能字母数字下划线连字符，1-20 位';return;}
@@ -1435,7 +1448,7 @@ async function showSec(sec){
   p.scrollTop=0;
   if(sec==='general'){
     var curT=localStorage.getItem('pd_theme')||'system';
-    p.innerHTML='<p class="hint">服务运行参数与外观，修改后立即生效。</p>'+'<div class="set-quick"><button class="btn" onclick="closeModal(&#39;setOverlay&#39;);openAdd()"><i data-lucide="plus" aria-hidden="true"></i><span>新增设备</span></button></div>'+
+    p.innerHTML='<p class="hint">服务运行参数与外观，修改后立即生效。</p>'+
       '<div class="set-group"><div class="sg-title">外观</div>'+
       '<div class="set-row"><div><div class="k">主题</div><div class="d">跟随系统或指定深浅色，仅本机保存</div></div><div class="seg" role="group" aria-label="主题"><button type="button" class="seg-opt'+(curT==='system'?' on':'')+'" data-theme-opt="system" aria-pressed="'+(curT==='system'?'true':'false')+'" onclick="setTheme(\'system\')">跟随系统</button><button type="button" class="seg-opt'+(curT==='light'?' on':'')+'" data-theme-opt="light" aria-pressed="'+(curT==='light'?'true':'false')+'" onclick="setTheme(\'light\')">浅色</button><button type="button" class="seg-opt'+(curT==='dark'?' on':'')+'" data-theme-opt="dark" aria-pressed="'+(curT==='dark'?'true':'false')+'" onclick="setTheme(\'dark\')">深色</button></div></div>'+
       '<div class="set-row col"><div><div class="k">配色方案</div><div class="d">整套界面配色，浅色与深色各记一套</div></div>'+schemePicker()+'</div>'+'<div class="set-row"><div><div class="k">卡片默认显示</div><div class="d">默认展开或折叠</div></div><select id="gFold"><option value="expanded"'+(foldDefault()==='expanded'?' selected':'')+'>默认全部展开</option><option value="collapsed"'+(foldDefault()==='collapsed'?' selected':'')+'>默认全部折叠</option></select></div>'+
@@ -1476,7 +1489,17 @@ async function showSec(sec){
     var devCount=allDevs.length;
     var evCount=allDevs.reduce(function(n,d){return n+((d.events||[]).length);},0);
     var upDevs=allDevs.filter(function(d){return (d.events||[]).some(function(e){return e.kind==='up';});}).length;
-    p.innerHTML='<p class="hint">清空操作不可撤销。</p>'+
+    p.innerHTML='<p class="hint">管理设备与历史数据。</p>'+
+      '<div class="set-group"><div class="sg-title">新增设备</div>'+
+      '<div class="add-form">'+
+      '<div class="set-row"><div><div class="k">设备名称</div><div class="d">字母、数字、下划线、连字符，1-20 位</div></div><input type="text" id="aName" maxlength="20" placeholder="如 Study-NAS" data-enter="addDevice()"></div>'+
+      '<div class="set-row"><div><div class="k">Period（秒）</div><div class="d">期望心跳间隔，默认 300</div></div><input type="number" id="aPeriod" min="10" data-enter="addDevice()"></div>'+
+      '<div class="set-row"><div><div class="k">Grace（秒）</div><div class="d">宽限期，默认 120</div></div><input type="number" id="aGrace" min="0" data-enter="addDevice()"></div>'+
+      '<div class="err" id="aErr"></div>'+
+      '<div id="aResult" style="display:none"><div class="add-result-l">上报 URL</div><div class="urlrow set-urlrow"><input type="text" id="aUrl" readonly onfocus="this.select()" onclick="this.select()"><button class="iconbtn" data-copy="aUrl" data-tip="复制" aria-label="复制"><i data-lucide="copy"></i></button></div></div>'+
+      '<div class="add-actions"><button class="btn" id="aSubmit" onclick="addDevice()"><i data-lucide="plus" aria-hidden="true"></i><span>创建设备</span></button></div>'+
+      '</div></div>'+
+      '<p class="hint" style="margin-top:18px">清空操作不可撤销。</p>'+
       '<div class="set-group"><div class="sg-title">历史数据</div>'+
       '<div class="set-row"><div><div class="k">掉线事件</div><div class="d">所有设备的上下线记录，不可恢复</div></div><button class="btn danger sm" onclick="clearEvents()">清空</button></div>'+
       '<div class="set-row"><div><div class="k">事件记录</div><div class="d">当前保存的上线/离线记录条数</div></div><div style="font-size:16px;font-weight:700;font-variant-numeric:tabular-nums">'+evCount+'</div></div>'+
@@ -1488,6 +1511,8 @@ async function showSec(sec){
       '<div class="set-row"><div><div class="k">数据库</div><div class="d">设备与事件数据</div></div><div class="path-val">'+(CFG.db_path||'')+'</div></div>'+
       '<div class="set-row"><div><div class="k">日志</div><div class="d">按系统自动选择</div></div><div class="path-val">'+(CFG.log_path||'')+'</div></div>'+
       '</div>';
+    var ap=$('#aPeriod'),ag=$('#aGrace');if(ap)ap.value=300;if(ag)ag.value=120;
+    var ar=$('#aResult');if(ar)ar.style.display='none';var as=$('#aSubmit');if(as)as.style.display='';
     }else if(sec==='security'){
     p.innerHTML='<p class="hint">管理令牌用于访问控制面板与所有设置接口。</p>'+
       '<div class="set-group"><div class="sg-title">管理令牌</div>'+

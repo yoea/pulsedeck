@@ -1,14 +1,11 @@
 ## 本次更新
 
-- 系统图标改为**完全按标签识别**：标签里有 Windows / Linux / macOS / Ubuntu / Debian / CentOS / TencentOS / Android 等系统标签时显示对应图标，没有则显示默认图标
-- 去掉按上报请求 User-Agent 猜测系统的逻辑（脚本上报基本没有可用的 UA），也去掉编辑/新增弹窗里的「系统类型」下拉框，数据库中的该字段一并移除
-- 编辑设备信息弹窗改为显示一行说明：当前图标是按哪个标签识别出来的
-- 修复点击卡片顶部折叠/展开区域后该区域一直保留灰色高亮的问题（仅在鼠标悬停的电脑上才显示悬停提示色）
-- 修复展开/折叠时文字位置跳动、卡片闪一下的问题：折叠前后卡片头部位置完全一致，切换时只改这一张卡片，不再整页重绘
-- 统一各系统图标的视觉大小：所有图标按最大边统一缩放并居中，Windows / macOS / Linux / Ubuntu / Debian / CentOS / Android / 默认图标看起来一样大
-- 状态时间线换成多巴胺配色（明快的薄荷绿 / 珊瑚粉），不再是大红大绿；深色模式单独调过一版，仍与主题协调
-- 时间线最后一段改为以当前状态为准，避免与右上角状态徽标颜色不一致
-- Armbian 标签现在按 Debian 图标显示（Armbian 基于 Debian，且没有专属图标），并优先于 Ubuntu 标签匹配
+- 新增「配色方案」：设置 → 常规 → 外观里可以选择主题配色，共 17 套
+  - 默认（Apple，原有外观）
+  - Windows Terminal 官方 16 套：CGA、Campbell、Campbell PowerShell、Dark+、Dimidium、IBM 5153、One Half Dark、One Half Light、Ottosson、Solarized Dark、Solarized Light、Tango Dark、Tango Light、VSCode Dark Modern、VSCode Light Modern、Vintage
+- 配色方案覆盖范围：状态时间线、标签、在线/离线状态徽标、上线/离线文字、圆点、进行中的时长、卡片与页面背景、统计数字、按钮与 Switch、选中项与焦点环等全部跟随所选方案
+- 选择方案时会自动切到它本来的明暗（深色方案自动用深色界面，浅色方案自动用浅色界面），之后仍可用「主题」手动改成跟随系统 / 浅色 / 深色
+- 配色方案只在本机保存，刷新或重新打开 PWA 后保持不变；「主题」明暗设置也仍然只在本机保存
 
 ## 升级说明
 

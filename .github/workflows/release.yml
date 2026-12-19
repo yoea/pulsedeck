@@ -14,8 +14,6 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v4
-        with:
-          fetch-depth: 0
 
       - name: Verify tag matches VERSION
         run: |
@@ -27,25 +25,10 @@ jobs:
           fi
           echo "VERSION=$VERSION" >> "$GITHUB_ENV"
 
-      - name: Build changelog
-        run: |
-          PREV=$(git tag --sort=-v:refname | grep -v "^${GITHUB_REF_NAME}$" | head -n1 || true)
-          if [ -z "$PREV" ]; then
-            git log --pretty=format:'- %s' > CHANGELOG.md
-          else
-            git log "${PREV}..${GITHUB_REF_NAME}" --pretty=format:'- %s' > CHANGELOG.md
-          fi
-          echo "PREV=$PREV" >> "$GITHUB_ENV"
-
       - name: Create GitHub Release
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          if [ -n "$PREV" ]; then
-            NOTES="Full changelog: ${PREV}...${GITHUB_REF_NAME}"$'\n\n'"$(cat CHANGELOG.md)"
-          else
-            NOTES=$(cat CHANGELOG.md)
-          fi
           gh release create "$GITHUB_REF_NAME" \
             --title "PulseDeck $VERSION" \
-            --notes "$NOTES"
+            --notes-file RELEASE_NOTES.md

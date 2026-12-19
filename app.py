@@ -86,6 +86,7 @@ def main():
     Handler.store = store
 
     watchdog = Watchdog(cfg, store)
+    Handler.watchdog = watchdog
     watchdog.start()
     server = ThreadingHTTPServer((host, port), Handler)
     log("PulseDeck v%s 启动  http://%s:%d  设备 %d 台（本机 %s）" % (VERSION, host, port, len(store.all()), local["name"]), log_file, "ok")

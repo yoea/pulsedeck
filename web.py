@@ -12,6 +12,7 @@ from templates import PAGE
 class Handler(BaseHTTPRequestHandler):
     cfg = None
     store = None
+    watchdog = None
 
     def _respond(self, code, text, ctype="text/plain; charset=utf-8"):
         data = text.encode("utf-8")
@@ -349,6 +350,10 @@ class Handler(BaseHTTPRequestHandler):
             self.store.clear_events()
             log("CLEAR events", self.cfg.get("log_file"), "warn")
             self._json(200, {"ok": True})
+        elif path == "/api/check":
+            n = self.watchdog.check_once() if self.watchdog else 0
+            log("MANUAL check, %d change(s)" % n, self.cfg.get("log_file"))
+            self._json(200, {"ok": True, "changed": n})
         elif path == "/api/change-token":
             new = body.get("new_token", "").strip()
             if len(new) < 12:

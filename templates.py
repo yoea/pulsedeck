@@ -286,6 +286,7 @@ svg.lucide{width:15px;height:15px;stroke-width:2}
     <button class="theme-opt" id="themeLight" onclick="setTheme('light')" data-tip="浅色" aria-label="浅色"><i data-lucide="sun"></i></button>
     <button class="theme-opt" id="themeDark" onclick="setTheme('dark')" data-tip="深色" aria-label="深色"><i data-lucide="moon"></i></button>
   </div>
+    <button class="iconbtn" onclick="manualCheck()" data-tip="立即检查" aria-label="立即检查"><i data-lucide="refresh-cw"></i></button>
     <button class="iconbtn" onclick="openSettings()" data-tip="设置" aria-label="设置" aria-haspopup="dialog"><i data-lucide="settings"></i></button>
     <button class="btn" onclick="openAdd()" aria-haspopup="dialog" aria-label="新增设备"><i data-lucide="plus" aria-hidden="true"></i><span class="btn-label">新增设备</span></button>
   </div>
@@ -811,7 +812,7 @@ async function showSec(sec){
   nav(sec);var p=$('#setPane');
   if(sec==='general'){
     p.innerHTML='<p class="hint">服务运行参数，修改后立即生效。</p>'+
-      '<div class="set-row"><div><div class="k">超时检查间隔</div><div class="d">服务端多久检查一次设备是否超时（秒），只影响离线判定的延迟，与设备多久上报一次无关</div></div><input type="number" id="gCi" min="10" data-enter="saveGeneral()" value="'+(CFG.check_interval||30)+'"></div>'+
+      '<div class="set-row"><div><div class="k">超时检查间隔</div><div class="d">服务端检查设备超时的周期（秒），不影响上报频率</div></div><input type="number" id="gCi" min="10" data-enter="saveGeneral()" value="'+(CFG.check_interval||30)+'"></div>'+
       '<div class="set-row"><div><div class="k">卡片时间条</div><div class="d">每张设备卡片上显示多长时间段的在线状态</div></div><select id="gTimeline" data-enter="saveGeneral()"><option value="both"'+(CFG.timeline_mode==='both'?' selected':'')+'>24 小时 + 1 小时</option><option value="24h"'+(CFG.timeline_mode==='24h'?' selected':'')+'>仅 24 小时</option><option value="1h"'+(CFG.timeline_mode==='1h'?' selected':'')+'>仅 1 小时</option></select></div>'+
       '<div class="set-row"><div><div class="k">基础 URL</div><div class="d">生成上报地址时使用的域名前缀；留空则用当前访问地址</div></div><input type="text" id="gBase" data-enter="saveGeneral()" value="'+((CFG.base_url||'').replace(/"/g,'&quot;'))+'" placeholder="https://你的域名"></div>'+
       '<div class="set-row"><div><div class="k">显示本机设备</div><div class="d">本机随服务自动在线；隐藏后仅不在面板显示，不影响服务</div></div><label class="sw"><input type="checkbox" role="switch" aria-checked="false" id="gShowLocal" aria-label="显示本机设备" onchange="toggleShowLocal(this.checked)"'+((DATA&&DATA.devices.some(function(d){return d.is_local&&!d.hidden;}))?' checked':'')+'><span class="sw-track"><span class="sw-thumb"></span></span></label></div>'+
@@ -925,6 +926,13 @@ async function changeToken(){
   else $('#sErr').textContent=j.error||'失败';
 }
 function logout(){AUTH='';localStorage.removeItem('pd_token');showLogin();}
+async function manualCheck(){
+  var r=await api('/api/check',{method:'POST',headers:{'Content-Type':'application/json'},body:'{}'});
+  if(!r.ok){toast('检查失败');return;}
+  var j=await r.json();
+  await load();
+  toast(j.changed?('已检查，'+j.changed+' 台状态变化'):'已检查，状态无变化');
+}
 async function load(){
   try{
     var r=await api('/api/dashboard');

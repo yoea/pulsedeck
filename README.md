@@ -124,6 +124,37 @@ curl http://127.0.0.1:14600/health
 
 公网暴露时，在安全组只放行可信 IP；用域名 + HTTPS 时在反向代理里配置 TLS 和 `X-Forwarded-*`。
 
+### 更新服务端
+
+进入项目目录拉代码并重启服务：
+
+```bash
+cd /opt/pulsedeck
+git pull --ff-only
+sudo systemctl restart pulsedeck
+```
+
+想简化成一条命令，可以在 `~/.local/bin/` 下建个脚本并加入 PATH：
+
+```bash
+cat > ~/.local/bin/pulsedeck-update <<'EOF'
+#!/bin/bash
+set -e
+cd /opt/pulsedeck
+git pull --ff-only
+sudo systemctl restart pulsedeck
+systemctl status pulsedeck --no-pager --lines=6
+EOF
+chmod +x ~/.local/bin/pulsedeck-update
+echo 'export PATH="$HOME/.local/bin:$PATH"' >> ~/.bashrc
+```
+
+之后执行 `pulsedeck-update` 即可。若用用户级服务（`systemctl --user`），把脚本里的 `sudo systemctl` 换成 `systemctl --user`，并开启 linger 以保证退出登录后服务仍运行：
+
+```bash
+sudo loginctl enable-linger $USER
+```
+
 ## 项目结构
 
 ```

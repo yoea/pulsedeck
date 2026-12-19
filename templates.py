@@ -366,7 +366,7 @@ svg.lucide{width:15px;height:15px;stroke-width:2}
 
 <div class="overlay" id="confirmOverlay"><div class="modal confirm-modal" role="alertdialog" aria-modal="true" aria-labelledby="cfTitle" aria-describedby="cfBody">
   <h2 id="cfTitle">确认操作</h2><p class="desc" id="cfBody"></p>
-  <div class="actions"><button class="btn ghost" onclick="closeConfirmDialog(false)">取消</button><button class="btn" id="cfOk" onclick="closeConfirmDialog(true)">确定</button></div>
+  <div class="actions"><button class="btn ghost" id="cfCancel" onclick="closeConfirmDialog(false)">取消</button><button class="btn" id="cfOk" onclick="closeConfirmDialog(true)">确定</button></div>
 </div></div>
 
 <div class="overlay login-overlay" id="loginOverlay"><div class="modal login-modal" role="dialog" aria-modal="true" aria-labelledby="loginTitle">
@@ -407,12 +407,15 @@ function fmtTime(ts){var d=new Date(ts*1000);var now=new Date();var y=d.getFullY
 function fmtStamp(ts){var d=new Date(ts*1000);return String(d.getMonth()+1).padStart(2,'0')+'/'+String(d.getDate()).padStart(2,'0')+' '+String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0');}
 function toast(m){var t=$('#toast');t.textContent=m;t.classList.add('show');setTimeout(function(){t.classList.remove('show');},1800);}
 var _confirmResolve=null;
-function askConfirm(title,body,okText){
+function askConfirm(title,body,okText,opts){
+  opts=opts||{};
   return new Promise(function(resolve){
     _confirmResolve=resolve;
     $('#cfTitle').textContent=title;
     $('#cfBody').textContent=body;
     $('#cfOk').textContent=okText||'确定';
+    $('#cfOk').className='btn'+(opts.danger?' danger':'');
+    $('#cfCancel').textContent=opts.cancelText||'取消';
     openModal('confirmOverlay');
   });
 }
@@ -853,7 +856,7 @@ function watchDirty(){
 }
 async function discardConfirm(onDiscard){
   if(!SET_DIRTY){onDiscard();return;}
-  if(!await askConfirm('放弃未保存的修改','当前设置尚未保存，关闭将丢弃这些修改。如需保留，请返回后点击「保存并关闭」。','放弃修改'))return;
+  if(!await askConfirm('放弃未保存的修改','当前设置尚未保存，关闭将丢弃这些修改。如需保留，请返回后点击「保存并关闭」。','放弃修改',{cancelText:'返回编辑',danger:true}))return;
   SET_DIRTY=false;SET_VALUES={};onDiscard();
 }
 function switchSec(sec){

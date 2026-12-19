@@ -59,10 +59,14 @@ class Store:
         conn.row_factory = sqlite3.Row
         return conn
 
-    def ping(self, token):
+    def ping(self, token, name=None):
         conn = self._conn()
         try:
-            cur = conn.execute("UPDATE devices SET last_seen=? WHERE token=?", (time.time(), token))
+            if name is not None:
+                cur = conn.execute("UPDATE devices SET last_seen=? WHERE token=? AND name=?",
+                                   (time.time(), token, name))
+            else:
+                cur = conn.execute("UPDATE devices SET last_seen=? WHERE token=?", (time.time(), token))
             conn.commit()
             return cur.rowcount > 0
         finally:
@@ -166,15 +170,18 @@ class Store:
             conn.close()
 
     def close_open_event(self, token, end_ts):
+        """关闭最近一条未结束的 down 事件，填入时长并返回该时长（秒）。"""
         conn = self._conn()
         try:
             row = conn.execute(
                 "SELECT id, ts FROM events WHERE token=? AND kind='down' AND duration IS NULL "
                 "ORDER BY ts DESC LIMIT 1", (token,)).fetchone()
             if row:
-                conn.execute("UPDATE events SET duration=? WHERE id=?",
-                             (end_ts - row["ts"], row["id"]))
+                dur = end_ts - row["ts"]
+                conn.execute("UPDATE events SET duration=? WHERE id=?", (dur, row["id"]))
                 conn.commit()
+                return dur
+            return None
         finally:
             conn.close()
 

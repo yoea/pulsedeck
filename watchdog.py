@@ -34,7 +34,8 @@ class Watchdog(threading.Thread):
                                   url=self.cfg.get("bark_click_url", ""))
                     elif elapsed <= threshold and d["status"] == "down":
                         self.store.set_status(d["token"], "up")
-                        self.store.close_open_event(d["token"], now)
+                        down_dur = self.store.close_open_event(d["token"], now)
+                        self.store.add_event(d["token"], "up", ts=now, duration=down_dur)
                         log("UP %s" % d["name"], self.cfg.get("log_file"))
                         send_bark(self.cfg, "%s 恢复" % d["name"], "心跳已恢复",
                                   level="active", sound="birdsong",

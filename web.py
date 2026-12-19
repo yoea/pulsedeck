@@ -4,7 +4,7 @@ import json, os, re, secrets, time, urllib.parse
 from datetime import datetime
 from http.server import BaseHTTPRequestHandler
 
-from config import VERSION, log, valid_name
+from config import ROOT, VERSION, log, valid_name
 from notify import send_bark
 from templates import PAGE, LOGIN_PAGE
 
@@ -48,7 +48,8 @@ class Handler(BaseHTTPRequestHandler):
         elif path.startswith("/ping/"):
             rest = [urllib.parse.unquote(x) for x in path[len("/ping/"):].strip("/").split("/")]
             token = rest[-1] if len(rest) >= 2 else ""
-            if token and self.store.ping(token):
+            dev_name = rest[0] if len(rest) >= 2 else ""
+            if token and self.store.ping(token, dev_name):
                 self._json(200, {
                     "success": True,
                     "version": VERSION,
@@ -56,7 +57,12 @@ class Handler(BaseHTTPRequestHandler):
                 })
             else:
                 self.store.add_stray(token)
-                self._respond(404, "unknown token")
+                self._json(404, {
+                    "success": False,
+                    "error": "unknown device",
+                    "version": VERSION,
+                    "time": datetime.now().isoformat(timespec="seconds"),
+                })
         elif path == "/api/dashboard":
             if not self._auth(self._qtoken()):
                 self._json(401, {"error": "unauthorized"})
@@ -69,8 +75,8 @@ class Handler(BaseHTTPRequestHandler):
                     "tags": json.loads(d.get("tags") or "[]"),
                     "description": d.get("description", ""),
                     "age_seconds": int(time.time() - d["last_seen"]) if d["last_seen"] else None,
-                    "events": [{"ts": e["ts"], "duration": e["duration"]}
-                               for e in self.store.events(d["token"], limit=3)],
+                    "events": [{"kind": e["kind"], "ts": e["ts"], "duration": e["duration"]}
+                               for e in sorted(self.store.events(d["token"], limit=8), key=lambda x: x["ts"])],
                 })
             self._json(200, {
                 "devices": devices,

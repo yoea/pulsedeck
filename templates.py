@@ -65,12 +65,20 @@ h1{font-size:24px;font-weight:700;letter-spacing:-.02em;margin:0}
 .meta{font-size:12px;color:var(--sub);margin-top:6px;font-variant-numeric:tabular-nums;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .bars{margin-top:auto;padding-top:5px;min-height:0;overflow:hidden}
 .bars-label{font-size:11px;color:var(--sub);margin-bottom:4px}
-.bar{display:flex;align-items:center;gap:6px;font-size:11px;margin:2px 0;font-variant-numeric:tabular-nums}
-.bar .dot{width:6px;height:6px;border-radius:50%;background:var(--red);flex-shrink:0}
-.bar .dot.ongoing{background:var(--orange)}
-.bar .t{color:var(--sub);flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.bar .d{color:var(--red);font-weight:600;flex-shrink:0}
+.bar{display:flex;align-items:center;gap:6px;font-size:11px;margin:2px 0;font-variant-numeric:tabular-nums;color:var(--sub)}
+.bar .dot{width:6px;height:6px;border-radius:50%;flex-shrink:0}
+.bar .dot.up{background:var(--green)}
+.bar .dot.down{background:var(--red)}
+.bar .t{flex:0 0 62px}
+.bar .ev{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.bar .d{flex-shrink:0}
+.bar.up .ev{color:var(--green)}
+.bar.down .ev{color:var(--red)}
 .bar .d.ongoing{color:var(--orange)}
+.bar.old{opacity:.45}
+.bar.old .ev{color:var(--sub)}
+.bar.old .dot.up{background:var(--green)}
+.bar.old .dot.down{background:var(--red)}
 .nohistory{font-size:11px;color:var(--sub);opacity:.65;margin-top:auto}
 .card-foot{display:flex;justify-content:flex-end;margin-top:5px;flex-shrink:0}
 .foot{flex-shrink:0;text-align:center;font-size:11px;color:var(--label-3,var(--sub));opacity:.6;padding:6px 0 2px}
@@ -232,8 +240,17 @@ function render(){
   $('#cards').innerHTML=devs.map(function(d){
     var st=statusOf(d);var evs=d.events.slice(0,2);
     var tags=(d.tags||[]).slice(0,8).map(function(t){return '<span class="tag" style="'+tagStyle(t)+'">'+t+'</span>';}).join('');
-    var bars='<div class="nohistory">暂无掉线记录</div>';
-    if(evs.length){bars='<div class="bars"><div class="bars-label">持续时间</div>'+evs.map(function(e){var on=(e.duration==null);return'<div class="bar"><span class="dot'+(on?' ongoing':'')+'"></span><span class="t">'+fmtTime(e.ts)+'</span><span class="d'+(on?' ongoing':'')+'">'+(on?'进行中':fmtDur(e.duration))+'</span></div>';}).join('')+'</div>';}
+    var bars='<div class="nohistory">暂无动态</div>';
+    if(evs.length){
+      var lastIdx=evs.length-1;
+      bars='<div class="bars"><div class="bars-label">最近动态</div>'+evs.map(function(e,i){
+        var isUp=(e.kind==='up'); var old=(i<lastIdx);
+        var durTxt = e.duration!=null ? fmtDur(e.duration) : '进行中';
+        var cls='bar '+(isUp?'up':'down')+(old?' old':'');
+        var dcls='d'+(e.duration==null?' ongoing':'');
+        return'<div class="'+cls+'"><span class="dot '+(isUp?'up':'down')+'"></span><span class="t">'+fmtTime(e.ts)+'</span><span class="ev">'+(isUp?'上线':'离线')+'</span><span class="'+dcls+'">'+durTxt+'</span></div>';
+      }).join('')+'</div>';
+    }
     return'<div class="card"><div class="card-head"><span class="card-name" title="'+d.name+'">'+d.name+'</span><span class="badge '+st+'">'+(st==='up'?'在线':st==='down'?'离线':st==='late'?'迟到':'未上报')+'</span></div><div class="tags">'+tags+'</div><div class="meta">'+(d.age_seconds==null?'从未上报':'心跳 '+fmtDur(d.age_seconds)+' 前')+' · '+d.period+'s / '+d.grace+'s</div>'+bars+'<div class="card-foot"><button class="iconbtn" onclick="openEdit(\''+d.token+'\')" data-tip="编辑设备信息" title="编辑设备信息"><i data-lucide="settings-2"></i></button></div></div>';
   }).join('');
   icons();

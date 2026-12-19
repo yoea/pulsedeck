@@ -357,10 +357,8 @@ button:focus-visible{outline:2px solid var(--blue);outline-offset:2px}
 .scheme-item:hover{border-color:var(--blue)}
 .scheme-sw{display:grid;grid-template-columns:repeat(8,1fr);gap:2px;width:100%}
 .scheme-sw i{display:block;height:9px;border-radius:2px}
-.scheme-name{font-size:12px;font-weight:600;display:flex;flex-direction:column;align-items:stretch;gap:2px;width:100%}
+.scheme-name{font-size:12px;font-weight:600;display:flex;align-items:center;justify-content:space-between;gap:6px;width:100%}
 .scheme-title{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.scheme-sub{display:flex;align-items:center;justify-content:space-between;gap:5px}
-.scheme-tone{font-size:10px;font-weight:500;opacity:.62;white-space:nowrap}
 .scheme-name .ck{width:14px;height:14px;color:var(--ck,var(--blue));opacity:0;flex-shrink:0}
 .scheme-item.on .scheme-name .ck{opacity:1}
 .set-group .set-row:last-child{border-bottom:0}
@@ -1098,10 +1096,9 @@ function schemePicker(){
   return '<div class="scheme-grid">'+PDS.SCHEMES.map(function(s){
     // 每张卡片用自己的原生背景/文字色渲染，深色方案就是深色卡片、浅色方案就是浅色卡片
     var nat=PDS.native(s), nv=PDS.nativeVars(s);
-    var tone=(nat==='dark')?'深色':(nat==='light'?'浅色':'浅/深');
     var sw=s.pal.map(function(c){return '<i style="background:'+c+'"></i>';}).join('');
     var on=(s.id===cur);
-    return '<button type="button" class="scheme-item'+(on?' on':'')+'" data-scheme-id="'+s.id+'" data-tone="'+tone+'" aria-pressed="'+(on?'true':'false')+'" style="background:'+nv.bg+';color:'+nv.ink+';--ck:'+nv.blue+'" onclick="setScheme(\''+s.id+'\')"><span class="scheme-sw" aria-hidden="true">'+sw+'</span><span class="scheme-name"><span class="scheme-title">'+s.name+'</span><span class="scheme-sub"><span class="scheme-tone">'+tone+'</span><i data-lucide="check" class="ck" aria-hidden="true"></i></span></span></button>';
+    return '<button type="button" class="scheme-item'+(on?' on':'')+'" data-scheme-id="'+s.id+'" data-tone="'+nat+'" aria-pressed="'+(on?'true':'false')+'" style="background:'+nv.bg+';color:'+nv.ink+';--ck:'+nv.blue+'" onclick="setScheme(\''+s.id+'\')"><span class="scheme-sw" aria-hidden="true">'+sw+'</span><span class="scheme-name"><span class="scheme-title">'+s.name+'</span><i data-lucide="check" class="ck" aria-hidden="true"></i></span></button>';
   }).join('')+'</div>';
 }
 function updateSchemePicker(){

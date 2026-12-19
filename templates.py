@@ -559,10 +559,9 @@ svg.lucide{width:15px;height:15px;stroke-width:2}
 
 <div class="overlay" id="editOverlay" role="presentation"><div class="modal" role="dialog" aria-modal="true" aria-labelledby="editTitle">
   <div class="modal-head"><div><h2 id="editTitle">编辑设备信息</h2><p class="desc" id="editName"></p></div><button class="iconbtn" onclick="closeModal('editOverlay')" data-tip="关闭" aria-label="关闭"><i data-lucide="x"></i></button></div>
-  <label for="eName">设备名称</label><input type="text" id="eName" maxlength="60" data-enter="saveSettings(true)" oninput="onNameInput()">
+  <label for="eName">设备名称</label><input type="text" id="eName" maxlength="20" data-enter="saveSettings(true)" oninput="onNameInput()">
   <div class="name-err" id="eNameErr"></div>
   <div class="created-at" id="eCreated"></div>
-  <div class="created-at" id="eOsInfo"></div>
   <div id="eRemoteOnly1">
   <label for="eUrl">上报 URL</label>
   <div class="urlrow"><input type="text" id="eUrl" readonly onfocus="this.select()" onclick="this.select()"><button class="iconbtn" onclick="copyText(document.getElementById('eUrl').value)" data-tip="复制" aria-label="复制"><i data-lucide="copy"></i></button><button class="iconbtn" onclick="resetUrl()" data-tip="重设" aria-label="重设"><i data-lucide="refresh-cw"></i></button></div>
@@ -588,7 +587,7 @@ svg.lucide{width:15px;height:15px;stroke-width:2}
 
 <div class="overlay" id="addOverlay" role="presentation"><div class="modal" role="dialog" aria-modal="true" aria-labelledby="addTitle">
   <div class="modal-head"><div><h2 id="addTitle">新增设备</h2><p class="desc">只需填一个名字，其余自动生成。</p></div><button class="iconbtn" onclick="closeModal('addOverlay')" data-tip="关闭" aria-label="关闭"><i data-lucide="x"></i></button></div>
-  <label for="aName">设备名称 <span class="req">*</span></label><input type="text" id="aName" placeholder="英文字母、数字、连字符，如 Study-NAS" data-enter="addDevice()">
+  <label for="aName">设备名称 <span class="req">*</span></label><input type="text" id="aName" maxlength="20" placeholder="英文字母、数字、连字符，如 Study-NAS" data-enter="addDevice()">
   <label for="aPeriod">Period（秒）<span class="lhint">默认 300（5 分钟）</span></label><input type="number" id="aPeriod" value="300" min="10" data-enter="addDevice()">
   <label for="aGrace">Grace（秒）<span class="lhint">默认 120（2 分钟）</span></label><input type="number" id="aGrace" value="120" min="0" data-enter="addDevice()">
   <div class="err" id="aErr"></div>
@@ -790,7 +789,6 @@ function cardTimelines(d,allEvs){
 }
 function statusOf(d){if(d.status==='down')return'down';if(d.age_seconds==null)return'new';if(d.age_seconds>d.period+d.grace)return'late';return'up';}
 var OS_ICON={windows:'os-windows',macos:'os-macos',linux:'os-linux',ubuntu:'os-ubuntu',debian:'os-debian',centos:'os-centos',android:'os-android',other:'os-default'};
-var OS_NAME={'':'默认图标',windows:'Windows',macos:'macOS',linux:'Linux',ubuntu:'Ubuntu',debian:'Debian',centos:'CentOS / RHEL / TencentOS',android:'Android',other:'其它'};
 /* 按标签识别系统：按优先级从高到低匹配，命中即返回；标签统一小写并去掉空格/连字符/下划线后精确匹配 */
 var OS_TAG_MAP=[
   ['windows',['windows','win','win7','win8','win10','win11','winxp','winserver','windowsserver','microsoft']],
@@ -815,12 +813,6 @@ function osFromTags(tags){
 function osOf(d){return osFromTags(d&&d.tags);}
 function osIcon(t){var id=OS_ICON[t]||'os-default';
   return '<span class="os-ic" aria-hidden="true"><svg viewBox="0 0 24 24"><use href="#'+id+'"></use></svg></span>';}
-function osHintText(d){
-  var auto=osFromTags(d&&d.tags);
-  if(!auto)return '默认图标（标签里没有 Windows / Linux / macOS 等系统标签）';
-  var hit=(d.tags||[]).filter(function(t){return osFromTags([t])===auto;})[0];
-  return OS_NAME[auto]+'（按标签「'+hit+'」识别）';
-}
 function render(){
   if(!DATA)return;
   var cards=$('#cards');
@@ -1243,7 +1235,7 @@ function onNameInput(){
   var err=$('#eNameErr');
   if(!nm){err.textContent='设备名称不能为空';return;}
   if(!/^[A-Za-z0-9_-]{1,40}$/.test(nm)){
-    err.textContent='不支持此字符或格式，仅允许字母、数字、下划线、连字符（1-40 位）';
+    err.textContent='不支持此字符或格式，仅允许字母、数字、下划线、连字符（1-20 位）';
   }else{
     err.textContent='';
   }
@@ -1272,7 +1264,6 @@ function openEdit(token){
   EDIT_TOKEN=token;SEL_TAGS=(d.tags||[]).slice();
   $('#editName').textContent='ID: '+d.token;
   $('#eName').value=d.name;
-  $('#eOsInfo').textContent='系统图标：'+osHintText(d);
   var ro1=$('#eRemoteOnly1'),ro2=$('#eRemoteOnly2'),del=$('#eDeleteBtn'),hb=$('#eHideBtn');
   if(ro1)ro1.style.display=d.is_local?'none':'';
   if(ro2)ro2.style.display=d.is_local?'none':'';
@@ -1292,7 +1283,7 @@ async function saveSettings(keepOpen){
   if(!isLocal && (!(p>=10)||!(g>=0))){$('#eErr').textContent='period 至少 10，grace 不能为负';return;}
   if(SEL_TAGS.length>10){$('#eErr').textContent='最多 10 个标签';return;}
   var nm=$('#eName').value.trim();
-  if(!/^[A-Za-z0-9_-]{1,40}$/.test(nm)){$('#eErr').textContent='不支持此字符或格式，仅允许字母、数字、下划线、连字符（1-40 位）';return;}
+  if(!/^[A-Za-z0-9_-]{1,20}$/.test(nm)){$('#eErr').textContent='不支持此字符或格式，仅允许字母、数字、下划线、连字符（1-20 位）';return;}
   var desc=$('#eDesc').value.trim();
   var nameChanged=(nm!==d.name);
   var tagsChanged=JSON.stringify(SEL_TAGS)!==JSON.stringify(d.tags||[]);
@@ -1333,7 +1324,7 @@ async function hideLocal(){  var r=await api('/api/hide',{method:'POST',headers:
 function openAdd(){if(!AUTH){showLogin();return;}$('#aName').value='';$('#aPeriod').value=300;$('#aGrace').value=120;$('#aErr').textContent='';$('#aResult').style.display='none';$('#aSubmit').style.display='';openModal('addOverlay');}
 async function addDevice(){
   var name=$('#aName').value.trim(),p=parseInt($('#aPeriod').value),g=parseInt($('#aGrace').value);
-  if(!/^[A-Za-z0-9_-]{1,40}$/.test(name)){$('#aErr').textContent='设备名只能字母数字下划线连字符，1-40 位';return;}
+  if(!/^[A-Za-z0-9_-]{1,20}$/.test(name)){$('#aErr').textContent='设备名只能字母数字下划线连字符，1-20 位';return;}
   if(!(p>=10)||!(g>=0)){$('#aErr').textContent='period 至少 10，grace 不能为负';return;}
   try{
     var r=await api('/api/register',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({name:name,period:p,grace:g})});

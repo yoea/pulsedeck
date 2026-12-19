@@ -196,7 +196,7 @@ class Handler(BaseHTTPRequestHandler):
             period = int(body.get("period", 0))
             grace = int(body.get("grace", -1))
             if not valid_name(name):
-                self._json(400, {"ok": False, "error": "设备名只能字母数字下划线连字符，1-40 位，不能中文"})
+                self._json(400, {"ok": False, "error": "设备名只能字母数字下划线连字符，1-20 位，不能中文"})
                 return
             if period < 10 or grace < 0:
                 self._json(400, {"ok": False, "error": "period 至少 10，grace 不能为负"})
@@ -248,7 +248,7 @@ class Handler(BaseHTTPRequestHandler):
             token = body.get("token", "")
             name = body.get("name", "").strip()
             if not valid_name(name):
-                self._json(400, {"ok": False, "error": "设备名只能字母数字下划线连字符，1-40 位，不能中文"})
+                self._json(400, {"ok": False, "error": "设备名只能字母数字下划线连字符，1-20 位，不能中文"})
                 return
             if self.store.token_in_use_by_name(token, name):
                 self._json(400, {"ok": False, "error": "设备名已存在"})

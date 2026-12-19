@@ -99,8 +99,8 @@ button:focus-visible{outline:2px solid var(--blue);outline-offset:2px}
 .cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,420px));gap:10px;flex:1;min-height:0;grid-auto-rows:276px;align-content:start;overflow-y:auto;padding-right:2px;justify-content:start;width:100%}
 .cards[data-timeline="both"]{grid-auto-rows:312px}
 .card{background:var(--card);border-radius:12px;padding:11px 13px;display:flex;flex-direction:column;min-height:0;overflow:hidden}
-.card-head{display:flex;justify-content:space-between;align-items:flex-start;gap:6px}
-.card-name{font-size:15px;font-weight:700;line-height:1.3;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;cursor:pointer}
+.card-head{display:flex;justify-content:space-between;align-items:center;gap:6px}
+.card-name{font-size:15px;font-weight:700;line-height:1.3;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;cursor:pointer;flex:0 1 auto;min-width:0}
 .card-name:hover{opacity:.8}
 .timeline{display:flex;height:12px;border-radius:4px;overflow:hidden;background:var(--line);margin-top:8px;flex-shrink:0}
 .tl-seg{height:100%;min-width:0;box-shadow:inset -1px 0 0 var(--card)}
@@ -111,7 +111,7 @@ button:focus-visible{outline:2px solid var(--blue);outline-offset:2px}
 .tl-seg.inferred{background-image:repeating-linear-gradient(135deg,rgba(255,255,255,.34) 0 4px,transparent 4px 8px)}
 .tl-seg.tick{flex:0 0 3px}
 .tl-legend{display:flex;justify-content:space-between;font-size:9.5px;color:var(--sub);margin-top:3px;opacity:.7}
-.badge{font-size:11.5px;font-weight:600;padding:3px 9px;border-radius:999px;white-space:nowrap;flex-shrink:0}
+.badge{font-size:11.5px;font-weight:600;padding:3px 9px;border-radius:999px;white-space:nowrap;flex-shrink:0;margin-left:auto}
 .badge.up{background:var(--green-bg);color:var(--green)}.badge.down{background:var(--red-bg);color:var(--red)}
 .badge.new,.badge.late{background:var(--orange-bg);color:var(--orange)}
 .tags{display:flex;flex-wrap:nowrap;gap:4px;margin-top:7px;padding-bottom:2px;overflow-x:auto;overflow-y:hidden;line-height:1.5;scrollbar-width:none;-ms-overflow-style:none;overscroll-behavior-x:contain;-webkit-overflow-scrolling:touch}
@@ -146,6 +146,9 @@ button:focus-visible{outline:2px solid var(--blue);outline-offset:2px}
 .bar.old .dot.down{background:var(--red)}
 .nohistory{font-size:11px;color:var(--sub);opacity:.65;margin-top:auto}
 .card-foot{display:flex;justify-content:flex-end;align-items:center;gap:4px;margin-top:5px;flex-shrink:0}
+.card-head .iconbtn{width:28px;height:28px;background:transparent;margin-left:2px}
+.card-head .iconbtn::after{content:'';position:absolute;inset:-6px}
+.cards.reorder .card-head .iconbtn{display:none}
 .foot{flex-shrink:0;text-align:center;font-size:11px;color:var(--label-3,var(--sub));opacity:.6;padding:6px 0 2px}
 .overlay{position:fixed;inset:0;background:rgba(0,0,0,.4);backdrop-filter:blur(12px);display:flex;align-items:center;justify-content:center;padding:20px;opacity:0;visibility:hidden;transition:opacity .18s,visibility .18s;z-index:10}
 .overlay.open{opacity:1;visibility:visible}
@@ -661,7 +664,7 @@ function render(){
     }
     var stText=(d.is_local?'服务端':(st==='up'?'在线':st==='down'?'离线':st==='late'?'迟到':'未上报'));
     var stDesc=(d.is_local?'服务运行中':(st==='up'?'设备在线':st==='down'?'设备离线':st==='late'?'心跳迟到':'尚未上报'));
-    return'<article class="card" role="article" aria-label="设备 '+d.name+'，状态 '+stDesc+'"><div class="card-head"><span class="card-name" title="'+d.name+'" onclick="openEdit(\''+d.token+'\')" role="button" aria-label="编辑 '+d.name+'">'+d.name+'</span><span class="badge '+st+'" aria-label="状态：'+stDesc+'">'+stText+'</span></div><div class="tags" data-token="'+d.token+'">'+tags+'</div>'+cardTimelines(d,allEvs)+bars+cardFoot(d,i,devs.length)+'</article>';
+    return'<article class="card" role="article" aria-label="设备 '+d.name+'，状态 '+stDesc+'"><div class="card-head"><span class="card-name" data-tip="编辑设备信息" onclick="openEdit(\''+d.token+'\')" role="button" aria-label="编辑 '+d.name+'">'+d.name+'</span><button class="iconbtn" onclick="openHistory(\''+d.token+'\')" data-tip="查看全部动态" aria-label="查看全部动态 '+d.name+'"><i data-lucide="calendar-clock" aria-hidden="true"></i></button><span class="badge '+st+'" aria-label="状态：'+stDesc+'">'+stText+'</span></div><div class="tags" data-token="'+d.token+'">'+tags+'</div>'+cardTimelines(d,allEvs)+bars+cardFoot(d,i,devs.length)+'</article>';
   }).join('');
   icons();
   document.querySelectorAll('#cards .tags').forEach(function(el){var v=keepTags[el.getAttribute('data-token')];if(v)el.scrollLeft=v;});
@@ -715,7 +718,7 @@ function sortedDevices(list){
   }else if(m==='recent'){
     arr.sort(function(a,b){var d=lastChangeTs(b)-lastChangeTs(a);return d||byName(a,b);});
   }else if(m==='added'){
-    arr.sort(function(a,b){var d=(b.created_at||0)-(a.created_at||0);return d||byName(a,b);});
+    arr.sort(function(a,b){var d=(b.created_at||0)-(a.created_at||0);return d||((b.added_seq||0)-(a.added_seq||0))||byName(a,b);});
   }else if(m==='custom'){
     arr.sort(function(a,b){var d=(a.sort_order||0)-(b.sort_order||0);return d||byName(a,b);});
   }else{
@@ -727,7 +730,7 @@ function cardFoot(d,i,total){
   if(REORDER){
     return '<div class="card-foot"><button class="iconbtn" onclick="moveDevice(\''+d.token+'\',-1)" data-tip="前移" aria-label="前移 '+d.name+'"'+(i===0?' disabled':'')+'><i data-lucide="chevron-up" aria-hidden="true"></i></button><button class="iconbtn" onclick="moveDevice(\''+d.token+'\',1)" data-tip="后移" aria-label="后移 '+d.name+'"'+(i===total-1?' disabled':'')+'><i data-lucide="chevron-down" aria-hidden="true"></i></button></div>';
   }
-  return '<div class="card-foot"><button class="iconbtn" onclick="openHistory(\''+d.token+'\')" data-tip="查看全部动态" aria-label="查看全部动态"><i data-lucide="calendar-clock" aria-hidden="true"></i></button><button class="iconbtn" onclick="openEdit(\''+d.token+'\')" data-tip="编辑设备信息" aria-label="编辑设备信息"><i data-lucide="settings-2" aria-hidden="true"></i></button></div>';
+  return '';
 }
 function updateSortBar(){
   var lb=$('#sortLabel');if(lb)lb.textContent=SORT_LABEL[sortMode()];

@@ -125,6 +125,7 @@ class Handler(BaseHTTPRequestHandler):
                     "description": d.get("description", ""),
                     "notify": int(d.get("notify", 1)),
                     "created_at": d.get("created_at", 0),
+                    "added_seq": int(d.get("added_seq") or 0),
                     "is_local": is_local,
                     "hidden": int(d.get("hidden", 0)),
                     "sort_order": int(d.get("sort_order") or 0),

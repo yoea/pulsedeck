@@ -172,7 +172,7 @@ class Store:
     def all(self):
         conn = self._conn()
         try:
-            return [dict(r) for r in conn.execute("SELECT * FROM devices ORDER BY name")]
+            return [dict(r) for r in conn.execute("SELECT rowid AS added_seq, * FROM devices ORDER BY name")]
         finally:
             conn.close()
 

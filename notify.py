@@ -5,6 +5,10 @@ from config import log
 
 
 def send_bark(cfg, title, body, level=None, sound=None, icon=None, group=None, url=None, volume=None, call=None):
+    if not icon:
+        base = (cfg.get("base_url") or "").rstrip("/")
+        if base:
+            icon = base + ("/icon-online.png" if title.startswith("🟢") else "/icon-offline.png")
     url_base = cfg.get("bark_url", "")
     if not url_base:
         log("BARK 未配置 bark_url，跳过", cfg.get("log_file"), "warn")

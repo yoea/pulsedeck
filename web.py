@@ -56,7 +56,7 @@ class Handler(BaseHTTPRequestHandler):
         elif path == "/sw.js":
             with open(os.path.join(ROOT, "sw.js"), encoding="utf-8") as f:
                 self._respond(200, f.read(), "application/javascript; charset=utf-8")
-        elif path in ("/icon-192.png", "/icon-512.png"):
+        elif path in ("/icon-offline.png", "/icon-online.png", "/icon-192.png", "/icon-512.png"):
             with open(os.path.join(ROOT, path.lstrip("/")), "rb") as f:
                 data = f.read()
             self.send_response(200)

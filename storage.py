@@ -25,17 +25,6 @@ CREATE TABLE IF NOT EXISTS events (
     duration REAL
 );
 CREATE INDEX IF NOT EXISTS idx_events_token_ts ON events(token, ts DESC);
-CREATE TABLE IF NOT EXISTS deleted_devices (
-    token TEXT PRIMARY KEY,
-    name TEXT NOT NULL,
-    deleted_at REAL NOT NULL
-);
-CREATE TABLE IF NOT EXISTS strays (
-    id INTEGER PRIMARY KEY AUTOINCREMENT,
-    token TEXT NOT NULL,
-    ts REAL NOT NULL
-);
-CREATE INDEX IF NOT EXISTS idx_strays_token_ts ON strays(token, ts DESC);
 CREATE TABLE IF NOT EXISTS tag_library (
     name TEXT PRIMARY KEY
 );
@@ -185,8 +174,6 @@ class Store:
             row = conn.execute("SELECT name, is_local FROM devices WHERE token=?", (token,)).fetchone()
             if not row or row["is_local"]:
                 return None
-            conn.execute("INSERT OR REPLACE INTO deleted_devices(token,name,deleted_at) VALUES(?,?,?)",
-                         (token, row["name"], time.time()))
             conn.execute("DELETE FROM devices WHERE token=?", (token,))
             conn.execute("DELETE FROM events WHERE token=?", (token,))
             conn.commit()
@@ -198,37 +185,6 @@ class Store:
         conn = self._conn()
         try:
             return conn.execute("SELECT 1 FROM devices WHERE token=?", (token,)).fetchone() is not None
-        finally:
-            conn.close()
-
-    def add_stray(self, token):
-        conn = self._conn()
-        try:
-            conn.execute("INSERT INTO strays(token,ts) VALUES(?,?)", (token, time.time()))
-            conn.execute("DELETE FROM strays WHERE ts < ?", (time.time() - 30 * 86400,))
-            conn.commit()
-        finally:
-            conn.close()
-
-    def stray_stats(self):
-        conn = self._conn()
-        try:
-            rows = conn.execute("""
-                SELECT s.token, COALESCE(d.name,'(未知设备)') AS name,
-                       COUNT(*) AS cnt, MAX(s.ts) AS last_ts
-                FROM strays s LEFT JOIN deleted_devices d ON d.token=s.token
-                GROUP BY s.token ORDER BY last_ts DESC
-            """).fetchall()
-            return [dict(r) for r in rows]
-        finally:
-            conn.close()
-
-    def stray_detail(self, token, limit=50):
-        conn = self._conn()
-        try:
-            rows = conn.execute("SELECT ts FROM strays WHERE token=? ORDER BY ts DESC LIMIT ?",
-                                (token, limit)).fetchall()
-            return [r["ts"] for r in rows]
         finally:
             conn.close()
 
@@ -312,7 +268,6 @@ class Store:
             cur = conn.execute("UPDATE devices SET token=? WHERE token=?", (new_token, old_token))
             if cur.rowcount:
                 conn.execute("UPDATE events SET token=? WHERE token=?", (new_token, old_token))
-                conn.execute("UPDATE strays SET token=? WHERE token=?", (new_token, old_token))
             conn.commit()
             return cur.rowcount > 0
         finally:
@@ -357,14 +312,6 @@ class Store:
         conn = self._conn()
         try:
             conn.execute("INSERT OR IGNORE INTO tag_library(name) VALUES(?)", (name,))
-            conn.commit()
-        finally:
-            conn.close()
-
-    def clear_strays(self):
-        conn = self._conn()
-        try:
-            conn.execute("DELETE FROM strays")
             conn.commit()
         finally:
             conn.close()

@@ -149,6 +149,13 @@ button:focus-visible{outline:2px solid var(--blue);outline-offset:2px}
 .card-head .iconbtn{width:28px;height:28px;background:transparent;margin-left:2px}
 .card-head .iconbtn::after{content:'';position:absolute;inset:-6px}
 .cards.reorder .card-head .iconbtn{display:none}
+.cards.mini{grid-auto-rows:max-content}
+.cards.mini .card{padding:8px 12px}
+.cards.mini .tags,.cards.mini .timeline,.cards.mini .tl-legend,.cards.mini .bars,.cards.mini .nohistory,.cards.mini .card-head .iconbtn{display:none}
+.cards.mini .card-foot{margin-top:6px}
+.seg{display:inline-flex;background:var(--card);border:1px solid var(--line);border-radius:9px;padding:2px;gap:2px;flex-shrink:0}
+.seg-opt{border:0;background:transparent;color:var(--sub);font:inherit;font-size:13px;padding:6px 10px;border-radius:7px;cursor:pointer;white-space:nowrap;min-height:32px}
+.seg-opt.on{background:var(--blue);color:#fff}
 .foot{flex-shrink:0;text-align:center;font-size:11px;color:var(--label-3,var(--sub));opacity:.6;padding:6px 0 2px}
 .overlay{position:fixed;inset:0;background:rgba(0,0,0,.4);backdrop-filter:blur(12px);display:flex;align-items:center;justify-content:center;padding:20px;opacity:0;visibility:hidden;transition:opacity .18s,visibility .18s;z-index:10}
 .overlay.open{opacity:1;visibility:visible}
@@ -328,6 +335,9 @@ svg.lucide{width:15px;height:15px;stroke-width:2}
   .tag-move{width:26px;height:26px;font-size:14px;padding:0}
   .popconfirm{width:min(280px,calc(100vw - 24px))}
   .refresh-top{display:none}
+  .top .theme-switch{display:none}
+  .set-row .seg{width:100%;flex-basis:100%}
+  .seg-opt{flex:1}
   .sort-top{display:inline-flex}
   .sort-bar{display:none}
   .sort-bar.reorder{display:flex}
@@ -385,9 +395,9 @@ svg.lucide{width:15px;height:15px;stroke-width:2}
     <div class="stats" id="stats" role="status" aria-live="polite" aria-label="设备统计"></div>
     <div class="top-actions">
     <div class="theme-switch" role="group" aria-label="主题颜色">
-    <button class="theme-opt" id="themeSystem" onclick="setTheme('system')" data-tip="跟随系统" aria-label="跟随系统"><i data-lucide="monitor"></i></button>
-    <button class="theme-opt" id="themeLight" onclick="setTheme('light')" data-tip="浅色" aria-label="浅色"><i data-lucide="sun"></i></button>
-    <button class="theme-opt" id="themeDark" onclick="setTheme('dark')" data-tip="深色" aria-label="深色"><i data-lucide="moon"></i></button>
+    <button class="theme-opt" data-theme-opt="system" onclick="setTheme('system')" data-tip="跟随系统" aria-label="跟随系统"><i data-lucide="monitor"></i></button>
+    <button class="theme-opt" data-theme-opt="light" onclick="setTheme('light')" data-tip="浅色" aria-label="浅色"><i data-lucide="sun"></i></button>
+    <button class="theme-opt" data-theme-opt="dark" onclick="setTheme('dark')" data-tip="深色" aria-label="深色"><i data-lucide="moon"></i></button>
   </div>
     <button class="iconbtn sort-top" id="sortTopBtn" onclick="openSortMenu(this)" data-tip="排序方式" aria-label="排序方式" aria-haspopup="menu"><i data-lucide="arrow-up-down"></i></button>
     <button class="iconbtn refresh-top" onclick="manualCheck()" data-tip="立即检查" aria-label="立即检查"><i data-lucide="refresh-cw"></i></button>
@@ -425,6 +435,7 @@ svg.lucide{width:15px;height:15px;stroke-width:2}
   <div class="tagpicker" id="eTags"></div>
   <div class="err" id="eErr"></div>
   <div class="actions">
+    <button class="iconbtn" id="eHistBtn" onclick="openHistoryFromEdit()" data-tip="查看全部动态" aria-label="查看全部动态"><i data-lucide="calendar-clock"></i></button>
     <button class="iconbtn danger-icon" id="eDeleteBtn" onclick="askDelete(this)" data-tip="删除设备" aria-label="删除设备"><i data-lucide="trash-2"></i></button>
     <button class="btn ghost sm" id="eHideBtn" onclick="hideLocal()" style="display:none"><i data-lucide="eye-off"></i>隐藏服务端</button>
     <span style="flex:1"></span>
@@ -636,7 +647,7 @@ function statusOf(d){if(d.status==='down')return'down';if(d.age_seconds==null)re
 function render(){
   if(!DATA)return;
   var cards=$('#cards');
-  if(cards){cards.setAttribute('data-timeline',timelineMode());cards.classList.toggle('reorder',REORDER);}
+  if(cards){cards.setAttribute('data-timeline',timelineMode());cards.classList.toggle('reorder',REORDER);cards.classList.toggle('mini',displayMode()==='mini');}
   var keepTags={};
   document.querySelectorAll('#cards .tags').forEach(function(el){var tk=el.getAttribute('data-token');if(tk&&el.scrollLeft)keepTags[tk]=el.scrollLeft;});
   var devs=sortedDevices(DATA.devices).filter(function(d){return !d.hidden;});
@@ -947,9 +958,8 @@ function applyTheme(t){
   localStorage.setItem('pd_theme',t);
   var m=$('#themeMeta');
   if(m)m.setAttribute('content',t==='dark'?'#181818':(t==='light'?'#2f7cf6':(window.matchMedia&&window.matchMedia('(prefers-color-scheme: dark)').matches?'#181818':'#2f7cf6')));
-  [['system','#themeSystem'],['light','#themeLight'],['dark','#themeDark']].forEach(function(p){
-    var b=$(p[1]); if(!b)return;
-    var on=(p[0]===t);
+  document.querySelectorAll('[data-theme-opt]').forEach(function(b){
+    var on=b.getAttribute('data-theme-opt')===t;
     b.classList.toggle('on',on);
     b.setAttribute('aria-pressed',on?'true':'false');
   });
@@ -1115,8 +1125,13 @@ async function resetUrl(){
   if(j.ok){EDIT_TOKEN=j.token;var d=DATA.devices.find(function(x){return x.token===j.token;});$('#eUrl').value=d?reportUrl(d):'';toast('已生成新 URL');await load();}
   else toast(j.error||'失败');
 }
-async function hideLocal(){
-  var r=await api('/api/hide',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({token:EDIT_TOKEN,hidden:true})});
+async function openHistoryFromEdit(){
+  var t=EDIT_TOKEN;if(!t)return;
+  await closeEdit();
+  if(document.getElementById('editOverlay').classList.contains('open'))return;
+  openHistory(t);
+}
+async function hideLocal(){  var r=await api('/api/hide',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({token:EDIT_TOKEN,hidden:true})});
   if(r.ok){hideModal('editOverlay');toast('已隐藏服务端，可在设置→常规重新显示');await load();}else toast('失败');
 }
 function openAdd(){if(!AUTH){showLogin();return;}$('#aName').value='';$('#aPeriod').value=300;$('#aGrace').value=120;$('#aErr').textContent='';$('#aResult').style.display='none';$('#aSubmit').style.display='';openModal('addOverlay');}
@@ -1161,6 +1176,8 @@ async function openSettings(){
 function nav(sec){document.querySelectorAll('.set-nav-item').forEach(function(x){var on=x.dataset.sec===sec;x.classList.toggle('active',on);x.setAttribute('aria-selected',on?'true':'false');});}
 var SET_DIRTY=false,SET_SEC='general',SET_VALUES={};
 function setTimelineMode(m){localStorage.setItem('pd_timeline',m);if(DATA)render();toast('已切换时间线显示');}
+function displayMode(){return localStorage.getItem('pd_display')==='mini'?'mini':'full';}
+function setDisplayMode(m){localStorage.setItem('pd_display',m==='mini'?'mini':'full');if(DATA)render();toast(m==='mini'?'已切换到最小模式':'已切换到标准模式');}
 var SAVE_FIELDS=['gCi','gBase','nBark','nLevel','nSound','nGroup','nIconOff','nIconOn','nClick','nVolume','nCall','sNew'];
 function fieldVal(el){return el.type==='checkbox'?el.checked:el.value;}
 function stashValues(){SAVE_FIELDS.forEach(function(id){var el=document.getElementById(id);if(el)SET_VALUES[id]=fieldVal(el);});}
@@ -1196,7 +1213,12 @@ async function showSec(sec){
   SET_SEC=sec;
   nav(sec);var p=$('#setPane');
   if(sec==='general'){
-    p.innerHTML='<p class="hint">服务运行参数，修改后立即生效。</p>'+
+    var curT=localStorage.getItem('pd_theme')||'system';
+    p.innerHTML='<p class="hint">服务运行参数与外观，修改后立即生效。</p>'+
+      '<div class="set-group"><div class="sg-title">外观</div>'+
+      '<div class="set-row"><div><div class="k">主题</div><div class="d">跟随系统、浅色或深色；仅在本机保存，不影响其他设备</div></div><div class="seg" role="group" aria-label="主题"><button type="button" class="seg-opt'+(curT==='system'?' on':'')+'" data-theme-opt="system" aria-pressed="'+(curT==='system'?'true':'false')+'" onclick="setTheme(\'system\')">跟随系统</button><button type="button" class="seg-opt'+(curT==='light'?' on':'')+'" data-theme-opt="light" aria-pressed="'+(curT==='light'?'true':'false')+'" onclick="setTheme(\'light\')">浅色</button><button type="button" class="seg-opt'+(curT==='dark'?' on':'')+'" data-theme-opt="dark" aria-pressed="'+(curT==='dark'?'true':'false')+'" onclick="setTheme(\'dark\')">深色</button></div></div>'+
+      '<div class="set-row"><div><div class="k">显示模式</div><div class="d">最小模式只显示设备名称与在线状态；仅在本机保存，不影响其他设备</div></div><select id="gDisplay" onchange="setDisplayMode(this.value)"><option value="full"'+(displayMode()==='full'?' selected':'')+'>标准</option><option value="mini"'+(displayMode()==='mini'?' selected':'')+'>最小（仅名称与状态）</option></select></div>'+
+      '</div>'+
       '<div class="set-group"><div class="sg-title">运行参数</div>'+
       '<div class="set-row"><div><div class="k">超时检查间隔</div><div class="d">服务端检查设备超时的周期（秒），不影响上报频率</div></div><input type="number" id="gCi" min="10" data-enter="saveGeneral()" value="'+(CFG.check_interval||30)+'"></div>'+
       '<div class="set-row"><div><div class="k">状态时间线</div><div class="d">卡片上显示的状态时间线范围，仅在本机保存，不影响其他设备</div></div><select id="gTimeline" onchange="setTimelineMode(this.value)"><option value="both"'+(timelineMode()==='both'?' selected':'')+'>24 小时 + 1 小时</option><option value="24h"'+(timelineMode()==='24h'?' selected':'')+'>仅 24 小时</option><option value="1h"'+(timelineMode()==='1h'?' selected':'')+'>仅 1 小时</option></select></div>'+

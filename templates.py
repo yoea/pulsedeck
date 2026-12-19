@@ -35,6 +35,7 @@ PAGE = r"""<!DOCTYPE html>
 <link rel="manifest" href="/manifest.webmanifest">
 <meta name="theme-color" id="themeMeta" content="#2f7cf6">
 <link rel="apple-touch-icon" href="/icon-192.png">
+<script>try{var _pt=localStorage.getItem('pd_theme');document.documentElement.setAttribute('data-theme',(_pt==='light'||_pt==='dark')?_pt:'system');}catch(e){document.documentElement.setAttribute('data-theme','system');}</script>
 <script src="https://cdn.jsdelivr.net/npm/lucide@0.468.0/dist/umd/lucide.min.js"></script>
 <style>
 :root{color-scheme:light dark;--bg:#f2f2f7;--card:#fff;--ink:#1c1c1e;--sub:#6e6e73;--line:#e3e3e8;
@@ -120,7 +121,8 @@ button:focus-visible{outline:2px solid var(--blue);outline-offset:2px}
 .tags.more-l{-webkit-mask-image:linear-gradient(to left,#000 calc(100% - 26px),transparent);mask-image:linear-gradient(to left,#000 calc(100% - 26px),transparent)}
 .tags.more-l.more-r{-webkit-mask-image:linear-gradient(to right,transparent,#000 26px,#000 calc(100% - 26px),transparent);mask-image:linear-gradient(to right,transparent,#000 26px,#000 calc(100% - 26px),transparent)}
 .tag{font-size:10.5px;padding:2px 7px;border-radius:5px;line-height:1.5;background:hsl(var(--h,210) 68% 78%);color:hsl(var(--h,210) 80% 22%);white-space:nowrap}
-@media(prefers-color-scheme:dark){.tag{background:hsl(var(--h,210) 50% 32%);color:hsl(var(--h,210) 85% 86%)}}
+:root[data-theme="dark"] .tag{background:hsl(var(--h,210) 50% 32%);color:hsl(var(--h,210) 85% 86%)}
+@media(prefers-color-scheme:dark){:root:not([data-theme="light"]) .tag{background:hsl(var(--h,210) 50% 32%);color:hsl(var(--h,210) 85% 86%)}}
 .meta{font-size:12px;color:var(--sub);margin-top:6px;font-variant-numeric:tabular-nums;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .bars{margin-top:auto;padding-top:5px;min-height:0;overflow:hidden}
 .bars-label{font-size:11px;color:var(--sub);margin-bottom:4px;display:flex;align-items:center;justify-content:space-between}
@@ -167,11 +169,13 @@ button:focus-visible{outline:2px solid var(--blue);outline-offset:2px}
 .err{color:var(--red);font-size:12.5px;margin-top:8px;min-height:16px}
 .tagpicker{display:flex;flex-wrap:wrap;gap:4px;margin-top:4px}
 .tagopt{font-size:10.5px;padding:2px 7px;border-radius:5px;line-height:1.5;border:1px solid hsl(var(--h,210) 55% 80%);background:hsl(var(--h,210) 70% 94%);color:hsl(var(--h,210) 65% 28%);cursor:pointer;user-select:none}
-@media(prefers-color-scheme:dark){.tagopt{border-color:hsl(var(--h,210) 40% 35%);background:hsl(var(--h,210) 40% 20%);color:hsl(var(--h,210) 70% 82%)}}
+:root[data-theme="dark"] .tagopt{border-color:hsl(var(--h,210) 40% 35%);background:hsl(var(--h,210) 40% 20%);color:hsl(var(--h,210) 70% 82%)}
+@media(prefers-color-scheme:dark){:root:not([data-theme="light"]) .tagopt{border-color:hsl(var(--h,210) 40% 35%);background:hsl(var(--h,210) 40% 20%);color:hsl(var(--h,210) 70% 82%)}}
 .tagopt:hover{border-color:var(--blue)}
 .tagopt.disabled{opacity:.35;cursor:not-allowed;pointer-events:none}
 .tagopt.on{background:hsl(var(--h,210) 68% 78%);border-color:hsl(var(--h,210) 60% 66%);color:hsl(var(--h,210) 80% 22%)}
-@media(prefers-color-scheme:dark){.tagopt.on{background:hsl(var(--h,210) 50% 32%);border-color:hsl(var(--h,210) 50% 44%);color:hsl(var(--h,210) 85% 86%)}}
+:root[data-theme="dark"] .tagopt.on{background:hsl(var(--h,210) 50% 32%);border-color:hsl(var(--h,210) 50% 44%);color:hsl(var(--h,210) 85% 86%)}
+@media(prefers-color-scheme:dark){:root:not([data-theme="light"]) .tagopt.on{background:hsl(var(--h,210) 50% 32%);border-color:hsl(var(--h,210) 50% 44%);color:hsl(var(--h,210) 85% 86%)}}
 .tagopt.candidate{outline:2px solid var(--blue);outline-offset:1px}
 .sel-tag{display:inline-flex;align-items:center;gap:3px;cursor:grab}
 .sel-tag:active{cursor:grabbing}
@@ -210,6 +214,22 @@ button:focus-visible{outline:2px solid var(--blue);outline-offset:2px}
 .hist-day-title{font-size:13px;font-weight:600;margin-bottom:8px}
 .hist-err{font-size:12px;color:var(--sub);padding:12px 0}
 .popconfirm{position:fixed;z-index:30;background:var(--card);border:1px solid var(--line);border-radius:12px;box-shadow:0 8px 28px rgba(0,0,0,.18);padding:14px 16px;width:280px;display:none}
+.sort-bar{display:none;align-items:center;gap:8px;margin-bottom:8px;flex-shrink:0}
+.sort-chip{background:var(--card);border:1px solid var(--line);border-radius:9px;padding:0 12px;min-height:36px;display:inline-flex;align-items:center;gap:7px;font:inherit;font-size:13px;color:var(--ink);cursor:pointer;flex-shrink:0}
+.sort-chip .lbl{color:var(--sub)}
+.sort-chip i{width:15px;height:15px}
+.sort-bar .hint{font-size:12px;color:var(--sub);flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.sort-bar .btn{margin-left:auto;flex-shrink:0}
+.sortmenu{position:fixed;z-index:31;background:var(--card);border:1px solid var(--line);border-radius:12px;box-shadow:0 8px 28px rgba(0,0,0,.18);padding:6px;min-width:214px;display:none}
+.sortmenu.open{display:block}
+.sortmenu button{display:flex;align-items:center;gap:8px;width:100%;background:none;border:0;border-radius:8px;padding:8px 10px;min-height:38px;font:inherit;font-size:13.5px;color:var(--ink);cursor:pointer;text-align:left}
+.sortmenu button:hover{background:var(--bg)}
+.sortmenu button .ck{width:15px;height:15px;flex-shrink:0;color:var(--blue);opacity:0}
+.sortmenu button[aria-checked="true"] .ck{opacity:1}
+.sortmenu button[aria-checked="true"]{font-weight:600}
+.sortmenu .sep{height:1px;background:var(--line);margin:5px 4px}
+.cards.reorder .card-name{pointer-events:none;cursor:default}
+.card-foot .iconbtn[disabled]{opacity:.28;cursor:default}
 .popconfirm.open{display:block}
 .popconfirm .pc-title{font-size:13.5px;font-weight:700;margin-bottom:4px}
 .popconfirm .pc-body{font-size:12px;color:var(--sub);margin-bottom:12px;line-height:1.55}
@@ -303,6 +323,10 @@ svg.lucide{width:15px;height:15px;stroke-width:2}
   .about-grid{grid-template-columns:1fr}
   .tag-move{width:26px;height:26px;font-size:14px;padding:0}
   .popconfirm{width:min(280px,calc(100vw - 24px))}
+  .sort-top{display:none}
+  .sort-bar{display:flex}
+  .sort-chip{min-height:38px}
+  .sortmenu{min-width:0;width:min(260px,calc(100vw - 24px))}
   .toast{bottom:calc(16px + env(safe-area-inset-bottom));max-width:calc(100vw - 24px);text-align:center}
 }
 @media(max-width:360px){
@@ -339,6 +363,9 @@ svg.lucide{width:15px;height:15px;stroke-width:2}
   .settings-modal{height:94vh;height:94dvh}
   .hist-modal{max-height:94vh;max-height:94dvh}
 }
+@media(min-width:641px){
+  .sort-bar.reorder{display:flex}
+}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
 </style>
 </head>
@@ -354,10 +381,16 @@ svg.lucide{width:15px;height:15px;stroke-width:2}
     <button class="theme-opt" id="themeLight" onclick="setTheme('light')" data-tip="浅色" aria-label="浅色"><i data-lucide="sun"></i></button>
     <button class="theme-opt" id="themeDark" onclick="setTheme('dark')" data-tip="深色" aria-label="深色"><i data-lucide="moon"></i></button>
   </div>
+    <button class="iconbtn sort-top" id="sortTopBtn" onclick="openSortMenu(this)" data-tip="排序方式" aria-label="排序方式" aria-haspopup="menu"><i data-lucide="arrow-up-down"></i></button>
     <button class="iconbtn" onclick="manualCheck()" data-tip="立即检查" aria-label="立即检查"><i data-lucide="refresh-cw"></i></button>
     <button class="iconbtn" onclick="openSettings()" data-tip="设置" aria-label="设置" aria-haspopup="dialog"><i data-lucide="settings"></i></button>
     <button class="btn" onclick="openAdd()" aria-haspopup="dialog" aria-label="新增设备"><i data-lucide="plus" aria-hidden="true"></i><span class="btn-label">新增设备</span></button>
     </div>
+  </div>
+  <div class="sort-bar" id="sortBar">
+    <button class="sort-chip" id="sortChip" onclick="openSortMenu(this)" aria-haspopup="menu" aria-label="排序方式"><i data-lucide="arrow-up-down" aria-hidden="true"></i><span class="lbl">排序</span><span id="sortLabel">默认</span></button>
+    <span class="hint" id="sortHint"></span>
+    <button class="btn sm" id="sortDone" onclick="exitReorder()" style="display:none">完成</button>
   </div>
   <div class="cards" id="cards" role="region" aria-label="设备列表"></div>
   <div class="foot" id="foot"></div>
@@ -448,6 +481,16 @@ svg.lucide{width:15px;height:15px;stroke-width:2}
   </form>
 </div></div>
 
+<div class="sortmenu" id="sortMenu" role="menu" aria-label="排序方式">
+  <button type="button" role="menuitemradio" data-mode="default" onclick="setSortMode('default')"><i data-lucide="check" class="ck" aria-hidden="true"></i><span>默认（本机优先）</span></button>
+  <button type="button" role="menuitemradio" data-mode="status" onclick="setSortMode('status')"><i data-lucide="check" class="ck" aria-hidden="true"></i><span>状态优先（异常在前）</span></button>
+  <button type="button" role="menuitemradio" data-mode="name" onclick="setSortMode('name')"><i data-lucide="check" class="ck" aria-hidden="true"></i><span>名称 A→Z</span></button>
+  <button type="button" role="menuitemradio" data-mode="nameDesc" onclick="setSortMode('nameDesc')"><i data-lucide="check" class="ck" aria-hidden="true"></i><span>名称 Z→A</span></button>
+  <button type="button" role="menuitemradio" data-mode="recent" onclick="setSortMode('recent')"><i data-lucide="check" class="ck" aria-hidden="true"></i><span>最近状态变化</span></button>
+  <div class="sep"></div>
+  <button type="button" role="menuitemradio" data-mode="custom" onclick="setSortMode('custom',true)"><i data-lucide="check" class="ck" aria-hidden="true"></i><span>自定义顺序</span></button>
+  <button type="button" id="sortAdjust" onclick="enterReorder()"><i data-lucide="move" class="ck" aria-hidden="true"></i><span>调整顺序…</span></button>
+</div>
 <div class="tip-float" id="tipFloat" role="tooltip"></div>
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 <script>
@@ -584,16 +627,16 @@ function statusOf(d){if(d.status==='down')return'down';if(d.age_seconds==null)re
 function render(){
   if(!DATA)return;
   var cards=$('#cards');
-  if(cards)cards.setAttribute('data-timeline',timelineMode());
+  if(cards){cards.setAttribute('data-timeline',timelineMode());cards.classList.toggle('reorder',REORDER);}
   var keepTags={};
   document.querySelectorAll('#cards .tags').forEach(function(el){var tk=el.getAttribute('data-token');if(tk&&el.scrollLeft)keepTags[tk]=el.scrollLeft;});
-  var devs=DATA.devices.filter(function(d){return !d.hidden;}).sort(function(a,b){return (b.is_local?1:0)-(a.is_local?1:0);});
+  var devs=sortedDevices(DATA.devices).filter(function(d){return !d.hidden;});
   var up=devs.filter(function(d){return statusOf(d)==='up';}).length;
   var down=devs.filter(function(d){return['down','late'].indexOf(statusOf(d))>=0;}).length;
   $('#stats').innerHTML='<div class="stat"><span class="num" style="color:var(--blue)">'+devs.length+'</span><span class="lbl">设备</span></div><div class="stat"><span class="num" style="color:var(--green)">'+up+'</span><span class="lbl">在线</span></div><div class="stat"><span class="num" style="color:var(--red)">'+down+'</span><span class="lbl">离线</span></div>';
   var v=(CFG&&CFG.version)?CFG.version:'?';
   $('#foot').innerHTML='© 2026 PulseDeck · v'+v;
-  $('#cards').innerHTML=devs.map(function(d){
+  $('#cards').innerHTML=devs.map(function(d,i){
     var st=statusOf(d);var allEvs=d.events||[];var evs=allEvs.slice(-5).reverse();
     var tags=(d.tags||[]).map(function(t){return '<span class="tag" style="'+tagStyle(t)+'">'+t+'</span>';}).join('');
     var bars='<div class="nohistory">暂无动态</div>';
@@ -612,11 +655,12 @@ function render(){
     }
     var stText=(d.is_local?'本机':(st==='up'?'在线':st==='down'?'离线':st==='late'?'迟到':'未上报'));
     var stDesc=(d.is_local?'服务运行中':(st==='up'?'设备在线':st==='down'?'设备离线':st==='late'?'心跳迟到':'尚未上报'));
-    return'<article class="card" role="article" aria-label="设备 '+d.name+'，状态 '+stDesc+'"><div class="card-head"><span class="card-name" title="'+d.name+'" onclick="openEdit(\''+d.token+'\')" role="button" aria-label="编辑 '+d.name+'">'+d.name+'</span><span class="badge '+st+'" aria-label="状态：'+stDesc+'">'+stText+'</span></div><div class="tags" data-token="'+d.token+'">'+tags+'</div>'+cardTimelines(d,allEvs)+bars+'<div class="card-foot"><button class="iconbtn" onclick="openHistory(\''+d.token+'\')" data-tip="查看全部动态" aria-label="查看全部动态"><i data-lucide="calendar-clock" aria-hidden="true"></i></button><button class="iconbtn" onclick="openEdit(\''+d.token+'\')" data-tip="编辑设备信息" aria-label="编辑设备信息"><i data-lucide="settings-2" aria-hidden="true"></i></button></div></article>';
+    return'<article class="card" role="article" aria-label="设备 '+d.name+'，状态 '+stDesc+'"><div class="card-head"><span class="card-name" title="'+d.name+'" onclick="openEdit(\''+d.token+'\')" role="button" aria-label="编辑 '+d.name+'">'+d.name+'</span><span class="badge '+st+'" aria-label="状态：'+stDesc+'">'+stText+'</span></div><div class="tags" data-token="'+d.token+'">'+tags+'</div>'+cardTimelines(d,allEvs)+bars+cardFoot(d,i,devs.length)+'</article>';
   }).join('');
   icons();
   document.querySelectorAll('#cards .tags').forEach(function(el){var v=keepTags[el.getAttribute('data-token')];if(v)el.scrollLeft=v;});
   updateTagScroll();
+  updateSortBar();
 }
 function updateTagScroll(){
   document.querySelectorAll('.tags').forEach(function(el){
@@ -642,6 +686,119 @@ document.addEventListener('wheel',function(e){
   el.scrollLeft=before+dy;
   if(el.scrollLeft!==before)e.preventDefault();
 },{passive:false});
+var SORT_MODES=['default','status','name','nameDesc','recent','custom'];
+var SORT_LABEL={default:'默认',status:'状态优先',name:'名称 A→Z',nameDesc:'名称 Z→A',recent:'最近变化',custom:'自定义'};
+var REORDER=false;
+function sortMode(){var m=CFG&&CFG.sort_mode;return SORT_MODES.indexOf(m)>=0?m:'default';}
+function lastChangeTs(d){
+  var t=0,evs=d.events||[];
+  if(evs.length)t=evs[evs.length-1].ts||0;
+  if(d.baseline&&d.baseline.ts)t=Math.max(t,d.baseline.ts);
+  return t;
+}
+function byName(a,b){return a.name<b.name?-1:(a.name>b.name?1:0);}
+function sortedDevices(list){
+  var m=sortMode(),arr=(list||[]).slice();
+  if(m==='status'){
+    var rank={down:0,late:1,up:2,new:3};
+    arr.sort(function(a,b){var ra=rank[statusOf(a)],rb=rank[statusOf(b)];return ra!==rb?ra-rb:byName(a,b);});
+  }else if(m==='name'){
+    arr.sort(function(a,b){return a.name.localeCompare(b.name,undefined,{numeric:true,sensitivity:'base'});});
+  }else if(m==='nameDesc'){
+    arr.sort(function(a,b){return b.name.localeCompare(a.name,undefined,{numeric:true,sensitivity:'base'});});
+  }else if(m==='recent'){
+    arr.sort(function(a,b){var d=lastChangeTs(b)-lastChangeTs(a);return d||byName(a,b);});
+  }else if(m==='custom'){
+    arr.sort(function(a,b){var d=(a.sort_order||0)-(b.sort_order||0);return d||byName(a,b);});
+  }else{
+    arr.sort(function(a,b){return (b.is_local?1:0)-(a.is_local?1:0);});
+  }
+  return arr;
+}
+function cardFoot(d,i,total){
+  if(REORDER){
+    return '<div class="card-foot"><button class="iconbtn" onclick="moveDevice(\''+d.token+'\',-1)" data-tip="前移" aria-label="前移 '+d.name+'"'+(i===0?' disabled':'')+'><i data-lucide="chevron-up" aria-hidden="true"></i></button><button class="iconbtn" onclick="moveDevice(\''+d.token+'\',1)" data-tip="后移" aria-label="后移 '+d.name+'"'+(i===total-1?' disabled':'')+'><i data-lucide="chevron-down" aria-hidden="true"></i></button></div>';
+  }
+  return '<div class="card-foot"><button class="iconbtn" onclick="openHistory(\''+d.token+'\')" data-tip="查看全部动态" aria-label="查看全部动态"><i data-lucide="calendar-clock" aria-hidden="true"></i></button><button class="iconbtn" onclick="openEdit(\''+d.token+'\')" data-tip="编辑设备信息" aria-label="编辑设备信息"><i data-lucide="settings-2" aria-hidden="true"></i></button></div>';
+}
+function updateSortBar(){
+  var lb=$('#sortLabel');if(lb)lb.textContent=SORT_LABEL[sortMode()];
+  var bar=$('#sortBar');if(bar)bar.classList.toggle('reorder',REORDER);
+  var hint=$('#sortHint');if(hint)hint.textContent=REORDER?'用箭头调整先后顺序':' ';
+  var done=$('#sortDone');if(done)done.style.display=REORDER?'':'none';
+}
+function closeSortMenu(){var m=$('#sortMenu');if(m)m.classList.remove('open');}
+function openSortMenu(btn){
+  if(!AUTH){showLogin();return;}
+  hideTip();
+  var m=$('#sortMenu'),cur=sortMode();
+  m.querySelectorAll('button[data-mode]').forEach(function(b){
+    b.setAttribute('aria-checked',b.getAttribute('data-mode')===cur?'true':'false');
+  });
+  $('#sortAdjust').style.display=(cur==='custom')?'':'none';
+  m.classList.add('open');
+  if(m.querySelector('i[data-lucide]'))icons();
+  var r=btn.getBoundingClientRect(),mw=m.offsetWidth,mh=m.offsetHeight;
+  var left=Math.max(8,Math.min(r.left,window.innerWidth-mw-8));
+  var top=r.bottom+6;
+  if(top+mh>window.innerHeight-8)top=Math.max(8,r.top-mh-6);
+  m.style.left=left+'px';m.style.top=top+'px';
+}
+async function setSortMode(mode,enter){
+  closeSortMenu();
+  if(!AUTH){showLogin();return;}
+  if(SORT_MODES.indexOf(mode)<0)return;
+  if(mode!==sortMode()){
+    try{
+      var r=await api('/api/config',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({sort_mode:mode})});
+      var j=await r.json();
+      if(!j.ok){toast(j.error||'保存失败');return;}
+    }catch(e){toast('网络错误');return;}
+    if(CFG)CFG.sort_mode=mode;
+  }
+  REORDER=(mode==='custom'&&!!enter);
+  if(DATA)render();
+  toast('排序方式：'+SORT_LABEL[mode]);
+}
+function enterReorder(){
+  closeSortMenu();
+  if(!AUTH){showLogin();return;}
+  if(sortMode()!=='custom'){setSortMode('custom',true);return;}
+  REORDER=true;if(DATA)render();
+}
+function exitReorder(){REORDER=false;if(DATA)render();toast('顺序已保存');}
+async function moveDevice(token,dir){
+  if(!AUTH||!DATA)return;
+  var all=sortedDevices(DATA.devices);
+  var vis=all.filter(function(d){return !d.hidden;});
+  var i=vis.findIndex(function(d){return d.token===token;}),j=i+dir;
+  if(i<0||j<0||j>=vis.length)return;
+  var moved=vis.slice(),tmp=moved[i];moved[i]=moved[j];moved[j]=tmp;
+  var slots=[];all.forEach(function(d,idx){if(!d.hidden)slots.push(idx);});
+  var seq=all.slice();
+  slots.forEach(function(slot,k){seq[slot]=moved[k];});
+  var tokens=seq.map(function(d){return d.token;});
+  seq.forEach(function(d,k){d.sort_order=k;});
+  render();
+  try{
+    var r=await api('/api/reorder',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({tokens:tokens})});
+    var j2=await r.json();
+    if(!j2.ok)toast(j2.error||'保存失败');
+  }catch(e){toast('网络错误');}
+}
+document.addEventListener('click',function(e){
+  var m=$('#sortMenu');
+  if(!m||!m.classList.contains('open'))return;
+  var path=e.composedPath?e.composedPath():[];
+  for(var i=0;i<path.length;i++){
+    var el=path[i];
+    if(el===m||(el&&(el.id==='sortTopBtn'||el.id==='sortChip')))return;
+  }
+  if(m.contains(e.target))return;
+  closeSortMenu();
+});
+window.addEventListener('scroll',closeSortMenu,true);
+window.addEventListener('resize',closeSortMenu);
 function openModal(id){if(!AUTH&&id!=='loginOverlay'){showLogin();return;}hideTip();var el=$('#'+id);el.classList.add('open');icons();if(TOUCH_UI)return;var f=el.querySelector('input:not([readonly]):not([type=hidden]),textarea,select')||el.querySelector('button:not([aria-label="关闭"])');if(f)setTimeout(function(){try{f.focus();}catch(e){}},50);}
 function hideModal(id){$('#'+id).classList.remove('open');}
 function editDirty(){
@@ -674,6 +831,8 @@ document.addEventListener('click',function(e){var pc=$('#delConfirm');if(pc.clas
 document.addEventListener('keydown',function(e){
   if(e.key==='Escape'){
     if(!AUTH)return;
+    var sm=$('#sortMenu');
+    if(sm&&sm.classList.contains('open')){closeSortMenu();return;}
     var open=document.querySelectorAll('.overlay.open');
     if(open.length){
       var top=open[open.length-1];
@@ -1208,7 +1367,7 @@ async function boot(){
   await load();
 }
 if('serviceWorker' in navigator){navigator.serviceWorker.register('/sw.js').catch(function(){});}
-boot();setInterval(load,15000);
+boot();setInterval(function(){if(!REORDER)load();},15000);
 setInterval(function(){
   document.querySelectorAll('.tick[data-ts]').forEach(function(el){
     var ts=parseFloat(el.getAttribute('data-ts'));

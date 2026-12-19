@@ -15,7 +15,8 @@ CREATE TABLE IF NOT EXISTS devices (
     notify INTEGER NOT NULL DEFAULT 1,
     created_at REAL NOT NULL DEFAULT 0,
     is_local INTEGER NOT NULL DEFAULT 0,
-    hidden INTEGER NOT NULL DEFAULT 0
+    hidden INTEGER NOT NULL DEFAULT 0,
+    sort_order INTEGER NOT NULL DEFAULT 0
 );
 CREATE TABLE IF NOT EXISTS events (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -56,6 +57,13 @@ class Store:
                 conn.execute("ALTER TABLE devices ADD COLUMN is_local INTEGER NOT NULL DEFAULT 0")
             if "hidden" not in cols:
                 conn.execute("ALTER TABLE devices ADD COLUMN hidden INTEGER NOT NULL DEFAULT 0")
+            if "sort_order" not in cols:
+                conn.execute("ALTER TABLE devices ADD COLUMN sort_order INTEGER NOT NULL DEFAULT 0")
+            # 首次启用排序字段时，按「本机优先 + 名称」初始化顺序
+            if not conn.execute("SELECT 1 FROM devices WHERE sort_order<>0 LIMIT 1").fetchone():
+                rows = conn.execute("SELECT token FROM devices ORDER BY is_local DESC, name").fetchall()
+                for i, r in enumerate(rows):
+                    conn.execute("UPDATE devices SET sort_order=? WHERE token=?", (i, r[0]))
             conn.commit()
         finally:
             conn.close()
@@ -167,9 +175,29 @@ class Store:
     def add_device(self, token, name, period, grace, tags=None):
         conn = self._conn()
         try:
-            conn.execute("INSERT INTO devices(token,name,period,grace,last_seen,status,tags,created_at) VALUES(?,?,?,?,0,'new',?,?)",
+            conn.execute("INSERT INTO devices(token,name,period,grace,last_seen,status,tags,created_at,sort_order) "
+                         "VALUES(?,?,?,?,0,'new',?,?,(SELECT COALESCE(MAX(sort_order),-1)+1 FROM devices))",
                          (token, name, period, grace, json.dumps(tags or [], ensure_ascii=False), time.time()))
             conn.commit()
+        finally:
+            conn.close()
+
+    def reorder(self, tokens):
+        """按给定顺序重排设备；未列出的设备保持相对顺序排在后面。"""
+        conn = self._conn()
+        try:
+            known = [r["token"] for r in conn.execute("SELECT token FROM devices ORDER BY sort_order, name").fetchall()]
+            known_set = set(known)
+            seen, seq = set(), []
+            for t in (tokens or []):
+                if isinstance(t, str) and t in known_set and t not in seen:
+                    seen.add(t)
+                    seq.append(t)
+            seq += [t for t in known if t not in seen]
+            for i, t in enumerate(seq):
+                conn.execute("UPDATE devices SET sort_order=? WHERE token=?", (i, t))
+            conn.commit()
+            return len(seq)
         finally:
             conn.close()
 

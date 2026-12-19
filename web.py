@@ -55,8 +55,10 @@ class Handler(BaseHTTPRequestHandler):
             with open(os.path.join(ROOT, "manifest.webmanifest"), encoding="utf-8") as f:
                 self._respond(200, f.read(), "application/manifest+json; charset=utf-8")
         elif path == "/sw.js":
+            # 缓存名由 VERSION 注入：发版后自动产生新缓存，旧缓存在 activate 阶段被清掉，无需手工改版本号
             with open(os.path.join(ROOT, "sw.js"), encoding="utf-8") as f:
-                self._respond(200, f.read(), "application/javascript; charset=utf-8")
+                js = f.read().replace("__CACHE_VERSION__", VERSION)
+            self._respond(200, js, "application/javascript; charset=utf-8")
         elif path in ("/icon-offline.png", "/icon-online.png", "/icon-192.png", "/icon-512.png"):
             with open(os.path.join(ROOT, path.lstrip("/")), "rb") as f:
                 data = f.read()
@@ -125,6 +127,7 @@ class Handler(BaseHTTPRequestHandler):
                     "created_at": d.get("created_at", 0),
                     "is_local": is_local,
                     "hidden": int(d.get("hidden", 0)),
+                    "sort_order": int(d.get("sort_order") or 0),
                     "age_seconds": 0 if is_local else (int(time.time() - d["last_seen"]) if d["last_seen"] else None),
                     "baseline": self.store.baseline(d["token"]),
                     "events": [{"kind": e["kind"], "ts": e["ts"], "duration": e["duration"]}
@@ -163,6 +166,7 @@ class Handler(BaseHTTPRequestHandler):
                 "bark_volume": self.cfg.get("bark_volume", 5),
                 "bark_call": self.cfg.get("bark_call", ""),
                 "tag_library": self.store.all_tags(),
+                "sort_mode": self.cfg.get("sort_mode", "default"),
             })
         elif path == "/health":
             self._respond(200, "ok")
@@ -309,9 +313,23 @@ class Handler(BaseHTTPRequestHandler):
                     self._json(400, {"ok": False, "error": "仓库地址必须是 https:// 开头"})
                     return
                 self.cfg["repo_url"] = ru
+            if "sort_mode" in body:
+                sm = body["sort_mode"]
+                if sm not in ("default", "status", "name", "nameDesc", "recent", "custom"):
+                    self._json(400, {"ok": False, "error": "排序方式无效"})
+                    return
+                self.cfg["sort_mode"] = sm
             self._save_config()
             log("CONFIG check_interval=%ss" % self.cfg.get("check_interval"), self.cfg.get("log_file"))
             self._json(200, {"ok": True})
+        elif path == "/api/reorder":
+            tokens = body.get("tokens")
+            if not isinstance(tokens, list) or len(tokens) > 500:
+                self._json(400, {"ok": False, "error": "参数无效"})
+                return
+            n = self.store.reorder(tokens)
+            log("REORDER %d devices" % n, self.cfg.get("log_file"))
+            self._json(200, {"ok": True, "count": n})
         elif path == "/api/hide":
             token = body.get("token", "")
             dev = self.store.device_by_token(token)

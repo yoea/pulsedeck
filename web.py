@@ -59,6 +59,12 @@ class Handler(BaseHTTPRequestHandler):
                     floor = max(3, row["period"] // 4)
                     ok, throttled = self.store.ping(token, dev_name, min_interval=floor)
             if ok:
+                row = self.store.device_by_token(token)
+                if row and row["status"] != "up":
+                    # 首次上报（new→up）或从 down 恢复：记录事件并更新状态
+                    self.store.set_status(token, "up")
+                    if row["status"] == "new":
+                        self.store.add_event(token, "up", ts=time.time())
                 self._json(200, {
                     "success": True,
                     "version": VERSION,
@@ -170,7 +176,7 @@ class Handler(BaseHTTPRequestHandler):
             for t in tags:
                 self.store.add_tag(t)
             self.store.add_device(token, name, period, grace, tags)
-            log("REGISTER %s token=%s" % (name, token), self.cfg.get("log_file"))
+            log("REGISTER %s (%s)" % (name, token), self.cfg.get("log_file"), "ok")
             self._json(200, {"ok": True, "token": token})
         elif path == "/api/settings":
             token = body.get("token", "")
@@ -187,7 +193,7 @@ class Handler(BaseHTTPRequestHandler):
                 for t in tags:
                     self.store.add_tag(t)
                 self.store.set_tags(token, tags)
-            log("SETTINGS %s period=%d grace=%d" % (token, period, grace), self.cfg.get("log_file"))
+            log("SETTINGS %s period=%ds grace=%ds" % (token, period, grace), self.cfg.get("log_file"))
             self._json(200, {"ok": True})
         elif path == "/api/description":
             token = body.get("token", "")
@@ -209,7 +215,7 @@ class Handler(BaseHTTPRequestHandler):
             if not self.store.rename_device(token, name):
                 self._json(404, {"ok": False, "error": "设备不存在"})
                 return
-            log("RENAME %s -> %s" % (token, name), self.cfg.get("log_file"))
+            log("RENAME %s -> %s" % (token, name), self.cfg.get("log_file"), "ok")
             self._json(200, {"ok": True})
         elif path == "/api/reset-token":
             old = body.get("token", "")
@@ -219,7 +225,7 @@ class Handler(BaseHTTPRequestHandler):
             if not self.store.reset_token(old, new):
                 self._json(404, {"ok": False, "error": "设备不存在"})
                 return
-            log("RESET TOKEN %s -> %s" % (old, new), self.cfg.get("log_file"))
+            log("RESET  %s -> %s" % (old, new), self.cfg.get("log_file"), "warn")
             self._json(200, {"ok": True, "token": new})
         elif path == "/api/delete":
             token = body.get("token", "")
@@ -227,7 +233,7 @@ class Handler(BaseHTTPRequestHandler):
             if not name:
                 self._json(404, {"ok": False, "error": "设备不存在"})
                 return
-            log("DELETE %s token=%s" % (name, token), self.cfg.get("log_file"))
+            log("DELETE %s (%s)" % (name, token), self.cfg.get("log_file"), "ok")
             self._json(200, {"ok": True})
         elif path == "/api/config":
             ci = body.get("check_interval")
@@ -260,7 +266,7 @@ class Handler(BaseHTTPRequestHandler):
                     return
                 self.cfg["repo_url"] = ru
             self._save_config()
-            log("CONFIG check_interval=%s" % self.cfg.get("check_interval"), self.cfg.get("log_file"))
+            log("CONFIG check_interval=%ss" % self.cfg.get("check_interval"), self.cfg.get("log_file"))
             self._json(200, {"ok": True})
         elif path == "/api/notify":
             token = body.get("token", "")
@@ -282,11 +288,11 @@ class Handler(BaseHTTPRequestHandler):
             self._json(200, {"ok": True})
         elif path == "/api/clear-strays":
             self.store.clear_strays()
-            log("CLEAR strays", self.cfg.get("log_file"))
+            log("CLEAR strays", self.cfg.get("log_file"), "warn")
             self._json(200, {"ok": True})
         elif path == "/api/clear-events":
             self.store.clear_events()
-            log("CLEAR events", self.cfg.get("log_file"))
+            log("CLEAR events", self.cfg.get("log_file"), "warn")
             self._json(200, {"ok": True})
         elif path == "/api/change-token":
             new = body.get("new_token", "").strip()
@@ -295,7 +301,7 @@ class Handler(BaseHTTPRequestHandler):
                 return
             self.cfg["admin_token"] = new
             self._save_config()
-            log("CHANGE admin_token", self.cfg.get("log_file"))
+            log("CHANGE admin_token", self.cfg.get("log_file"), "warn")
             self._json(200, {"ok": True, "token": new})
         else:
             self._respond(404, "not found")

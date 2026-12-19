@@ -56,7 +56,7 @@ h1{font-size:24px;font-weight:700;letter-spacing:-.02em;margin:0}
 .btn:hover{opacity:.9}.btn.ghost{background:transparent;color:var(--blue)}
 .btn.danger{background:var(--red)}
 .btn.sm{padding:6px 11px;font-size:12px}
-.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:10px;flex:1;min-height:0;grid-auto-rows:256px;align-content:start;overflow-y:auto;padding-right:2px}
+.cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,420px));gap:10px;flex:1;min-height:0;grid-auto-rows:276px;align-content:start;overflow-y:auto;padding-right:2px;justify-content:start;width:100%}
 .card{background:var(--card);border-radius:12px;padding:11px 13px;display:flex;flex-direction:column;min-height:0;overflow:hidden}
 .card-head{display:flex;justify-content:space-between;align-items:flex-start;gap:6px}
 .card-name{font-size:15px;font-weight:600;line-height:1.3;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
@@ -189,26 +189,26 @@ svg.lucide{width:15px;height:15px;stroke-width:2}
   <div class="top">
     <div class="brand"><img src="/icon.svg" alt="" style="width:30px;height:30px;border-radius:8px;flex-shrink:0"><h1>PulseDeck</h1></div>
     <span class="spacer"></span>
-    <div class="stats" id="stats"></div>
-    <button class="iconbtn" id="themeBtn" onclick="cycleTheme()" data-tip="跟随系统" title="跟随系统" aria-label="切换主题"><i data-lucide="monitor"></i></button>
-    <button class="iconbtn" onclick="openSettings()" data-tip="设置" title="设置" aria-label="设置"><i data-lucide="settings"></i></button>
-    <button class="btn" onclick="openAdd()"><i data-lucide="plus"></i>新增设备</button>
+    <div class="stats" id="stats" role="status" aria-live="polite" aria-label="设备统计"></div>
+    <button class="iconbtn" id="themeBtn" onclick="cycleTheme()" data-tip="跟随系统" title="跟随系统" aria-label="切换主题" aria-haspopup="false"><i data-lucide="monitor"></i></button>
+    <button class="iconbtn" onclick="openSettings()" data-tip="设置" title="设置" aria-label="设置" aria-haspopup="dialog"><i data-lucide="settings"></i></button>
+    <button class="btn" onclick="openAdd()" aria-haspopup="dialog"><i data-lucide="plus" aria-hidden="true"></i>新增设备</button>
   </div>
-  <div class="cards" id="cards"></div>
+  <div class="cards" id="cards" role="region" aria-label="设备列表"></div>
   <div class="foot" id="foot"></div>
 </div>
 
-<div class="overlay" id="editOverlay"><div class="modal">
-  <h2>编辑设备信息</h2><p class="desc" id="editName"></p>
-  <label>设备名称</label><input type="text" id="eName" maxlength="60" data-enter="saveSettings()" oninput="onNameInput()">
-  <label>上报 URL</label>
+<div class="overlay" id="editOverlay" role="presentation"><div class="modal" role="dialog" aria-modal="true" aria-labelledby="editTitle">
+  <h2 id="editTitle">编辑设备信息</h2><p class="desc" id="editName"></p>
+  <label for="eName">设备名称</label><input type="text" id="eName" maxlength="60" data-enter="saveSettings()" oninput="onNameInput()">
+  <label for="eUrl">上报 URL</label>
   <div class="urlrow"><input type="text" id="eUrl" readonly onfocus="this.select()" onclick="this.select()"><button class="iconbtn" onclick="copyText(document.getElementById('eUrl').value)" data-tip="复制" title="复制" aria-label="复制"><i data-lucide="copy"></i></button><button class="iconbtn" onclick="resetUrl()" data-tip="重设" title="重设" aria-label="重设"><i data-lucide="refresh-cw"></i></button></div>
   <div id="eUrlHint" style="display:none;font-size:11px;color:var(--orange);margin-top:5px">设备名称已改，上报 URL 已变化，需在设备端更新后才可继续上报</div>
-  <label>设备描述（100 字内）</label>
+  <label for="eDesc">设备描述（100 字内）</label>
   <input type="text" id="eDesc" maxlength="100" placeholder="例如：办公室文件服务器" data-enter="saveSettings()">
-  <label>Period（秒）<span class="lhint">期望心跳间隔，超过这个时间未收到上报开始计时</span></label><input type="number" id="ePeriod" min="10" data-enter="saveSettings()">
-  <label>Grace（秒）<span class="lhint">宽限期，迟到的容忍时间，超过 Period + Grace 判离线</span></label><input type="number" id="eGrace" min="0" data-enter="saveSettings()">
-  <label>标签（最多打 10 个）</label>
+  <label for="ePeriod">Period（秒）<span class="lhint">期望心跳间隔，超过这个时间未收到上报开始计时</span></label><input type="number" id="ePeriod" min="10" data-enter="saveSettings()">
+  <label for="eGrace">Grace（秒）<span class="lhint">宽限期，迟到的容忍时间，超过 Period + Grace 判离线</span></label><input type="number" id="eGrace" min="0" data-enter="saveSettings()">
+  <label id="eTagsLabel">标签（最多打 10 个）</label>
   <div class="tagpicker" id="eTagsSel" style="margin-bottom:6px;padding-bottom:6px;border-bottom:1px solid var(--line)"></div>
   <label style="margin-top:2px;font-size:11px">可选标签</label>
   <div class="tagpicker" id="eTags"></div>
@@ -220,11 +220,11 @@ svg.lucide{width:15px;height:15px;stroke-width:2}
   </div>
 </div></div>
 
-<div class="overlay" id="addOverlay"><div class="modal">
-  <h2>新增设备</h2><p class="desc">只需填一个名字，其余自动生成。</p>
-  <label>设备名称 <span class="req">*</span></label><input type="text" id="aName" placeholder="英文字母、数字、连字符，如 Study-NAS" data-enter="addDevice()">
-  <label>Period（秒）<span class="lhint">默认 300（5 分钟）</span></label><input type="number" id="aPeriod" value="300" min="10" data-enter="addDevice()">
-  <label>Grace（秒）<span class="lhint">默认 120（2 分钟）</span></label><input type="number" id="aGrace" value="120" min="0" data-enter="addDevice()">
+<div class="overlay" id="addOverlay" role="presentation"><div class="modal" role="dialog" aria-modal="true" aria-labelledby="addTitle">
+  <h2 id="addTitle">新增设备</h2><p class="desc">只需填一个名字，其余自动生成。</p>
+  <label for="aName">设备名称 <span class="req">*</span></label><input type="text" id="aName" placeholder="英文字母、数字、连字符，如 Study-NAS" data-enter="addDevice()">
+  <label for="aPeriod">Period（秒）<span class="lhint">默认 300（5 分钟）</span></label><input type="number" id="aPeriod" value="300" min="10" data-enter="addDevice()">
+  <label for="aGrace">Grace（秒）<span class="lhint">默认 120（2 分钟）</span></label><input type="number" id="aGrace" value="120" min="0" data-enter="addDevice()">
   <div class="err" id="aErr"></div>
   <div id="aResult" style="display:none">
     <label>上报 URL</label>
@@ -233,7 +233,7 @@ svg.lucide{width:15px;height:15px;stroke-width:2}
   <div class="actions"><button class="btn ghost" onclick="closeModal('addOverlay')">关闭</button><button class="btn" id="aSubmit" onclick="addDevice()">创建</button></div>
 </div></div>
 
-<div class="overlay" id="histOverlay"><div class="modal hist-modal">
+<div class="overlay" id="histOverlay" role="presentation"><div class="modal hist-modal" role="dialog" aria-modal="true" aria-labelledby="histName">
   <div class="hist-head"><div><h2 id="histName"></h2><p class="desc">全部动态，按日期查看</p></div><button class="iconbtn" onclick="closeModal('histOverlay')" data-tip="关闭" title="关闭" aria-label="关闭"><i data-lucide="x"></i></button></div>
   <div class="hist-body">
     <div class="hist-cal" id="histCal"></div>
@@ -241,28 +241,28 @@ svg.lucide{width:15px;height:15px;stroke-width:2}
   </div>
 </div></div>
 
-<div class="popconfirm" id="delConfirm" role="alertdialog">
-  <div class="pc-title">删除设备</div>
+<div class="popconfirm" id="delConfirm" role="alertdialog" aria-labelledby="delConfirmTitle" aria-describedby="dName">
+  <div class="pc-title" id="delConfirmTitle">删除设备</div>
   <div class="pc-body" id="dName"></div>
   <div class="pc-actions"><button class="btn ghost sm" onclick="closeConfirm()">取消</button><button class="btn danger sm" onclick="doDelete()">确认删除</button></div>
 </div>
 
-<div class="overlay" id="setOverlay"><div class="modal settings-modal">
-  <div class="set-head"><h2>设置</h2><span class="spacer"></span><button class="iconbtn" onclick="closeModal('setOverlay')" data-tip="关闭" title="关闭" aria-label="关闭"><i data-lucide="x"></i></button></div>
+<div class="overlay" id="setOverlay" role="presentation"><div class="modal settings-modal" role="dialog" aria-modal="true" aria-labelledby="setTitle">
+  <div class="set-head"><h2 id="setTitle">设置</h2><span class="spacer"></span><button class="iconbtn" onclick="closeModal('setOverlay')" data-tip="关闭" title="关闭" aria-label="关闭"><i data-lucide="x"></i></button></div>
   <div class="set-body">
-    <div class="set-nav">
-      <div class="set-nav-item active" data-sec="general" onclick="showSec('general')"><i data-lucide="sliders-horizontal"></i>常规</div>
-      <div class="set-nav-item" data-sec="notify" onclick="showSec('notify')"><i data-lucide="bell"></i>通知</div>
-      <div class="set-nav-item" data-sec="data" onclick="showSec('data')"><i data-lucide="database"></i>数据</div>
-      <div class="set-nav-item" data-sec="security" onclick="showSec('security')"><i data-lucide="shield"></i>安全</div>
-      <div class="set-nav-item" data-sec="info" onclick="showSec('info')"><i data-lucide="file-text"></i>信息</div>
-      <div class="set-nav-item" data-sec="about" onclick="showSec('about')"><i data-lucide="info"></i>关于</div>
+    <div class="set-nav" role="tablist" aria-label="设置分类">
+      <button class="set-nav-item active" role="tab" aria-selected="true" data-sec="general" onclick="showSec('general')"><i data-lucide="sliders-horizontal" aria-hidden="true"></i>常规</button>
+      <button class="set-nav-item" role="tab" aria-selected="false" data-sec="notify" onclick="showSec('notify')"><i data-lucide="bell" aria-hidden="true"></i>通知</button>
+      <button class="set-nav-item" role="tab" aria-selected="false" data-sec="data" onclick="showSec('data')"><i data-lucide="database" aria-hidden="true"></i>数据</button>
+      <button class="set-nav-item" role="tab" aria-selected="false" data-sec="security" onclick="showSec('security')"><i data-lucide="shield" aria-hidden="true"></i>安全</button>
+      <button class="set-nav-item" role="tab" aria-selected="false" data-sec="info" onclick="showSec('info')"><i data-lucide="file-text" aria-hidden="true"></i>信息</button>
+      <button class="set-nav-item" role="tab" aria-selected="false" data-sec="about" onclick="showSec('about')"><i data-lucide="info" aria-hidden="true"></i>关于</button>
     </div>
-    <div class="set-pane" id="setPane"></div>
+    <div class="set-pane" id="setPane" role="tabpanel" aria-live="polite"></div>
   </div>
 </div></div>
 
-<div class="toast" id="toast"></div>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
 <script>
 const AUTH="__AUTH_TOKEN__";
 const $=s=>document.querySelector(s);
@@ -285,7 +285,7 @@ function render(){
   var up=devs.filter(function(d){return statusOf(d)==='up';}).length;
   var down=devs.filter(function(d){return['down','late'].indexOf(statusOf(d))>=0;}).length;
   $('#stats').innerHTML='<div class="stat"><span class="num" style="color:var(--blue)">'+devs.length+'</span><span class="lbl">设备</span></div><div class="stat"><span class="num" style="color:var(--green)">'+up+'</span><span class="lbl">在线</span></div><div class="stat"><span class="num" style="color:var(--red)">'+down+'</span><span class="lbl">离线</span></div>';
-  var v=(CFG&&CFG.version)?CFG.version:'1.5.0';
+  var v=(CFG&&CFG.version)?CFG.version:'1.6.0';
   $('#foot').innerHTML='© 2026 PulseDeck · v'+v;
   $('#cards').innerHTML=devs.map(function(d){
     var st=statusOf(d);var evs=d.events.slice(0,5);
@@ -298,14 +298,16 @@ function render(){
         var durTxt = e.duration!=null ? fmtDur(e.duration) : '进行中';
         var cls='bar '+(isUp?'up':'down')+(old?' old':'');
         var dcls='d'+(e.duration==null?' ongoing':'');
-        return'<div class="'+cls+'"><span class="dot '+(isUp?'up':'down')+'"></span><span class="t">'+fmtTime(e.ts)+'</span><span class="ev">'+(isUp?'上线':'离线')+'</span><span class="'+dcls+'">'+durTxt+'</span></div>';
+        return'<div class="'+cls+'" aria-label="'+fmtTime(e.ts)+' '+(isUp?'上线':'离线')+' '+durTxt+'"><span class="dot '+(isUp?'up':'down')+'" aria-hidden="true"></span><span class="t">'+fmtTime(e.ts)+'</span><span class="ev">'+(isUp?'上线':'离线')+'</span><span class="'+dcls+'">'+durTxt+'</span></div>';
       }).join('')+'</div>';
     }
-    return'<div class="card"><div class="card-head"><span class="card-name" title="'+d.name+'">'+d.name+'</span><span class="badge '+st+'">'+(st==='up'?'在线':st==='down'?'离线':st==='late'?'迟到':'未上报')+'</span></div><div class="tags">'+tags+'</div><div class="meta">'+(d.age_seconds==null?'从未上报':'心跳 '+fmtDur(d.age_seconds)+' 前')+'</div>'+bars+'<div class="card-foot"><button class="iconbtn" onclick="openEdit(\''+d.token+'\')" data-tip="编辑设备信息" title="编辑设备信息" aria-label="编辑设备信息"><i data-lucide="settings-2"></i></button></div></div>';
+    var stText=(st==='up'?'在线':st==='down'?'离线':st==='late'?'迟到':'未上报');
+    var stDesc=(st==='up'?'设备在线':st==='down'?'设备离线':st==='late'?'心跳迟到':'尚未上报');
+    return'<article class="card" role="article" aria-label="设备 '+d.name+'，状态 '+stDesc+'"><div class="card-head"><span class="card-name" title="'+d.name+'">'+d.name+'</span><span class="badge '+st+'" aria-label="状态：'+stDesc+'">'+stText+'</span></div><div class="tags">'+tags+'</div><div class="meta">'+(d.age_seconds==null?'从未上报':'心跳 '+fmtDur(d.age_seconds)+' 前')+'</div>'+bars+'<div class="card-foot"><button class="iconbtn" onclick="openEdit(\''+d.token+'\')" data-tip="编辑设备信息" title="编辑设备信息" aria-label="编辑设备信息"><i data-lucide="settings-2" aria-hidden="true"></i></button></div></article>';
   }).join('');
   icons();
 }
-function openModal(id){$('#'+id).classList.add('open');icons();}
+function openModal(id){var el=$('#'+id);el.classList.add('open');icons();var f=el.querySelector('input:not([readonly]),textarea,button');if(f)setTimeout(function(){try{f.focus();}catch(e){}},50);}
 function closeModal(id){$('#'+id).classList.remove('open');}
 document.querySelectorAll('.overlay').forEach(function(o){o.addEventListener('click',function(e){if(e.target===o)closeModal(o.id);});});
 document.addEventListener('click',function(e){var pc=$('#delConfirm');if(pc.classList.contains('open')&&!pc.contains(e.target)&&e.target.closest('[onclick*=askDelete]')===null)pc.classList.remove('open');});
@@ -331,6 +333,8 @@ function applyTheme(t){
   localStorage.setItem('pd_theme',t);
   var b=$('#themeBtn'); if(b){b.setAttribute('data-tip',themeLabel(t));b.setAttribute('title',themeLabel(t));b.setAttribute('aria-label',themeLabel(t));
     var ic=b.querySelector('i'); if(ic)ic.setAttribute('data-lucide',t==='system'?'monitor':t==='light'?'sun':'moon');
+    b.setAttribute('aria-pressed', t==='system'?'false':'true');
+    b.setAttribute('aria-label','当前主题：'+themeLabel(t)+'，点击切换');
     if(window.lucide)lucide.createIcons();}
 }
 function cycleTheme(){
@@ -367,7 +371,7 @@ function renderHistory(){
   for(var d=1;d<=dim;d++){
     var k=yy+'/'+String(mm).padStart(2,'0')+'/'+String(d).padStart(2,'0');
     var has=!!days[k];
-    cells+='<button class="cal-day'+(has?' has':'')+(k===HIST.selDay?' sel':'')+'"'+(has?' onclick="selHistDay(\''+k+'\')"':' disabled')+'>'+d+'</button>';
+    cells+='<button class="cal-day'+(has?' has':'')+(k===HIST.selDay?' sel':'')+'"'+(has?' onclick="selHistDay(\''+k+'\')"':' disabled')+' aria-label="'+yy+'年'+mm+'月'+d+'日'+(has?'，有动态':'，无动态')+'"'+(k===HIST.selDay?' aria-pressed="true"':'')+'>'+d+'</button>';
   }
   cells+='</div>';
   var prev=new Date(yy,mm-2,1),next=new Date(yy,mm,1);
@@ -410,10 +414,10 @@ function renderNotifyList(){
   var box=$('#notifyDevs');if(!box||!DATA)return;
   var allOn=DATA.devices.length>0&&DATA.devices.every(function(d){return d.notify!==0;});
   var allOff=DATA.devices.every(function(d){return d.notify===0;});
-  $('#swAll').checked=allOn; $('#swAll').indeterminate=!(allOn||allOff);
+  $('#swAll').checked=allOn; $('#swAll').indeterminate=!(allOn||allOff); $('#swAll').setAttribute('aria-checked', allOn?'true':(allOff?'false':'mixed'));
   box.innerHTML=DATA.devices.map(function(d){
     var on=(d.notify!==0);
-    return'<div class="set-row"><div><div class="k">'+d.name+'</div></div><label class="sw"><input type="checkbox" '+(on?'checked':'')+' onchange="toggleNotify(\''+d.token+'\',this.checked)"><span class="sw-track"><span class="sw-thumb"></span></span></label></div>';
+    return'<div class="set-row"><div><div class="k">'+d.name+'</div></div><label class="sw"><input type="checkbox" role="switch" aria-checked="'+(on?'true':'false')+'" aria-label="'+d.name+' 通知开关" '+(on?'checked':'')+' onchange="toggleNotify(\''+d.token+'\',this.checked)"><span class="sw-track"><span class="sw-thumb"></span></span></label></div>';
   }).join('');
 }
 async function toggleNotify(token,enabled){
@@ -498,7 +502,7 @@ async function openSettings(){
   try{var r=await api('/api/config');CFG=await r.json();}catch(e){CFG={version:'?',check_interval:30,bark_url:'',tag_library:[]};}
   showSec('general');openModal('setOverlay');render();
 }
-function nav(sec){document.querySelectorAll('.set-nav-item').forEach(function(x){x.classList.toggle('active',x.dataset.sec===sec);});}
+function nav(sec){document.querySelectorAll('.set-nav-item').forEach(function(x){var on=x.dataset.sec===sec;x.classList.toggle('active',on);x.setAttribute('aria-selected',on?'true':'false');});}
 async function showSec(sec){
   nav(sec);var p=$('#setPane');
   if(sec==='general'){
@@ -508,7 +512,7 @@ async function showSec(sec){
       '<div class="set-actions"><button class="btn" onclick="saveGeneral()">保存</button></div>';
   }else if(sec==='notify'){
     p.innerHTML='<p class="hint">设备离线或恢复时通过 Bark 推送到手机。</p>'+
-      '<label>Bark URL</label><input type="text" id="nBark" value="'+(CFG.bark_url||'').replace(/"/g,'&quot;')+'" placeholder="https://push.example.com/yourkey" data-enter="saveBark()">'+
+      '<label for="nBark">Bark URL</label><input type="text" id="nBark" value="'+(CFG.bark_url||'').replace(/"/g,'&quot;')+'" placeholder="https://push.example.com/yourkey" data-enter="saveBark()">'+
       '<div class="set-row"><div><div class="k">通知级别</div><div class="d">离线通知的送达级别</div></div><select id="nLevel"><option value="timeSensitive">timeSensitive（时效性）</option><option value="active">active（普通）</option><option value="passive">passive（静默）</option></select></div>'+
       '<div class="set-row"><div><div class="k">离线提示音</div><div class="d">on 设备离线时的提示音</div></div><input type="text" id="nSound" value="'+(CFG.bark_sound||'').replace(/"/g,'&quot;')+'" placeholder="alarm"></div>'+
       '<div class="set-row"><div><div class="k">通知分组</div><div class="d">手机通知折叠分组名</div></div><input type="text" id="nGroup" value="'+(CFG.bark_group||'').replace(/"/g,'&quot;')+'" placeholder="pulsesdeck"></div>'+
@@ -517,7 +521,7 @@ async function showSec(sec){
       '<div class="set-row"><div><div class="k">点击跳转</div><div class="d">点击通知打开的页面（可空）</div></div><input type="text" id="nClick" value="'+(CFG.bark_click_url||'').replace(/"/g,'&quot;')+'" placeholder="https://..."></div>'+
       '<div class="set-actions"><button class="btn ghost" onclick="saveBark()">保存</button><button class="btn" onclick="testNotify()">发送测试推送</button></div>'+
       '<p class="hint" style="margin-top:8px">关闭后该设备离线/恢复不推送。</p>'+
-      '<div class="set-row"><div><div class="k">全部</div><div class="d">一键开启或关闭所有设备通知</div></div><label class="sw"><input type="checkbox" id="swAll" onchange="toggleAll(this.checked)"><span class="sw-track"><span class="sw-thumb"></span></span></label></div>'+
+      '<div class="set-row"><div><div class="k">全部</div><div class="d">一键开启或关闭所有设备通知</div></div><label class="sw"><input type="checkbox" role="switch" aria-checked="true" id="swAll" aria-label="全部设备通知开关" onchange="toggleAll(this.checked)"><span class="sw-track"><span class="sw-thumb"></span></span></label></div>'+
       '<div id="notifyDevs"></div>';
     renderNotifyList();
   }else if(sec==='data'){

@@ -26,7 +26,7 @@ class Watchdog(threading.Thread):
                     if elapsed > threshold and d["status"] != "down":
                         self.store.set_status(d["token"], "down")
                         self.store.add_event(d["token"], "down", ts=d["last_seen"] + threshold)
-                        log("DOWN %s (last seen %ds ago)" % (d["name"], int(elapsed)), self.cfg.get("log_file"))
+                        log("DOWN  %s  (last seen %ds ago)" % (d["name"], int(elapsed)), self.cfg.get("log_file"), "error")
                         if notify_on:
                             send_bark(self.cfg, "🔴 %s 已关机" % d["name"],
                                       "已超过 %d 秒未收到心跳 —— 发自 PulseDeck" % int(threshold),
@@ -39,7 +39,7 @@ class Watchdog(threading.Thread):
                         self.store.set_status(d["token"], "up")
                         down_dur = self.store.close_open_event(d["token"], now)
                         self.store.add_event(d["token"], "up", ts=now, duration=down_dur)
-                        log("UP %s" % d["name"], self.cfg.get("log_file"))
+                        log("UP    %s" % d["name"], self.cfg.get("log_file"), "ok")
                         if notify_on:
                             send_bark(self.cfg, "🟢 %s 已恢复" % d["name"],
                                       "心跳已恢复 —— 发自 PulseDeck",
@@ -48,7 +48,7 @@ class Watchdog(threading.Thread):
                                       icon=self.cfg.get("bark_icon_online", ""),
                                       url=self.cfg.get("bark_click_url", ""))
             except Exception as e:
-                log("[Watchdog] 异常: %s" % e, self.cfg.get("log_file"))
+                log("WATCHDOG 异常: %s" % e, self.cfg.get("log_file"), "warn")
             self.stop_event.wait(interval)
 
     def stop(self):

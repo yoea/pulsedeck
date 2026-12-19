@@ -1,10 +1,10 @@
 #!/usr/bin/env python3
 """PulseDeck 配置与日志工具。"""
-import os, re
+import os, re, sys
 from datetime import datetime
 
 ROOT = os.path.dirname(os.path.abspath(__file__))
-VERSION = "1.5.0"
+VERSION = "1.6.0"
 
 SAFE_NAME_RE = re.compile(r"^[A-Za-z0-9_-]{1,40}$")
 
@@ -41,9 +41,24 @@ def rotate_log(log_file):
         pass
 
 
-def log(msg, log_file=None):
-    line = "%s %s" % (datetime.now().strftime("%Y-%m-%d %H:%M:%S"), msg)
-    print(line, flush=True)
+class C:
+    """终端 ANSI 颜色；非 TTY 或 NO_COLOR 时全部为空串。"""
+    _on = sys.stdout.isatty() and not os.environ.get("NO_COLOR")
+    RED = "\033[31m" if _on else ""
+    GREEN = "\033[32m" if _on else ""
+    YELLOW = "\033[33m" if _on else ""
+    CYAN = "\033[36m" if _on else ""
+    DIM = "\033[2m" if _on else ""
+    BOLD = "\033[1m" if _on else ""
+    RESET = "\033[0m" if _on else ""
+
+
+def log(msg, log_file=None, level="info"):
+    """level: info(默认) / ok / warn / error。终端带颜色，文件纯文本。"""
+    color = {"ok": C.GREEN, "warn": C.YELLOW, "error": C.RED}.get(level, "")
+    ts = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
+    line = "%s %s" % (ts, msg)
+    print("%s%s%s%s %s%s" % (C.DIM, ts, C.RESET, color, msg, C.RESET), flush=True)
     if log_file:
         try:
             with open(log_file, "a", encoding="utf-8") as f:

@@ -7,7 +7,7 @@ from config import log
 def send_bark(cfg, title, body, level=None, sound=None, icon=None, group=None, url=None):
     url_base = cfg.get("bark_url", "")
     if not url_base:
-        log("[Bark] 未配置 bark_url，跳过", cfg.get("log_file"))
+        log("BARK 未配置 bark_url，跳过", cfg.get("log_file"), "warn")
         return
     try:
         parts = urllib.parse.urlsplit(url_base.rstrip("/"))
@@ -23,8 +23,8 @@ def send_bark(cfg, title, body, level=None, sound=None, icon=None, group=None, u
             headers={"Content-Type": "application/json"}, method="POST")
         with urllib.request.urlopen(req, timeout=10) as resp:
             resp.read()
-        log("[Bark] 已发送: %s" % title, cfg.get("log_file"))
+        log("BARK 已发送: %s" % title, cfg.get("log_file"))
     except Exception as e:
-        log("[Bark] 发送失败: %s" % e, cfg.get("log_file"))
+        log("BARK 发送失败: %s" % e, cfg.get("log_file"), "warn")
 
 

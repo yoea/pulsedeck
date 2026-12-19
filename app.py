@@ -3,7 +3,7 @@
 import argparse, json, os, signal, sys, threading
 from http.server import ThreadingHTTPServer
 
-from config import ROOT, default_log_path, log
+from config import C, ROOT, VERSION, default_log_path, log
 from storage import Store
 from watchdog import Watchdog
 from web import Handler
@@ -23,18 +23,20 @@ def load_config(path):
                 sample = f.read()
             with open(path, "w", encoding="utf-8") as f:
                 f.write(sample)
-            print("未找到配置文件，已从 config.example.json 复制到：%s" % path, flush=True)
-            print("请先编辑该文件，填写 admin_token（必须为随机长串）和 bark_url。", flush=True)
+            print("%s!%s 未找到配置文件，已从 config.example.json 复制到：%s" % (C.YELLOW, C.RESET, path), flush=True)
+            print("%s  请编辑该文件，填写 admin_token（随机长串）和 bark_url。%s" % (C.DIM, C.RESET), flush=True)
         else:
-            raise SystemExit(
-                "错误：未找到配置文件 %s，且没有 config.example.json 可供复制。\n"
-                "请手动创建 config.json，至少包含 host/port/admin_token/bark_url。" % path)
+            print("%s✗%s 未找到配置文件 %s，也没有 config.example.json 可复制。\n"
+                  "%s  请手动创建 config.json（至少 host/port/admin_token/bark_url）。%s"
+                  % (C.RED, C.RESET, path, C.DIM, C.RESET), file=sys.stderr)
+            raise SystemExit(1)
 
     try:
         with open(path, encoding="utf-8") as f:
             cfg = json.load(f)
     except json.JSONDecodeError as e:
-        raise SystemExit("错误：配置文件 %s 不是合法 JSON：%s" % (path, e))
+        print("%s✗%s 配置文件 %s 不是合法 JSON：%s" % (C.RED, C.RESET, path, e), file=sys.stderr)
+        raise SystemExit(1)
 
     token = str(cfg.get("admin_token", "")).strip()
     bark = str(cfg.get("bark_url", "")).strip()
@@ -47,12 +49,12 @@ def load_config(path):
     if not problems:
         return cfg
 
-    print("\n配置校验未通过，无法继续启动：", flush=True)
+    print("%s✗%s 配置校验未通过：%s" % (C.RED, C.RESET, path), file=sys.stderr)
     for p in problems:
-        print("  - %s" % p, flush=True)
-    print("请编辑 %s 后重新运行。" % path, flush=True)
+        print("  %s- %s%s" % (C.YELLOW, p, C.RESET), file=sys.stderr)
+    print("%s  编辑 %s 后重新运行。%s" % (C.DIM, path, C.RESET), file=sys.stderr)
     if sys.stdin.isatty():
-        ans = input("输入 Y 仍以当前配置启动（通知可能无效），其他任意键退出：").strip().lower()
+        ans = input("%s  输入 Y 仍以当前配置启动（通知可能无效），其他键退出：%s" % (C.DIM, C.RESET)).strip().lower()
         if ans != "y":
             raise SystemExit(1)
         return cfg
@@ -85,7 +87,7 @@ def main():
     watchdog = Watchdog(cfg, store)
     watchdog.start()
     server = ThreadingHTTPServer((host, port), Handler)
-    log("PulseDeck 启动 %s:%d · %d 台设备" % (host, port, len(store.all())), log_file)
+    log("PulseDeck v%s 启动  http://%s:%d  设备 %d 台" % (VERSION, host, port, len(store.all())), log_file, "ok")
 
     def shutdown(signum, frame):
         log("收到退出信号", log_file)

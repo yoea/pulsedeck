@@ -39,10 +39,11 @@ PAGE = r"""<!DOCTYPE html>
 <script src="https://cdn.jsdelivr.net/npm/lucide@0.468.0/dist/umd/lucide.min.js"></script>
 <style>
 :root{color-scheme:light dark;--bg:#f2f2f7;--card:#fff;--ink:#1c1c1e;--sub:#6e6e73;--line:#e3e3e8;
---blue:#007aff;--green:#34c759;--orange:#ff9500;--red:#ff3b30;--green-bg:rgba(52,199,89,.12);--red-bg:rgba(255,59,48,.11);--orange-bg:rgba(255,149,0,.13);--blue-bg:rgba(0,122,255,.10)}
+--blue:#007aff;--green:#34c759;--orange:#ff9500;--red:#ff3b30;--green-bg:rgba(52,199,89,.12);--red-bg:rgba(255,59,48,.11);--orange-bg:rgba(255,149,0,.13);--blue-bg:rgba(0,122,255,.10);
+--tl-up:#8fb39f;--tl-down:#d2938c}
 :root[data-theme="light"]{color-scheme:light}
-@media(prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#181818;--card:#252526;--ink:#f5f5f7;--sub:#9d9d9d;--line:#3c3c3c;--blue:#0a84ff;--green:#30d158;--orange:#ff9f0a;--red:#ff453a;--green-bg:rgba(48,209,88,.15);--red-bg:rgba(255,69,58,.15);--orange-bg:rgba(255,159,10,.15);--blue-bg:rgba(10,132,255,.16)}}
-:root[data-theme="dark"]{color-scheme:dark;--bg:#181818;--card:#252526;--ink:#f5f5f7;--sub:#9d9d9d;--line:#3c3c3c;--blue:#0a84ff;--green:#30d158;--orange:#ff9f0a;--red:#ff453a;--green-bg:rgba(48,209,88,.15);--red-bg:rgba(255,69,58,.15);--orange-bg:rgba(255,159,10,.15);--blue-bg:rgba(10,132,255,.16)}
+@media(prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#181818;--card:#252526;--ink:#f5f5f7;--sub:#9d9d9d;--line:#3c3c3c;--blue:#0a84ff;--green:#30d158;--orange:#ff9f0a;--red:#ff453a;--green-bg:rgba(48,209,88,.15);--red-bg:rgba(255,69,58,.15);--orange-bg:rgba(255,159,10,.15);--blue-bg:rgba(10,132,255,.16);--tl-up:#7fa893;--tl-down:#c88b84}}
+:root[data-theme="dark"]{color-scheme:dark;--bg:#181818;--card:#252526;--ink:#f5f5f7;--sub:#9d9d9d;--line:#3c3c3c;--blue:#0a84ff;--green:#30d158;--orange:#ff9f0a;--red:#ff453a;--green-bg:rgba(48,209,88,.15);--red-bg:rgba(255,69,58,.15);--orange-bg:rgba(255,159,10,.15);--blue-bg:rgba(10,132,255,.16);--tl-up:#7fa893;--tl-down:#c88b84}
 :root[data-theme="system"]{color-scheme:light dark}
 *{box-sizing:border-box;scrollbar-width:thin;scrollbar-color:rgba(128,128,128,.42) transparent;touch-action:manipulation}
 *::-webkit-scrollbar{width:6px;height:6px}
@@ -105,8 +106,8 @@ button:focus-visible{outline:2px solid var(--blue);outline-offset:2px}
 .timeline{display:flex;height:12px;border-radius:4px;overflow:hidden;background:var(--line);margin-top:8px;flex-shrink:0}
 .tl-seg{height:100%;min-width:0;box-shadow:inset -1px 0 0 var(--card)}
 .tl-seg:last-child{box-shadow:none}
-.tl-seg.up{background:var(--green)}
-.tl-seg.down{background:var(--red)}
+.tl-seg.up{background:var(--tl-up)}
+.tl-seg.down{background:var(--tl-down)}
 .tl-seg.unknown{background:var(--line)}
 .tl-seg.inferred{background-image:repeating-linear-gradient(135deg,rgba(255,255,255,.34) 0 4px,transparent 4px 8px)}
 .tl-seg.tick{flex:0 0 3px}
@@ -647,6 +648,8 @@ function renderTimeline(evs,span,label,nowKind,base){
   return '<div class="timeline">'+segs.map(function(g){
     var dur=Math.max(0,g.e-g.s);
     var k=g.k, inferred=false, tick=(k&&dur<1);
+    // 结尾这一段一直延伸到「现在」，以当前状态为准，避免与右上角状态徽标不一致
+    if(g.e>=now-1&&nowKind&&k!==null&&k!==nowKind){k=nowKind;}
     if(k===null&&nowKind&&g.e>=now-1){k=nowKind;inferred=true;}
     var tip=fmtStamp(g.s)+' - '+fmtStamp(g.e)+(inferred?'（无历史记录，按当前状态显示）':'')+(tick?'（瞬时）':'');
     return '<span class="tl-seg '+(k||'unknown')+(inferred?' inferred':'')+(tick?' tick':'')+'" style="'+(tick?'flex:0 0 3px':'flex:'+dur.toFixed(3)+' 1 0')+'" data-tip="'+tip+'" data-tip-tap="1"></span>';

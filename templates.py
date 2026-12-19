@@ -33,7 +33,7 @@ PAGE = r"""<!DOCTYPE html>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 128 128'%3E%3Crect x='6' y='6' width='116' height='116' rx='28' fill='%232f7cf6'/%3E%3Cpath d='M18 66H36L44 44L56 88L66 58L72 66H110' fill='none' stroke='%23fff' stroke-width='7' stroke-linecap='round' stroke-linejoin='round'/%3E%3Ccircle cx='110' cy='66' r='8' fill='%2334c759'/%3E%3C/svg%3E">
 <title>PulseDeck · 设备在线脉搏台</title>
 <link rel="manifest" href="/manifest.webmanifest">
-<meta name="theme-color" content="#2f7cf6">
+<meta name="theme-color" id="themeMeta" content="#2f7cf6">
 <link rel="apple-touch-icon" href="/icon-192.png">
 <script src="https://cdn.jsdelivr.net/npm/lucide@0.468.0/dist/umd/lucide.min.js"></script>
 <style>
@@ -592,6 +592,8 @@ function applyTheme(t){
   if(!THEMES.includes(t))t='system';
   document.documentElement.setAttribute('data-theme',t);
   localStorage.setItem('pd_theme',t);
+  var m=$('#themeMeta');
+  if(m)m.setAttribute('content',t==='dark'?'#181818':(t==='light'?'#2f7cf6':(window.matchMedia&&window.matchMedia('(prefers-color-scheme: dark)').matches?'#181818':'#2f7cf6')));
   [['system','#themeSystem'],['light','#themeLight'],['dark','#themeDark']].forEach(function(p){
     var b=$(p[1]); if(!b)return;
     var on=(p[0]===t);
@@ -600,6 +602,7 @@ function applyTheme(t){
   });
   if(window.lucide)lucide.createIcons();
 }
+if(window.matchMedia){var _mq=window.matchMedia('(prefers-color-scheme: dark)');var _onMq=function(){if((localStorage.getItem('pd_theme')||'system')==='system')applyTheme('system');};if(_mq.addEventListener)_mq.addEventListener('change',_onMq);else if(_mq.addListener)_mq.addListener(_onMq);}
 function setTheme(t){applyTheme(t);}
 var HIST={token:'',all:[],ym:'',selDay:''};
 function histKey(ts){var d=new Date(ts*1000);return d.getFullYear()+'/'+String(d.getMonth()+1).padStart(2,'0')+'/'+String(d.getDate()).padStart(2,'0');}

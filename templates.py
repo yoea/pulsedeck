@@ -40,10 +40,10 @@ PAGE = r"""<!DOCTYPE html>
 <style>
 :root{color-scheme:light dark;--bg:#f2f2f7;--card:#fff;--ink:#1c1c1e;--sub:#6e6e73;--line:#e3e3e8;
 --blue:#007aff;--green:#34c759;--orange:#ff9500;--red:#ff3b30;--green-bg:rgba(52,199,89,.12);--red-bg:rgba(255,59,48,.11);--orange-bg:rgba(255,149,0,.13);--blue-bg:rgba(0,122,255,.10);
---tl-up:#8fb39f;--tl-down:#d2938c}
+--tl-up:#2ed8a0;--tl-down:#ff6f91}
 :root[data-theme="light"]{color-scheme:light}
-@media(prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#181818;--card:#252526;--ink:#f5f5f7;--sub:#9d9d9d;--line:#3c3c3c;--blue:#0a84ff;--green:#30d158;--orange:#ff9f0a;--red:#ff453a;--green-bg:rgba(48,209,88,.15);--red-bg:rgba(255,69,58,.15);--orange-bg:rgba(255,159,10,.15);--blue-bg:rgba(10,132,255,.16);--tl-up:#7fa893;--tl-down:#c88b84}}
-:root[data-theme="dark"]{color-scheme:dark;--bg:#181818;--card:#252526;--ink:#f5f5f7;--sub:#9d9d9d;--line:#3c3c3c;--blue:#0a84ff;--green:#30d158;--orange:#ff9f0a;--red:#ff453a;--green-bg:rgba(48,209,88,.15);--red-bg:rgba(255,69,58,.15);--orange-bg:rgba(255,159,10,.15);--blue-bg:rgba(10,132,255,.16);--tl-up:#7fa893;--tl-down:#c88b84}
+@media(prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#181818;--card:#252526;--ink:#f5f5f7;--sub:#9d9d9d;--line:#3c3c3c;--blue:#0a84ff;--green:#30d158;--orange:#ff9f0a;--red:#ff453a;--green-bg:rgba(48,209,88,.15);--red-bg:rgba(255,69,58,.15);--orange-bg:rgba(255,159,10,.15);--blue-bg:rgba(10,132,255,.16);--tl-up:#3be3ae;--tl-down:#ff7d9c}}
+:root[data-theme="dark"]{color-scheme:dark;--bg:#181818;--card:#252526;--ink:#f5f5f7;--sub:#9d9d9d;--line:#3c3c3c;--blue:#0a84ff;--green:#30d158;--orange:#ff9f0a;--red:#ff453a;--green-bg:rgba(48,209,88,.15);--red-bg:rgba(255,69,58,.15);--orange-bg:rgba(255,159,10,.15);--blue-bg:rgba(10,132,255,.16);--tl-up:#3be3ae;--tl-down:#ff7d9c}
 :root[data-theme="system"]{color-scheme:light dark}
 *{box-sizing:border-box;scrollbar-width:thin;scrollbar-color:rgba(128,128,128,.42) transparent;touch-action:manipulation}
 *::-webkit-scrollbar{width:6px;height:6px}
@@ -669,6 +669,8 @@ var OS_TAG_MAP=[
   ['windows',['windows','win','win7','win8','win10','win11','winxp','winserver','windowsserver','microsoft']],
   ['macos',['macos','mac','osx','macosx','apple','macbook','imac','macmini','macstudio']],
   ['android',['android','安卓']],
+  /* Armbian 没有专属图标，它基于 Debian，单独排在 Ubuntu 之前，避免被 Ubuntu 标签抢先匹配 */
+  ['debian',['armbian']],
   ['ubuntu',['ubuntu','乌班图']],
   ['debian',['debian','raspbian','树莓派']],
   ['centos',['centos','rhel','redhat','redhatlinux','tencentos','alinux','rockylinux','almalinux','openeuler','anolis','lifsea']],

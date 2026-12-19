@@ -71,7 +71,7 @@ h1{font-size:24px;font-weight:700;letter-spacing:-.02em;margin:0}
 .created-at{font-size:11px;color:var(--sub);margin-top:4px}
 .confirm-modal{max-width:400px}
 .login-overlay{z-index:40}
-.login-modal{max-width:360px}
+.login-modal{max-width:360px;overflow-x:hidden}
 .login-modal input{font-size:16px}
 .vh{position:absolute!important;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
 .login-modal img{flex-shrink:0}

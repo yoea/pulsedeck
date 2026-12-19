@@ -4,7 +4,8 @@ import os, re, sys
 from datetime import datetime
 
 ROOT = os.path.dirname(os.path.abspath(__file__))
-VERSION = "2.1.0"
+with open(os.path.join(ROOT, "VERSION"), encoding="utf-8") as _f:
+    VERSION = _f.read().strip()
 
 SAFE_NAME_RE = re.compile(r"^[A-Za-z0-9_-]{1,40}$")
 SAFE_TAG_RE = re.compile(r"^[\w\u4e00-\u9fff-]{1,20}$")

@@ -71,13 +71,13 @@ http://<host>:<port>/ping/<设备名>/<16位ID>
 设备端定时 GET 这个 URL 即可。成功返回：
 
 ```json
-{"success": true, "version": "1.6.3", "time": "2026-12-19T22:47:00"}
+{"success": true, "version": "2.2.0", "time": "2026-12-19T22:47:00"}
 ```
 
 失败返回 HTTP 404：
 
 ```json
-{"success": false, "error": "unknown device", "version": "1.6.3", "time": "..."}
+{"success": false, "error": "unknown device", "version": "2.2.0", "time": "..."}
 ```
 
 设备名和 ID 必须同时匹配。同一设备在 `max(3s, period/4)` 内的重复上报会被忽略，不计入失联记录。

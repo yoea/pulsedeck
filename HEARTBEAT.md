@@ -113,7 +113,7 @@ Invoke-RestMethod -Uri '<BASE>/ping/<设备名>/<TOKEN>'
 预期返回：
 
 ```json
-{"success": true, "version": "1.6.3", "time": "..."}
+{"success": true, "version": "2.2.0", "time": "..."}
 ```
 
 查看已创建的任务：

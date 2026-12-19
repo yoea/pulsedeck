@@ -380,7 +380,7 @@ h1{font-size:19px;font-weight:700;letter-spacing:-.02em;margin:0}
 .btn:hover{opacity:.9}.btn.ghost{background:transparent;color:var(--blue)}
 .btn.danger{background:var(--red)}
 .btn.sm{padding:5px 10px;font-size:11px}
-.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:10px;flex:1;min-height:0;grid-auto-rows:132px;align-content:start;overflow-y:auto;padding-right:2px}
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:10px;flex:1;min-height:0;grid-auto-rows:256px;align-content:start;overflow-y:auto;padding-right:2px}
 .card{background:var(--card);border-radius:12px;padding:11px 13px;display:flex;flex-direction:column;min-height:0;overflow:hidden}
 .card-head{display:flex;justify-content:space-between;align-items:flex-start;gap:6px}
 .card-name{font-size:12.5px;font-weight:600;line-height:1.3;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}

@@ -390,9 +390,11 @@ button:focus-visible{outline:2px solid var(--blue);outline-offset:2px}
 .set-row .k{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .set-row>div:first-child{min-width:0;flex:1 1 auto}
 .set-row .d{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.set-row input{max-width:230px}
 .set-row .seg{flex-shrink:0}
-.set-row select{flex:0 1 190px;min-width:120px;max-width:190px}
+.set-row select,.set-row input:not([type=checkbox]){width:190px;flex:0 0 190px;max-width:190px;min-width:0}
+.set-row input[type=number]{width:96px;flex:0 0 96px}
+.set-row input.wide{width:290px;flex:0 1 290px;max-width:100%}
+.set-quick{display:flex;justify-content:flex-end;margin:-6px 0 12px}
 .tok-mask{font-size:15px;letter-spacing:2px;color:var(--sub);user-select:none;white-space:nowrap;flex-shrink:0}
 .path-val{font:11px ui-monospace,Consolas,monospace;color:var(--sub);white-space:nowrap;min-width:0;max-width:100%;overflow-x:auto;overflow-y:hidden;scrollbar-width:none;-ms-overflow-style:none;-webkit-overflow-scrolling:touch}
 .path-val::-webkit-scrollbar{display:none}
@@ -470,7 +472,8 @@ svg.lucide{width:15px;height:15px;stroke-width:2}
   .set-row .d{white-space:normal}
   .set-row{flex-wrap:wrap;gap:8px}
   .set-row>input:not([type=checkbox]):not([type=number]){max-width:none;width:100%;flex-basis:100%}
-  .set-row>input[type=number]{max-width:120px}
+  .set-row input.wide{width:100%;flex-basis:100%;max-width:none}
+  .set-row select{width:100%;flex:0 0 100%;max-width:100%}
   .hist-modal{max-height:min(560px,90vh);max-height:min(560px,90dvh)}
   .hist-body{flex-direction:column;gap:12px;padding:12px 16px}
   .hist-cal{width:100%;display:flex;flex-direction:column;align-items:center}
@@ -558,7 +561,7 @@ svg.lucide{width:15px;height:15px;stroke-width:2}
     <button class="iconbtn sort-top" id="sortTopBtn" onclick="openSortMenu(this)" data-tip="排序方式" aria-label="排序方式" aria-haspopup="menu"><i data-lucide="arrow-up-down"></i></button>
     <button class="iconbtn refresh-top" onclick="manualCheck()" data-tip="立即检查" aria-label="立即检查"><i data-lucide="refresh-cw"></i></button>
     <button class="iconbtn" onclick="openSettings()" data-tip="设置" aria-label="设置" aria-haspopup="dialog"><i data-lucide="settings"></i></button>
-    <button class="btn" onclick="openAdd()" aria-haspopup="dialog" aria-label="新增设备"><i data-lucide="plus" aria-hidden="true"></i><span class="btn-label">新增设备</span></button>
+    
     </div>
   </div>
   <div class="sort-bar" id="sortBar">
@@ -1432,7 +1435,7 @@ async function showSec(sec){
   p.scrollTop=0;
   if(sec==='general'){
     var curT=localStorage.getItem('pd_theme')||'system';
-    p.innerHTML='<p class="hint">服务运行参数与外观，修改后立即生效。</p>'+
+    p.innerHTML='<p class="hint">服务运行参数与外观，修改后立即生效。</p>'+'<div class="set-quick"><button class="btn" onclick="closeModal(&#39;setOverlay&#39;);openAdd()"><i data-lucide="plus" aria-hidden="true"></i><span>新增设备</span></button></div>'+
       '<div class="set-group"><div class="sg-title">外观</div>'+
       '<div class="set-row"><div><div class="k">主题</div><div class="d">跟随系统或指定深浅色，仅本机保存</div></div><div class="seg" role="group" aria-label="主题"><button type="button" class="seg-opt'+(curT==='system'?' on':'')+'" data-theme-opt="system" aria-pressed="'+(curT==='system'?'true':'false')+'" onclick="setTheme(\'system\')">跟随系统</button><button type="button" class="seg-opt'+(curT==='light'?' on':'')+'" data-theme-opt="light" aria-pressed="'+(curT==='light'?'true':'false')+'" onclick="setTheme(\'light\')">浅色</button><button type="button" class="seg-opt'+(curT==='dark'?' on':'')+'" data-theme-opt="dark" aria-pressed="'+(curT==='dark'?'true':'false')+'" onclick="setTheme(\'dark\')">深色</button></div></div>'+
       '<div class="set-row col"><div><div class="k">配色方案</div><div class="d">整套界面配色，浅色与深色各记一套</div></div>'+schemePicker()+'</div>'+'<div class="set-row"><div><div class="k">卡片默认显示</div><div class="d">默认展开或折叠</div></div><select id="gFold"><option value="expanded"'+(foldDefault()==='expanded'?' selected':'')+'>默认全部展开</option><option value="collapsed"'+(foldDefault()==='collapsed'?' selected':'')+'>默认全部折叠</option></select></div>'+
@@ -1447,7 +1450,7 @@ async function showSec(sec){
   }else if(sec==='notify'){
     p.innerHTML='<p class="hint">设备离线或恢复时通过 Bark 推送到手机。</p>'+
       '<div class="set-group"><div class="sg-title">推送目标</div>'+
-      '<div class="set-row"><div><div class="k">Bark URL</div><div class="d">包含设备 key 的完整地址</div></div><input type="text" id="nBark" value="'+(CFG.bark_url||'').replace(/"/g,'&quot;')+'" placeholder="https://push.example.com/yourkey" data-enter="saveBark()" style="flex:1;max-width:none"></div>'+
+      '<div class="set-row"><div><div class="k">Bark URL</div><div class="d">包含设备 key 的完整地址</div></div><input type="text" id="nBark" value="'+(CFG.bark_url||'').replace(/"/g,'&quot;')+'" placeholder="https://push.example.com/yourkey" data-enter="saveBark()" class="wide"></div>'+
       '</div>'+
       '<div class="set-group"><div class="sg-title">提醒方式</div>'+
       '<div class="set-row"><div><div class="k">通知级别</div><div class="d">离线通知的送达级别</div></div><select id="nLevel" onchange="onLevelChange()"><option value="timeSensitive"'+(CFG.bark_level==='timeSensitive'?' selected':'')+'>timeSensitive · 时效性</option><option value="active"'+(CFG.bark_level==='active'?' selected':'')+'>active · 普通</option><option value="passive"'+(CFG.bark_level==='passive'?' selected':'')+'>passive · 静默</option><option value="critical"'+(CFG.bark_level==='critical'?' selected':'')+'>critical · 重要警告</option></select></div>'+
@@ -1456,12 +1459,12 @@ async function showSec(sec){
       '<div class="set-row"><div><div class="k">循环响铃</div><div class="d">响铃 30 秒，仅 critical 生效</div></div><label class="sw"><input type="checkbox" role="switch" aria-checked="'+(CFG.bark_call==='1'?'true':'false')+'" id="nCall" aria-label="循环响铃"'+(CFG.bark_call==='1'?' checked':'')+'><span class="sw-track"><span class="sw-thumb"></span></span></label></div>'+
       '</div>'+
       '<div class="set-row"><div><div class="k">提示音</div><div class="d">通知铃声，留空用 App 默认</div></div><select id="nSound">'+soundOptions()+'</select></div>'+
-      '<div class="set-row"><div><div class="k">通知分组</div><div class="d">通知中心的折叠分组</div></div><input type="text" id="nGroup" value="'+(CFG.bark_group||'').replace(/"/g,'&quot;')+'" placeholder="pulsesdeck"></div>'+
+      '<div class="set-row"><div><div class="k">通知分组</div><div class="d">通知中心的折叠分组</div></div><input type="text" id="nGroup" maxlength="40" value="'+(CFG.bark_group||'').replace(/"/g,'&quot;')+'" placeholder="pulsesdeck"></div>'+
       '</div>'+
       '<div class="set-group"><div class="sg-title">可选增强</div>'+
-      '<div class="set-row"><div><div class="k">离线图标</div><div class="d">离线通知的图标 URL，可留空</div></div><input type="text" id="nIconOff" placeholder="https://..." value="'+(CFG.bark_icon_offline||'').replace(/"/g,'&quot;')+'"></div>'+
-      '<div class="set-row"><div><div class="k">在线图标</div><div class="d">恢复通知的图标 URL，可留空</div></div><input type="text" id="nIconOn" placeholder="https://..." value="'+(CFG.bark_icon_online||'').replace(/"/g,'&quot;')+'"></div>'+
-      '<div class="set-row"><div><div class="k">点击跳转</div><div class="d">点击通知打开的页面，可空</div></div><input type="text" id="nClick" value="'+(CFG.bark_click_url||'').replace(/"/g,'&quot;')+'" placeholder="https://..."></div>'+
+      '<div class="set-row"><div><div class="k">离线图标</div><div class="d">离线通知的图标 URL，可留空</div></div><input type="text" id="nIconOff" class="wide" placeholder="https://..." value="'+(CFG.bark_icon_offline||'').replace(/"/g,'&quot;')+'"></div>'+
+      '<div class="set-row"><div><div class="k">在线图标</div><div class="d">恢复通知的图标 URL，可留空</div></div><input type="text" id="nIconOn" class="wide" placeholder="https://..." value="'+(CFG.bark_icon_online||'').replace(/"/g,'&quot;')+'"></div>'+
+      '<div class="set-row"><div><div class="k">点击跳转</div><div class="d">点击通知打开的页面，可空</div></div><input type="text" id="nClick" class="wide" value="'+(CFG.bark_click_url||'').replace(/"/g,'&quot;')+'" placeholder="https://..."></div>'+
       '</div>'+
       '<div class="set-actions"><button class="btn" onclick="saveBark()">保存并关闭</button><button class="btn ghost" onclick="testNotify()">发送测试推送</button></div>'+
       '<div class="set-group" style="margin-top:24px"><div class="sg-title">设备通知开关</div><p class="hint">关闭后该设备不推送离线/恢复通知，状态仍照常记录。</p>'+

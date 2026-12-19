@@ -4,7 +4,7 @@ import hmac, ipaddress, json, os, re, secrets, time, urllib.parse
 from datetime import datetime
 from http.server import BaseHTTPRequestHandler
 
-from config import ROOT, VERSION, log, valid_name, valid_tag
+from config import ROOT, VERSION, log, valid_name, valid_tag, TIMELINE_MODES
 from notify import send_bark
 from templates import PAGE
 
@@ -160,6 +160,7 @@ class Handler(BaseHTTPRequestHandler):
             self._json(200, {
                 "version": VERSION,
                 "check_interval": self.cfg.get("check_interval", 30),
+                "timeline_mode": self.cfg.get("timeline_mode", "both"),
                 "bark_url": self.cfg.get("bark_url", ""),
                 "config_path": self.cfg.get("_config_path", ""),
                 "db_path": self.cfg.get("_db_path", ""),
@@ -291,6 +292,12 @@ class Handler(BaseHTTPRequestHandler):
                     self._json(400, {"ok": False, "error": "探测间隔至少 10 秒"})
                     return
                 self.cfg["check_interval"] = ci
+            if "timeline_mode" in body:
+                tm = str(body["timeline_mode"]).strip()
+                if tm not in TIMELINE_MODES:
+                    self._json(400, {"ok": False, "error": "时间条模式无效"})
+                    return
+                self.cfg["timeline_mode"] = tm
             if bu is not None:
                 bu = bu.strip()
                 if bu and not bu.startswith("https://"):

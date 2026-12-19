@@ -460,6 +460,12 @@ function renderTimeline(evs,span,label){
     return '<span class="tl-seg '+(g.k||'unknown')+'" style="width:'+w+'%"></span>';
   }).join('')+'</div><div class="tl-legend"><span>'+label+'前</span><span>现在</span></div>';
 }
+function localTimeline(label){return'<div class="timeline" title="本机随服务在线"><span class="tl-seg up" style="width:100%"></span></div><div class="tl-legend"><span>'+label+'</span><span>现在</span></div>';}
+function cardTimelines(d,allEvs){
+  var mode=(CFG&&CFG.timeline_mode)||'both';
+  if(d.is_local)return(mode!=='1h'?localTimeline('服务启动'):'')+(mode!=='24h'?localTimeline('1小时前'):'');
+  return(mode!=='1h'?renderTimeline(allEvs,86400,'24小时'):'')+(mode!=='24h'?renderTimeline(allEvs,3600,'1小时'):'');
+}
 function statusOf(d){if(d.status==='down')return'down';if(d.age_seconds==null)return'new';if(d.age_seconds>d.period+d.grace)return'late';return'up';}
 function render(){
   if(!DATA)return;
@@ -485,7 +491,7 @@ function render(){
     }
     var stText=(d.is_local?'本机':(st==='up'?'在线':st==='down'?'离线':st==='late'?'迟到':'未上报'));
     var stDesc=(st==='up'?'设备在线':st==='down'?'设备离线':st==='late'?'心跳迟到':'尚未上报');
-    return'<article class="card" role="article" aria-label="设备 '+d.name+'，状态 '+stDesc+'"><div class="card-head"><span class="card-name" title="'+d.name+'" onclick="openEdit(\''+d.token+'\')" role="button" aria-label="编辑 '+d.name+'">'+d.name+'</span><span class="badge '+st+'" aria-label="状态：'+stDesc+'">'+stText+'</span></div><div class="tags">'+tags+'</div><div class="meta">'+(d.is_local?'服务运行中 · 自动在线':(d.age_seconds==null?'从未上报':'心跳 '+fmtDur(d.age_seconds)+' 前'))+'</div>'+(d.is_local?'<div class="timeline" title="本机随服务在线"><span class="tl-seg up" style="width:100%"></span></div><div class="tl-legend"><span>服务启动</span><span>现在</span></div><div class="timeline" title="本机随服务在线"><span class="tl-seg up" style="width:100%"></span></div><div class="tl-legend"><span>1小时前</span><span>现在</span></div>':renderTimeline(allEvs,86400,'24小时')+renderTimeline(allEvs,3600,'1小时'))+bars+'<div class="card-foot"><button class="iconbtn" onclick="openEdit(\''+d.token+'\')" data-tip="编辑设备信息" aria-label="编辑设备信息"><i data-lucide="settings-2" aria-hidden="true"></i></button></div></article>';
+    return'<article class="card" role="article" aria-label="设备 '+d.name+'，状态 '+stDesc+'"><div class="card-head"><span class="card-name" title="'+d.name+'" onclick="openEdit(\''+d.token+'\')" role="button" aria-label="编辑 '+d.name+'">'+d.name+'</span><span class="badge '+st+'" aria-label="状态：'+stDesc+'">'+stText+'</span></div><div class="tags">'+tags+'</div><div class="meta">'+(d.is_local?'服务运行中 · 自动在线':(d.age_seconds==null?'从未上报':'心跳 '+fmtDur(d.age_seconds)+' 前'))+'</div>'+cardTimelines(d,allEvs)+bars+'<div class="card-foot"><button class="iconbtn" onclick="openEdit(\''+d.token+'\')" data-tip="编辑设备信息" aria-label="编辑设备信息"><i data-lucide="settings-2" aria-hidden="true"></i></button></div></article>';
   }).join('');
   icons();
 }
@@ -808,6 +814,7 @@ async function showSec(sec){
   if(sec==='general'){
     p.innerHTML='<p class="hint">服务运行参数，修改后立即生效。</p>'+
       '<div class="set-row"><div><div class="k">探测间隔</div><div class="d">看门狗扫描周期，秒</div></div><input type="number" id="gCi" min="10" data-enter="saveGeneral()" value="'+(CFG.check_interval||30)+'"></div>'+
+      '<div class="set-row"><div><div class="k">卡片时间条</div><div class="d">设备卡片上的在线状态时间条</div></div><select id="gTimeline" data-enter="saveGeneral()"><option value="both"'+(CFG.timeline_mode==='both'?' selected':'')+'>24 小时 + 1 小时</option><option value="24h"'+(CFG.timeline_mode==='24h'?' selected':'')+'>仅 24 小时</option><option value="1h"'+(CFG.timeline_mode==='1h'?' selected':'')+'>仅 1 小时</option></select></div>'+
       '<div class="set-row"><div><div class="k">基础 URL</div><div class="d">上报地址前缀，留空用当前访问地址</div></div><input type="text" id="gBase" data-enter="saveGeneral()" value="'+((CFG.base_url||'').replace(/"/g,'&quot;'))+'" placeholder="http://本机IP:端口"></div>'+
       '<div class="set-row"><div><div class="k">显示本机设备</div><div class="d">本机随服务在线，隐藏后不显示在面板</div></div><label class="sw"><input type="checkbox" role="switch" aria-checked="false" id="gShowLocal" aria-label="显示本机设备" onchange="toggleShowLocal(this.checked)"'+((DATA&&DATA.devices.some(function(d){return d.is_local&&!d.hidden;}))?' checked':'')+'><span class="sw-track"><span class="sw-thumb"></span></span></label></div>'+
       '<div class="set-actions"><button class="btn" onclick="saveGeneral()">保存并关闭</button></div>';
@@ -878,12 +885,13 @@ async function saveGeneral(){
   if(!(ci>=10)){toast('探测间隔至少 10 秒');return;}
   var base=$('#gBase')?$('#gBase').value.trim():'';
   var oldBase=CFG.base_url||'';
-  var body={check_interval:ci};
+  var body={check_interval:ci,timeline_mode:$('#gTimeline')?$('#gTimeline').value:'both'};
   if(base||oldBase) body.base_url=base;
   var r=await api('/api/config',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});
   var j=await r.json();
   if(!j.ok){toast(j.error||'失败');return;}
-  CFG.check_interval=ci;CFG.base_url=base;
+  CFG.check_interval=ci;CFG.base_url=base;CFG.timeline_mode=body.timeline_mode;
+  if(DATA)render();
   toast('已保存');
   if(base!==oldBase){
     await askConfirm('基础 URL 已更新','所有设备的上报 URL 前缀已变化，设备端定时任务里的地址需要同步更新，否则会停止上报。请到每台设备编辑弹窗复制新的上报 URL。','我知道了');

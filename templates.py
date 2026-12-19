@@ -324,8 +324,12 @@ svg.lucide{width:15px;height:15px;stroke-width:2}
   .about-grid{grid-template-columns:1fr}
   .tag-move{width:26px;height:26px;font-size:14px;padding:0}
   .popconfirm{width:min(280px,calc(100vw - 24px))}
-  .sort-top{display:none}
-  .sort-bar{display:flex}
+  .refresh-top{display:none}
+  .sort-top{display:inline-flex}
+  .sort-bar{display:none}
+  .sort-bar.reorder{display:flex}
+  .sort-bar.reorder .sort-chip{display:none}
+  .sort-bar .hint{flex:1}
   .sort-chip{min-height:38px}
   .sortmenu{min-width:0;width:min(260px,calc(100vw - 24px))}
   .toast{bottom:calc(16px + env(safe-area-inset-bottom));max-width:calc(100vw - 24px);text-align:center}
@@ -383,7 +387,7 @@ svg.lucide{width:15px;height:15px;stroke-width:2}
     <button class="theme-opt" id="themeDark" onclick="setTheme('dark')" data-tip="深色" aria-label="深色"><i data-lucide="moon"></i></button>
   </div>
     <button class="iconbtn sort-top" id="sortTopBtn" onclick="openSortMenu(this)" data-tip="排序方式" aria-label="排序方式" aria-haspopup="menu"><i data-lucide="arrow-up-down"></i></button>
-    <button class="iconbtn" onclick="manualCheck()" data-tip="立即检查" aria-label="立即检查"><i data-lucide="refresh-cw"></i></button>
+    <button class="iconbtn refresh-top" onclick="manualCheck()" data-tip="立即检查" aria-label="立即检查"><i data-lucide="refresh-cw"></i></button>
     <button class="iconbtn" onclick="openSettings()" data-tip="设置" aria-label="设置" aria-haspopup="dialog"><i data-lucide="settings"></i></button>
     <button class="btn" onclick="openAdd()" aria-haspopup="dialog" aria-label="新增设备"><i data-lucide="plus" aria-hidden="true"></i><span class="btn-label">新增设备</span></button>
     </div>
@@ -419,7 +423,7 @@ svg.lucide{width:15px;height:15px;stroke-width:2}
   <div class="err" id="eErr"></div>
   <div class="actions">
     <button class="iconbtn danger-icon" id="eDeleteBtn" onclick="askDelete(this)" data-tip="删除设备" aria-label="删除设备"><i data-lucide="trash-2"></i></button>
-    <button class="btn ghost sm" id="eHideBtn" onclick="hideLocal()" style="display:none"><i data-lucide="eye-off"></i>隐藏本机</button>
+    <button class="btn ghost sm" id="eHideBtn" onclick="hideLocal()" style="display:none"><i data-lucide="eye-off"></i>隐藏服务端</button>
     <span style="flex:1"></span>
     <button class="btn" onclick="saveSettings()">保存并关闭</button>
   </div>
@@ -483,11 +487,12 @@ svg.lucide{width:15px;height:15px;stroke-width:2}
 </div></div>
 
 <div class="sortmenu" id="sortMenu" role="menu" aria-label="排序方式">
-  <button type="button" role="menuitemradio" data-mode="default" onclick="setSortMode('default')"><i data-lucide="check" class="ck" aria-hidden="true"></i><span>默认（本机优先）</span></button>
+  <button type="button" role="menuitemradio" data-mode="default" onclick="setSortMode('default')"><i data-lucide="check" class="ck" aria-hidden="true"></i><span>默认（服务端优先）</span></button>
   <button type="button" role="menuitemradio" data-mode="status" onclick="setSortMode('status')"><i data-lucide="check" class="ck" aria-hidden="true"></i><span>状态优先（异常在前）</span></button>
   <button type="button" role="menuitemradio" data-mode="name" onclick="setSortMode('name')"><i data-lucide="check" class="ck" aria-hidden="true"></i><span>名称 A→Z</span></button>
   <button type="button" role="menuitemradio" data-mode="nameDesc" onclick="setSortMode('nameDesc')"><i data-lucide="check" class="ck" aria-hidden="true"></i><span>名称 Z→A</span></button>
   <button type="button" role="menuitemradio" data-mode="recent" onclick="setSortMode('recent')"><i data-lucide="check" class="ck" aria-hidden="true"></i><span>最近状态变化</span></button>
+  <button type="button" role="menuitemradio" data-mode="added" onclick="setSortMode('added')"><i data-lucide="check" class="ck" aria-hidden="true"></i><span>添加时间（最新在前）</span></button>
   <div class="sep"></div>
   <button type="button" role="menuitemradio" data-mode="custom" onclick="setSortMode('custom',true)"><i data-lucide="check" class="ck" aria-hidden="true"></i><span>自定义顺序</span></button>
   <button type="button" id="sortAdjust" onclick="enterReorder()"><i data-lucide="move" class="ck" aria-hidden="true"></i><span>调整顺序…</span></button>
@@ -654,7 +659,7 @@ function render(){
       var bUp=d.baseline.kind==='up', bDur=fmtDurFull(Date.now()/1000-d.baseline.ts);
       bars='<div class="bars"><div class="bar '+(bUp?'up':'down')+'" aria-label="'+fmtTime(d.baseline.ts)+' '+(bUp?'上线':'离线')+' '+bDur+'"><span class="dot '+(bUp?'up':'down')+'" aria-hidden="true"></span><span class="t">'+fmtTime(d.baseline.ts)+'</span><span class="ev">'+(bUp?'上线':'离线')+'</span><span class="d ongoing tick" data-ts="'+d.baseline.ts+'">'+bDur+'</span></div></div>';
     }
-    var stText=(d.is_local?'本机':(st==='up'?'在线':st==='down'?'离线':st==='late'?'迟到':'未上报'));
+    var stText=(d.is_local?'服务端':(st==='up'?'在线':st==='down'?'离线':st==='late'?'迟到':'未上报'));
     var stDesc=(d.is_local?'服务运行中':(st==='up'?'设备在线':st==='down'?'设备离线':st==='late'?'心跳迟到':'尚未上报'));
     return'<article class="card" role="article" aria-label="设备 '+d.name+'，状态 '+stDesc+'"><div class="card-head"><span class="card-name" title="'+d.name+'" onclick="openEdit(\''+d.token+'\')" role="button" aria-label="编辑 '+d.name+'">'+d.name+'</span><span class="badge '+st+'" aria-label="状态：'+stDesc+'">'+stText+'</span></div><div class="tags" data-token="'+d.token+'">'+tags+'</div>'+cardTimelines(d,allEvs)+bars+cardFoot(d,i,devs.length)+'</article>';
   }).join('');
@@ -687,8 +692,8 @@ document.addEventListener('wheel',function(e){
   el.scrollLeft=before+dy;
   if(el.scrollLeft!==before)e.preventDefault();
 },{passive:false});
-var SORT_MODES=['default','status','name','nameDesc','recent','custom'];
-var SORT_LABEL={default:'默认',status:'状态优先',name:'名称 A→Z',nameDesc:'名称 Z→A',recent:'最近变化',custom:'自定义'};
+var SORT_MODES=['default','status','name','nameDesc','recent','added','custom'];
+var SORT_LABEL={default:'默认',status:'状态优先',name:'名称 A→Z',nameDesc:'名称 Z→A',recent:'最近变化',added:'添加时间',custom:'自定义'};
 var REORDER=false;
 function sortMode(){var m=CFG&&CFG.sort_mode;return SORT_MODES.indexOf(m)>=0?m:'default';}
 function lastChangeTs(d){
@@ -709,6 +714,8 @@ function sortedDevices(list){
     arr.sort(function(a,b){return b.name.localeCompare(a.name,undefined,{numeric:true,sensitivity:'base'});});
   }else if(m==='recent'){
     arr.sort(function(a,b){var d=lastChangeTs(b)-lastChangeTs(a);return d||byName(a,b);});
+  }else if(m==='added'){
+    arr.sort(function(a,b){var d=(b.created_at||0)-(a.created_at||0);return d||byName(a,b);});
   }else if(m==='custom'){
     arr.sort(function(a,b){var d=(a.sort_order||0)-(b.sort_order||0);return d||byName(a,b);});
   }else{
@@ -1107,7 +1114,7 @@ async function resetUrl(){
 }
 async function hideLocal(){
   var r=await api('/api/hide',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({token:EDIT_TOKEN,hidden:true})});
-  if(r.ok){hideModal('editOverlay');toast('已隐藏本机，可在设置→常规重新显示');await load();}else toast('失败');
+  if(r.ok){hideModal('editOverlay');toast('已隐藏服务端，可在设置→常规重新显示');await load();}else toast('失败');
 }
 function openAdd(){if(!AUTH){showLogin();return;}$('#aName').value='';$('#aPeriod').value=300;$('#aGrace').value=120;$('#aErr').textContent='';$('#aResult').style.display='none';$('#aSubmit').style.display='';openModal('addOverlay');}
 async function addDevice(){
@@ -1191,7 +1198,7 @@ async function showSec(sec){
       '<div class="set-row"><div><div class="k">超时检查间隔</div><div class="d">服务端检查设备超时的周期（秒），不影响上报频率</div></div><input type="number" id="gCi" min="10" data-enter="saveGeneral()" value="'+(CFG.check_interval||30)+'"></div>'+
       '<div class="set-row"><div><div class="k">状态时间线</div><div class="d">卡片上显示的状态时间线范围，仅在本机保存，不影响其他设备</div></div><select id="gTimeline" onchange="setTimelineMode(this.value)"><option value="both"'+(timelineMode()==='both'?' selected':'')+'>24 小时 + 1 小时</option><option value="24h"'+(timelineMode()==='24h'?' selected':'')+'>仅 24 小时</option><option value="1h"'+(timelineMode()==='1h'?' selected':'')+'>仅 1 小时</option></select></div>'+
       '<div class="set-row"><div><div class="k">基础 URL</div><div class="d">生成上报地址时使用的域名前缀；留空则用当前访问地址</div></div><input type="text" id="gBase" data-enter="saveGeneral()" value="'+((CFG.base_url||'').replace(/"/g,'&quot;'))+'" placeholder="https://你的域名"></div>'+
-      '<div class="set-row"><div><div class="k">显示本机设备</div><div class="d">本机随服务自动在线；隐藏后仅不在面板显示，不影响服务</div></div><label class="sw"><input type="checkbox" role="switch" aria-checked="false" id="gShowLocal" aria-label="显示本机设备" onchange="toggleShowLocal(this.checked)"'+((DATA&&DATA.devices.some(function(d){return d.is_local&&!d.hidden;}))?' checked':'')+'><span class="sw-track"><span class="sw-thumb"></span></span></label></div>'+
+      '<div class="set-row"><div><div class="k">显示服务端设备</div><div class="d">服务端随服务自动在线；隐藏后仅不在面板显示，不影响服务</div></div><label class="sw"><input type="checkbox" role="switch" aria-checked="false" id="gShowLocal" aria-label="显示服务端设备" onchange="toggleShowLocal(this.checked)"'+((DATA&&DATA.devices.some(function(d){return d.is_local&&!d.hidden;}))?' checked':'')+'><span class="sw-track"><span class="sw-thumb"></span></span></label></div>'+
       '</div>'+
       '<div class="set-actions"><button class="btn" onclick="saveGeneral()">保存并关闭</button></div>';
   }else if(sec==='notify'){
@@ -1284,7 +1291,7 @@ async function saveGeneral(){
 function toggleShowLocal(on){
   var loc=(DATA&&DATA.devices||[]).find(function(d){return d.is_local;});
   if(!loc)return;
-  api('/api/hide',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({token:loc.token,hidden:!on})}).then(function(r){if(r.ok){load();toast(on?'已显示本机':'已隐藏本机');}});
+  api('/api/hide',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({token:loc.token,hidden:!on})}).then(function(r){if(r.ok){load();toast(on?'已显示服务端':'已隐藏服务端');}});
 }
 function onLevelChange(){
   var v=$('#nLevel').value;

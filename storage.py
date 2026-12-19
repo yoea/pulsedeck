@@ -59,11 +59,23 @@ class Store:
                 conn.execute("ALTER TABLE devices ADD COLUMN hidden INTEGER NOT NULL DEFAULT 0")
             if "sort_order" not in cols:
                 conn.execute("ALTER TABLE devices ADD COLUMN sort_order INTEGER NOT NULL DEFAULT 0")
-            # 首次启用排序字段时，按「本机优先 + 名称」初始化顺序
+            # 首次启用排序字段时，按「服务端优先 + 名称」初始化顺序
             if not conn.execute("SELECT 1 FROM devices WHERE sort_order<>0 LIMIT 1").fetchone():
                 rows = conn.execute("SELECT token FROM devices ORDER BY is_local DESC, name").fetchall()
                 for i, r in enumerate(rows):
                     conn.execute("UPDATE devices SET sort_order=? WHERE token=?", (i, r[0]))
+            # 老设备没有添加时间：用最早一条事件或状态基线的时刻补齐，只补一次
+            for r in conn.execute("SELECT token FROM devices WHERE created_at<=0").fetchall():
+                ts = None
+                ev = conn.execute("SELECT MIN(ts) FROM events WHERE token=?", (r[0],)).fetchone()
+                if ev and ev[0]:
+                    ts = ev[0]
+                else:
+                    bl = conn.execute("SELECT ts FROM state_baseline WHERE token=?", (r[0],)).fetchone()
+                    if bl and bl[0]:
+                        ts = bl[0]
+                if ts:
+                    conn.execute("UPDATE devices SET created_at=? WHERE token=?", (ts, r[0]))
             conn.commit()
         finally:
             conn.close()
@@ -74,7 +86,7 @@ class Store:
         return conn
 
     def ensure_local(self, hostname):
-        """确保本机设备存在：首次创建，之后仅更新名称。返回该设备。"""
+        """确保服务端设备存在：首次创建，之后仅更新名称。返回该设备。"""
         conn = self._conn()
         try:
             row = conn.execute("SELECT * FROM devices WHERE is_local=1").fetchone()

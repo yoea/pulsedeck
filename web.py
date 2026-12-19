@@ -315,7 +315,7 @@ class Handler(BaseHTTPRequestHandler):
                 self.cfg["repo_url"] = ru
             if "sort_mode" in body:
                 sm = body["sort_mode"]
-                if sm not in ("default", "status", "name", "nameDesc", "recent", "custom"):
+                if sm not in ("default", "status", "name", "nameDesc", "recent", "added", "custom"):
                     self._json(400, {"ok": False, "error": "排序方式无效"})
                     return
                 self.cfg["sort_mode"] = sm
@@ -334,7 +334,7 @@ class Handler(BaseHTTPRequestHandler):
             token = body.get("token", "")
             dev = self.store.device_by_token(token)
             if not dev or not dev.get("is_local"):
-                self._json(404, {"ok": False, "error": "仅本机设备可隐藏"})
+                self._json(404, {"ok": False, "error": "仅服务端设备可隐藏"})
                 return
             self.store.set_hidden(token, bool(body.get("hidden", True)))
             self._json(200, {"ok": True})

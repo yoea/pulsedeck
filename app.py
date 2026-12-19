@@ -91,7 +91,7 @@ def main():
     Handler.watchdog = watchdog
     watchdog.start()
     server = ThreadingHTTPServer((host, port), Handler)
-    log("PulseDeck v%s 启动  http://%s:%d  设备 %d 台（本机 %s）" % (VERSION, host, port, len(store.all()), local["name"]), log_file, "ok")
+    log("PulseDeck v%s 启动  http://%s:%d  设备 %d 台（服务端 %s）" % (VERSION, host, port, len(store.all()), local["name"]), log_file, "ok")
 
     def shutdown(signum, frame):
         log("收到退出信号", log_file)

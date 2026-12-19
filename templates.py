@@ -111,7 +111,8 @@ button:focus-visible{outline:2px solid var(--blue);outline-offset:2px}
 .tl-seg.inferred{background-image:repeating-linear-gradient(135deg,rgba(255,255,255,.34) 0 4px,transparent 4px 8px)}
 .tl-seg.tick{flex:0 0 3px}
 .tl-legend{display:flex;justify-content:space-between;font-size:9.5px;color:var(--sub);margin-top:3px;opacity:.7}
-.badge{font-size:11.5px;font-weight:600;padding:3px 9px;border-radius:999px;white-space:nowrap;flex-shrink:0}
+.badge{font-size:11.5px;font-weight:600;padding:3px 9px;border-radius:999px;white-space:nowrap;flex-shrink:0;border:0;font-family:inherit;cursor:pointer}
+.badge:hover{opacity:.85}
 .badge.up{background:var(--green-bg);color:var(--green)}.badge.down{background:var(--red-bg);color:var(--red)}
 .badge.new,.badge.late{background:var(--orange-bg);color:var(--orange)}
 .tags{display:flex;flex-wrap:nowrap;gap:4px;margin-top:7px;padding-bottom:2px;overflow-x:auto;overflow-y:hidden;line-height:1.5;scrollbar-width:none;-ms-overflow-style:none;overscroll-behavior-x:contain;-webkit-overflow-scrolling:touch}
@@ -450,7 +451,6 @@ svg.lucide{width:15px;height:15px;stroke-width:2}
   <div class="tagpicker" id="eTags"></div>
   <div class="err" id="eErr"></div>
   <div class="actions">
-    <button class="iconbtn" id="eHistBtn" onclick="openHistoryFromEdit()" data-tip="查看全部动态" aria-label="查看全部动态"><i data-lucide="calendar-clock"></i></button>
     <button class="iconbtn danger-icon" id="eDeleteBtn" onclick="askDelete(this)" data-tip="删除设备" aria-label="删除设备"><i data-lucide="trash-2"></i></button>
     <button class="btn ghost sm" id="eHideBtn" onclick="hideLocal()" style="display:none"><i data-lucide="eye-off"></i>隐藏服务端</button>
     <span style="flex:1"></span>
@@ -697,7 +697,7 @@ function render(){
     var stText=(d.is_local?'服务端':(st==='up'?'在线':st==='down'?'离线':st==='late'?'迟到':'未上报'));
     var stDesc=(d.is_local?'服务运行中':(st==='up'?'设备在线':st==='down'?'设备离线':st==='late'?'心跳迟到':'尚未上报'));
     var folded=isFolded(d.token);
-    return'<article class="card'+(folded?' collapsed':'')+'" role="article" aria-label="设备 '+d.name+'，状态 '+stDesc+'"><div class="card-head">'+osIcon(d.os)+'<span class="card-name" data-tip="编辑设备信息" onclick="openEdit(\''+d.token+'\')" role="button" aria-label="编辑 '+d.name+'">'+d.name+'</span><button class="iconbtn" onclick="openHistory(\''+d.token+'\')" data-tip="查看全部动态" aria-label="查看全部动态 '+d.name+'"><i data-lucide="calendar-clock" aria-hidden="true"></i></button><button class="card-fold" onclick="toggleFold(\''+d.token+'\')" data-tip="'+(folded?'展开':'折叠')+'" aria-expanded="'+(folded?'false':'true')+'" aria-label="'+(folded?'展开':'折叠')+' '+d.name+'"></button><span class="badge '+st+'" aria-label="状态：'+stDesc+'">'+stText+'</span></div><div class="tags" data-token="'+d.token+'">'+tags+'</div>'+cardTimelines(d,allEvs)+bars+cardFoot(d,i,devs.length)+'</article>';
+    return'<article class="card'+(folded?' collapsed':'')+'" role="article" aria-label="设备 '+d.name+'，状态 '+stDesc+'"><div class="card-head">'+osIcon(d.os)+'<span class="card-name" data-tip="编辑设备信息" onclick="openEdit(\''+d.token+'\')" role="button" aria-label="编辑 '+d.name+'">'+d.name+'</span><button class="card-fold" onclick="toggleFold(\''+d.token+'\')" data-tip="'+(folded?'展开':'折叠')+'" aria-expanded="'+(folded?'false':'true')+'" aria-label="'+(folded?'展开':'折叠')+' '+d.name+'"></button><button type="button" class="badge '+st+'" onclick="openHistory(\''+d.token+'\')" data-tip="查看全部动态" aria-label="查看全部动态，'+d.name+' 状态：'+stDesc+'">'+stText+'</button></div><div class="tags" data-token="'+d.token+'">'+tags+'</div>'+cardTimelines(d,allEvs)+bars+cardFoot(d,i,devs.length)+'</article>';
   }).join('');
   icons();
   document.querySelectorAll('#cards .tags').forEach(function(el){var v=keepTags[el.getAttribute('data-token')];if(v)el.scrollLeft=v;});
@@ -1149,12 +1149,6 @@ async function resetUrl(){
   var j=await r.json();
   if(j.ok){EDIT_TOKEN=j.token;var d=DATA.devices.find(function(x){return x.token===j.token;});$('#eUrl').value=d?reportUrl(d):'';toast('已生成新 URL');await load();}
   else toast(j.error||'失败');
-}
-async function openHistoryFromEdit(){
-  var t=EDIT_TOKEN;if(!t)return;
-  await closeEdit();
-  if(document.getElementById('editOverlay').classList.contains('open'))return;
-  openHistory(t);
 }
 async function hideLocal(){  var r=await api('/api/hide',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({token:EDIT_TOKEN,hidden:true})});
   if(r.ok){hideModal('editOverlay');toast('已隐藏服务端，可在设置→常规重新显示');await load();}else toast('失败');

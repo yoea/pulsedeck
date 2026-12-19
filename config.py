@@ -9,7 +9,6 @@ with open(os.path.join(ROOT, "VERSION"), encoding="utf-8") as _f:
 
 SAFE_NAME_RE = re.compile(r"^[A-Za-z0-9_-]{1,40}$")
 SAFE_TAG_RE = re.compile(r"^[\w\u4e00-\u9fff-]{1,20}$")
-TIMELINE_MODES = ("both", "24h", "1h")
 
 
 def valid_name(name):

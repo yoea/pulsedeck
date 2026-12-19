@@ -239,6 +239,8 @@ svg.lucide{width:15px;height:15px;stroke-width:2}
   .iconbtn{width:40px;height:40px}
   .cards,.cards[data-timeline="both"]{grid-template-columns:1fr;grid-auto-rows:auto;gap:8px;overflow-y:auto}
   .card{padding:12px 14px}
+  .timeline{height:18px}
+  .tl-seg[data-tip-tap]{cursor:pointer}
   .tags{max-height:56px}
   .overlay{padding:10px;align-items:center}
   .modal{padding:16px;max-height:92vh;max-height:92dvh;font-size:15px}
@@ -260,7 +262,6 @@ svg.lucide{width:15px;height:15px;stroke-width:2}
   .hist-list{width:100%}
   .about-grid{grid-template-columns:1fr}
   .popconfirm{width:min(280px,calc(100vw - 24px))}
-  .tip-float{display:none}
   .toast{bottom:calc(16px + env(safe-area-inset-bottom));max-width:calc(100vw - 24px);text-align:center}
 }
 @media(max-width:360px){
@@ -427,27 +428,43 @@ function closeConfirmDialog(ok){
 function hideTip(){
   var t=$('#tipFloat'); if(t)t.classList.remove('show');
 }
+function showTip(el){
+  var tip=$('#tipFloat');if(!tip||!el)return;
+  var openOverlay=document.querySelector('.overlay.open');
+  if(openOverlay&&!openOverlay.contains(el))return;
+  tip.textContent=el.getAttribute('data-tip');
+  tip.classList.add('show');
+  var r=el.getBoundingClientRect();
+  var w=tip.offsetWidth,h=tip.offsetHeight;
+  var left=Math.max(8,Math.min(r.left+r.width/2, window.innerWidth-w/2-8));
+  var top=r.bottom+8;
+  if(top+h>window.innerHeight-8) top=r.top-h-8;
+  tip.style.left=left+'px'; tip.style.top=top+'px';
+}
+var TOUCH_UI=window.matchMedia&&window.matchMedia('(hover: none)').matches;
 function initTips(){
-  var tip=$('#tipFloat');
-  document.addEventListener('pointerover',function(e){
-    var el=e.target.closest&&e.target.closest('[data-tip]');
-    if(!el)return;
-    var openOverlay=document.querySelector('.overlay.open');
-    if(openOverlay&&!openOverlay.contains(el))return;
-    tip.textContent=el.getAttribute('data-tip');
-    tip.classList.add('show');
-    var r=el.getBoundingClientRect();
-    var w=tip.offsetWidth,h=tip.offsetHeight;
-    var left=Math.max(8,Math.min(r.left+r.width/2, window.innerWidth-w/2-8));
-    var top=r.bottom+8;
-    if(top+h>window.innerHeight-8) top=r.top-h-8;
-    tip.style.left=left+'px'; tip.style.top=top+'px';
-  });
-  document.addEventListener('pointerout',function(e){
-    var el=e.target.closest&&e.target.closest('[data-tip]');
-    if(el)tip.classList.remove('show');
-  });
-  window.addEventListener('scroll',function(){tip.classList.remove('show');},true);
+  if(TOUCH_UI){
+    document.addEventListener('click',function(e){
+      var tip=$('#tipFloat');
+      var tap=e.target.closest&&e.target.closest('[data-tip-tap]');
+      if(tap){
+        e.preventDefault();e.stopPropagation();
+        if(tip.classList.contains('show')&&tip.dataset.for===tap.getAttribute('data-tip')){hideTip();tip.dataset.for='';return;}
+        tip.dataset.for=tap.getAttribute('data-tip');showTip(tap);return;
+      }
+      if(tip.classList.contains('show')){hideTip();tip.dataset.for='';}
+    },true);
+  }else{
+    document.addEventListener('pointerover',function(e){
+      var el=e.target.closest&&e.target.closest('[data-tip]');
+      if(el)showTip(el);
+    });
+    document.addEventListener('pointerout',function(e){
+      var el=e.target.closest&&e.target.closest('[data-tip]');
+      if(el)hideTip();
+    });
+  }
+  window.addEventListener('scroll',function(){hideTip();},true);
 }
 function icons(){if(window.lucide)lucide.createIcons();}
 function hashHue(t){var h=0;for(var i=0;i<t.length;i++)h=(h*31+t.charCodeAt(i))>>>0;return h%360;}
@@ -470,12 +487,12 @@ function renderTimeline(evs,span,label){
   return '<div class="timeline">'+segs.map(function(g){
     var w=Math.max(0,(g.e-g.s)/span*100);
     var tip=fmtStamp(g.s)+' - '+fmtStamp(g.e);
-    return '<span class="tl-seg '+(g.k||'unknown')+'" style="width:'+w+'%" data-tip="'+tip+'"></span>';
+    return '<span class="tl-seg '+(g.k||'unknown')+'" style="width:'+w+'%" data-tip="'+tip+'" data-tip-tap="1"></span>';
   }).join('')+'</div><div class="tl-legend"><span>'+label+'前</span><span>现在</span></div>';
 }
-function localTimeline(label){var tip=fmtStamp(Date.now()/1000-86400)+' - '+fmtStamp(Date.now()/1000);return'<div class="timeline"><span class="tl-seg up" style="width:100%" data-tip="'+tip+'"></span></div><div class="tl-legend"><span>'+label+'</span><span>现在</span></div>';}
+function localTimeline(label){var tip=fmtStamp(Date.now()/1000-86400)+' - '+fmtStamp(Date.now()/1000);return'<div class="timeline"><span class="tl-seg up" style="width:100%" data-tip="'+tip+'" data-tip-tap="1"></span></div><div class="tl-legend"><span>'+label+'</span><span>现在</span></div>';}
 function cardTimelines(d,allEvs){
-  var mode=(CFG&&CFG.timeline_mode)||'both';
+  var mode=timelineMode();
   if(d.is_local)return(mode!=='1h'?localTimeline('服务启动'):'')+(mode!=='24h'?localTimeline('1小时前'):'');
   return(mode!=='1h'?renderTimeline(allEvs,86400,'24小时'):'')+(mode!=='24h'?renderTimeline(allEvs,3600,'1小时'):'');
 }
@@ -483,7 +500,7 @@ function statusOf(d){if(d.status==='down')return'down';if(d.age_seconds==null)re
 function render(){
   if(!DATA)return;
   var cards=$('#cards');
-  if(cards)cards.setAttribute('data-timeline',((CFG&&CFG.timeline_mode)||'both'));
+  if(cards)cards.setAttribute('data-timeline',timelineMode());
   var devs=DATA.devices.filter(function(d){return !d.hidden;}).sort(function(a,b){return (b.is_local?1:0)-(a.is_local?1:0);});
   var up=devs.filter(function(d){return statusOf(d)==='up';}).length;
   var down=devs.filter(function(d){return['down','late'].indexOf(statusOf(d))>=0;}).length;
@@ -596,6 +613,7 @@ function onTagSearchKey(e){
   TAG_CANDIDATE=null;
   toggleTag(t);
 }
+function timelineMode(){var m=localStorage.getItem('pd_timeline');return (m==='24h'||m==='1h')?m:'both';}
 var TAG_DRAG_FROM=null;
 function tagDragStart(e,i){TAG_DRAG_FROM=i;e.dataTransfer.effectAllowed='move';e.dataTransfer.setData('text/plain',String(i));}
 function tagDrop(e,i){
@@ -837,7 +855,8 @@ async function openSettings(){
 }
 function nav(sec){document.querySelectorAll('.set-nav-item').forEach(function(x){var on=x.dataset.sec===sec;x.classList.toggle('active',on);x.setAttribute('aria-selected',on?'true':'false');});}
 var SET_DIRTY=false,SET_SEC='general',SET_VALUES={};
-var SAVE_FIELDS=['gCi','gTimeline','gBase','nBark','nLevel','nSound','nGroup','nIconOff','nIconOn','nClick','nVolume','nCall','sNew'];
+function setTimelineMode(m){localStorage.setItem('pd_timeline',m);if(DATA)render();toast('已切换时间线显示');}
+var SAVE_FIELDS=['gCi','gBase','nBark','nLevel','nSound','nGroup','nIconOff','nIconOn','nClick','nVolume','nCall','sNew'];
 function fieldVal(el){return el.type==='checkbox'?el.checked:el.value;}
 function stashValues(){SAVE_FIELDS.forEach(function(id){var el=document.getElementById(id);if(el)SET_VALUES[id]=fieldVal(el);});}
 function restoreValues(){
@@ -874,7 +893,7 @@ async function showSec(sec){
   if(sec==='general'){
     p.innerHTML='<p class="hint">服务运行参数，修改后立即生效。</p>'+
       '<div class="set-row"><div><div class="k">超时检查间隔</div><div class="d">服务端检查设备超时的周期（秒），不影响上报频率</div></div><input type="number" id="gCi" min="10" data-enter="saveGeneral()" value="'+(CFG.check_interval||30)+'"></div>'+
-      '<div class="set-row"><div><div class="k">状态时间线</div><div class="d">设备卡片上显示的状态时间线（status timeline）范围</div></div><select id="gTimeline" data-enter="saveGeneral()"><option value="both"'+(CFG.timeline_mode==='both'?' selected':'')+'>24 小时 + 1 小时</option><option value="24h"'+(CFG.timeline_mode==='24h'?' selected':'')+'>仅 24 小时</option><option value="1h"'+(CFG.timeline_mode==='1h'?' selected':'')+'>仅 1 小时</option></select></div>'+
+      '<div class="set-row"><div><div class="k">状态时间线</div><div class="d">卡片上显示的状态时间线范围，仅在本机保存，不影响其他设备</div></div><select id="gTimeline" onchange="setTimelineMode(this.value)"><option value="both"'+(timelineMode()==='both'?' selected':'')+'>24 小时 + 1 小时</option><option value="24h"'+(timelineMode()==='24h'?' selected':'')+'>仅 24 小时</option><option value="1h"'+(timelineMode()==='1h'?' selected':'')+'>仅 1 小时</option></select></div>'+
       '<div class="set-row"><div><div class="k">基础 URL</div><div class="d">生成上报地址时使用的域名前缀；留空则用当前访问地址</div></div><input type="text" id="gBase" data-enter="saveGeneral()" value="'+((CFG.base_url||'').replace(/"/g,'&quot;'))+'" placeholder="https://你的域名"></div>'+
       '<div class="set-row"><div><div class="k">显示本机设备</div><div class="d">本机随服务自动在线；隐藏后仅不在面板显示，不影响服务</div></div><label class="sw"><input type="checkbox" role="switch" aria-checked="false" id="gShowLocal" aria-label="显示本机设备" onchange="toggleShowLocal(this.checked)"'+((DATA&&DATA.devices.some(function(d){return d.is_local&&!d.hidden;}))?' checked':'')+'><span class="sw-track"><span class="sw-thumb"></span></span></label></div>'+
       '<div class="set-actions"><button class="btn" onclick="saveGeneral()">保存并关闭</button></div>';
@@ -944,12 +963,12 @@ async function saveGeneral(){
   if(!(ci>=10)){toast('探测间隔至少 10 秒');return;}
   var base=$('#gBase')?$('#gBase').value.trim():'';
   var oldBase=CFG.base_url||'';
-  var body={check_interval:ci,timeline_mode:$('#gTimeline')?$('#gTimeline').value:'both'};
+  var body={check_interval:ci};
   if(base||oldBase) body.base_url=base;
   var r=await api('/api/config',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});
   var j=await r.json();
   if(!j.ok){toast(j.error||'失败');return;}
-  CFG.check_interval=ci;CFG.base_url=base;CFG.timeline_mode=body.timeline_mode;
+  CFG.check_interval=ci;CFG.base_url=base;
   if(DATA)render();
   toast('已保存');
   if(base!==oldBase){

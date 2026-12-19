@@ -127,7 +127,8 @@ h1{font-size:24px;font-weight:700;letter-spacing:-.02em;margin:0}
 .modal h2{font-size:18px;font-weight:700;margin:0 0 3px}
 .modal .desc{font-size:13px;color:var(--sub);margin:0 0 12px}
 .modal label{display:block;font-size:12px;color:var(--sub);margin:10px 0 4px}
-.modal input{width:100%;padding:8px 10px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink);font:inherit;font-size:12.5px}
+.modal input{width:100%;padding:8px 10px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink);font:inherit;font-size:12.5px;outline:none}
+.modal input:focus{border-color:var(--blue);box-shadow:0 0 0 3px var(--blue-bg)}
 .set-pane select{padding:7px 9px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink);font:inherit;font-size:12.5px}
 .modal textarea{width:100%;padding:8px 10px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink);font:inherit;font-size:12.5px;resize:vertical}
 .urlrow input{flex:1;min-width:0}
@@ -142,6 +143,16 @@ h1{font-size:24px;font-weight:700;letter-spacing:-.02em;margin:0}
 .tagopt.disabled{opacity:.35;cursor:not-allowed;pointer-events:none}
 .tagopt.on{background:hsl(var(--h,210) 70% 45%);border-color:hsl(var(--h,210) 70% 45%);color:#fff}
 @media(prefers-color-scheme:dark){.tagopt.on{background:hsl(var(--h,210) 65% 42%);border-color:hsl(var(--h,210) 65% 42%);color:#fff}}
+.tagopt.candidate{outline:2px solid var(--blue);outline-offset:1px}
+.sel-tag{display:inline-flex;align-items:center;gap:3px;cursor:grab}
+.sel-tag:active{cursor:grabbing}
+.tag-move{background:none;border:0;color:inherit;opacity:.55;cursor:pointer;padding:0 2px;font-size:12px;line-height:1;font-family:inherit}
+.tag-move:hover{opacity:1}
+.tag-move:disabled{opacity:.15;cursor:default}
+.tag-x{opacity:.75;margin-left:1px}
+.tagsearch{position:relative;margin-top:6px}
+.tagsearch input{padding-right:118px}
+.tag-hint{position:absolute;right:10px;top:50%;transform:translateY(-50%);font-size:11px;color:var(--sub);pointer-events:none;white-space:nowrap;max-width:112px;overflow:hidden;text-overflow:ellipsis}
 .danger-icon{color:var(--red)}
 .sw{position:relative;display:inline-flex;align-items:center;cursor:pointer}
 .sw input{position:absolute;opacity:0;width:0;height:0}
@@ -299,9 +310,9 @@ svg.lucide{width:15px;height:15px;stroke-width:2}
   <label for="ePeriod">Period（秒）<span class="lhint">期望心跳间隔，超过这个时间未收到上报开始计时</span></label><input type="number" id="ePeriod" min="10" data-enter="saveSettings(true)">
   <label for="eGrace">Grace（秒）<span class="lhint">宽限期，迟到的容忍时间，超过 Period + Grace 判离线</span></label><input type="number" id="eGrace" min="0" data-enter="saveSettings(true)">
   </div>
-  <label id="eTagsLabel">标签（最多打 10 个）</label>
+  <label id="eTagsLabel">标签（最多打 10 个）<span class="lhint">可拖动或用 ‹ › 排序，卡片按此顺序显示</span></label>
   <div class="tagpicker" id="eTagsSel" style="margin-bottom:6px;padding-bottom:6px;border-bottom:1px solid var(--line)"></div>
-  <input type="text" id="eTagSearch" placeholder="输入文字检索标签..." oninput="renderTags()" style="margin-top:6px">
+  <div class="tagsearch"><input type="text" id="eTagSearch" placeholder="输入文字检索标签，按 Tab 填充" oninput="onTagSearch()" onkeydown="onTagSearchKey(event)" autocomplete="off" spellcheck="false"><span class="tag-hint" id="eTagHint" aria-live="polite"></span></div>
   <div class="tagpicker" id="eTags"></div>
   <div class="err" id="eErr"></div>
   <div class="actions">
@@ -395,8 +406,9 @@ function askConfirm(title,body,okText){
   });
 }
 function closeConfirmDialog(ok){
+  var r=_confirmResolve;_confirmResolve=null;
   closeModal('confirmOverlay');
-  if(_confirmResolve){_confirmResolve(ok);_confirmResolve=null;}
+  if(r)r(ok);
 }
 function hideTip(){
   var t=$('#tipFloat'); if(t)t.classList.remove('show');
@@ -511,13 +523,56 @@ function tagDisabled(t){
   }
   return false;
 }
+var TAG_CANDIDATE=null;
 function renderTags(){
   var sel=$('#eTagsSel'), box=$('#eTags');if(!sel||!box)return;
   var lib=(CFG&&CFG.tag_library)||[];
-  sel.innerHTML=SEL_TAGS.length?SEL_TAGS.map(function(t){return'<span class="tagopt on" style="'+tagStyle(t)+'" onclick="toggleTag(\''+t.replace(/'/g,"\\'")+'\')">'+t+' ×</span>';}).join(''):'<span style="font-size:12px;color:var(--sub)">未选择</span>';
-  var q=($('#eTagSearch')&&$('#eTagSearch').value.trim().toLowerCase())||'';
-  box.innerHTML=lib.filter(function(t){return SEL_TAGS.indexOf(t)<0&&(!q||t.toLowerCase().indexOf(q)>=0);})
-    .map(function(t){var dis=tagDisabled(t);return'<span class="tagopt'+(dis?' disabled':'')+'" style="'+tagStyle(t)+'" onclick="toggleTag(\''+t.replace(/'/g,"\\'")+'\')">+ '+t+'</span>';}).join('');
+  sel.innerHTML=SEL_TAGS.length?SEL_TAGS.map(function(t,i){
+    var esc=t.replace(/'/g,"\\'"),last=SEL_TAGS.length-1;
+    return'<span class="tagopt on sel-tag" draggable="true" data-i="'+i+'" style="'+tagStyle(t)+'" onclick="toggleTag(\''+esc+'\')" ondragstart="tagDragStart(event,'+i+')" ondragover="event.preventDefault()" ondrop="tagDrop(event,'+i+')">'+
+      '<button type="button" class="tag-move" onclick="event.stopPropagation();moveTag('+i+','+(i-1)+')" '+(i===0?'disabled':'')+' aria-label="上移 '+t+'">‹</button>'+
+      t+
+      '<button type="button" class="tag-move" onclick="event.stopPropagation();moveTag('+i+','+(i+1)+')" '+(i===last?'disabled':'')+' aria-label="下移 '+t+'">›</button>'+
+      '<span class="tag-x">×</span></span>';
+  }).join(''):'<span style="font-size:12px;color:var(--sub)">未选择</span>';
+  box.innerHTML=lib.filter(function(t){return SEL_TAGS.indexOf(t)<0;})
+    .map(function(t){var dis=tagDisabled(t);return'<span class="tagopt'+(dis?' disabled':'')+'" data-tag="'+t.replace(/"/g,'&quot;')+'" style="'+tagStyle(t)+'" onclick="toggleTag(\''+t.replace(/'/g,"\\'")+'\')">+ '+t+'</span>';}).join('');
+  highlightTagCandidate();
+}
+function highlightTagCandidate(){
+  var inp=$('#eTagSearch'),hint=$('#eTagHint');if(!inp||!hint)return;
+  var q=inp.value.trim().toLowerCase();
+  TAG_CANDIDATE=null;
+  var opts=document.querySelectorAll('#eTags .tagopt');
+  for(var i=0;i<opts.length;i++)opts[i].classList.remove('candidate');
+  if(!q){hint.textContent='';return;}
+  var lib=(CFG&&CFG.tag_library)||[];
+  var list=lib.filter(function(t){return SEL_TAGS.indexOf(t)<0&&!tagDisabled(t)&&t.toLowerCase().indexOf(q)>=0;});
+  if(!list.length){hint.textContent='无匹配';return;}
+  var cand=list.filter(function(t){return t.toLowerCase().indexOf(q)===0;})[0]||list[0];
+  TAG_CANDIDATE=cand;
+  for(var j=0;j<opts.length;j++){if(opts[j].dataset.tag===cand)opts[j].classList.add('candidate');}
+  hint.textContent='Tab 填充：'+cand;
+}
+function onTagSearch(){highlightTagCandidate();}
+function onTagSearchKey(e){
+  if(e.key!=='Tab'||!TAG_CANDIDATE)return;
+  e.preventDefault();
+  var t=TAG_CANDIDATE;
+  $('#eTagSearch').value='';
+  TAG_CANDIDATE=null;
+  toggleTag(t);
+}
+var TAG_DRAG_FROM=null;
+function tagDragStart(e,i){TAG_DRAG_FROM=i;e.dataTransfer.effectAllowed='move';e.dataTransfer.setData('text/plain',String(i));}
+function tagDrop(e,i){
+  e.preventDefault();
+  if(TAG_DRAG_FROM===null||TAG_DRAG_FROM===i)return;
+  moveTag(TAG_DRAG_FROM,i);TAG_DRAG_FROM=null;
+}
+function moveTag(from,to){
+  if(to<0||to>=SEL_TAGS.length)return;
+  var t=SEL_TAGS.splice(from,1)[0];SEL_TAGS.splice(to,0,t);renderTags();
 }
 function toggleTag(t){
   var i=SEL_TAGS.indexOf(t);
@@ -648,6 +703,7 @@ function openEdit(token){
   $('#eCreated').textContent=d.created_at?'添加于 '+fmtTime(d.created_at):'';
   $('#eUrl').value=reportUrl(d);$('#eDesc').value=d.description||'';onDescInput();
   $('#ePeriod').value=d.period;$('#eGrace').value=d.grace;$('#eErr').textContent='';$('#eNameErr').textContent='';
+  $('#eTagSearch').value='';
   renderTags();openModal('editOverlay');
 }
 async function saveSettings(keepOpen){
@@ -661,7 +717,7 @@ async function saveSettings(keepOpen){
   if(!/^[A-Za-z0-9_-]{1,40}$/.test(nm)){$('#eErr').textContent='不支持此字符或格式，仅允许字母、数字、下划线、连字符（1-40 位）';return;}
   var desc=$('#eDesc').value.trim();
   var nameChanged=(nm!==d.name);
-  var tagsChanged=JSON.stringify(SEL_TAGS.slice().sort())!==JSON.stringify((d.tags||[]).slice().sort());
+  var tagsChanged=JSON.stringify(SEL_TAGS)!==JSON.stringify(d.tags||[]);
   var changed=(nameChanged||(!isLocal&&(p!==d.period||g!==d.grace))||desc!==(d.description||'')||tagsChanged);
   if(!changed){
     if(!keepOpen)closeModal('editOverlay');
@@ -743,7 +799,7 @@ async function showSec(sec){
       '<div class="set-row"><div><div class="k">探测间隔</div><div class="d">看门狗扫描周期，秒</div></div><input type="number" id="gCi" min="10" data-enter="saveGeneral()" value="'+(CFG.check_interval||30)+'"></div>'+
       '<div class="set-row"><div><div class="k">基础 URL</div><div class="d">上报地址前缀，留空用当前访问地址</div></div><input type="text" id="gBase" data-enter="saveGeneral()" value="'+((CFG.base_url||'').replace(/"/g,'&quot;'))+'" placeholder="http://本机IP:端口"></div>'+
       '<div class="set-row"><div><div class="k">显示本机设备</div><div class="d">本机随服务在线，隐藏后不显示在面板</div></div><label class="sw"><input type="checkbox" role="switch" aria-checked="false" id="gShowLocal" aria-label="显示本机设备" onchange="toggleShowLocal(this.checked)"'+((DATA&&DATA.devices.some(function(d){return d.is_local&&!d.hidden;}))?' checked':'')+'><span class="sw-track"><span class="sw-thumb"></span></span></label></div>'+
-      '<div class="set-actions"><button class="btn" onclick="saveGeneral()">保存</button></div>';
+      '<div class="set-actions"><button class="btn" onclick="saveGeneral()">保存并关闭</button></div>';
   }else if(sec==='notify'){
     p.innerHTML='<p class="hint">设备离线或恢复时通过 Bark 推送到手机。</p>'+
       '<div class="set-group"><div class="sg-title">推送目标</div>'+
@@ -763,7 +819,7 @@ async function showSec(sec){
       '<div class="set-row"><div><div class="k">在线图标</div><div class="d">图标 URL，可空</div></div><input type="text" id="nIconOn" value="'+(CFG.bark_icon_online||'').replace(/"/g,'&quot;')+'"></div>'+
       '<div class="set-row"><div><div class="k">点击跳转</div><div class="d">点击通知打开的页面，可空</div></div><input type="text" id="nClick" value="'+(CFG.bark_click_url||'').replace(/"/g,'&quot;')+'" placeholder="https://..."></div>'+
       '</div>'+
-      '<div class="set-actions"><button class="btn ghost" onclick="saveBark()">保存参数</button><button class="btn" onclick="testNotify()">发送测试推送</button></div>'+
+      '<div class="set-actions"><button class="btn" onclick="saveBark()">保存并关闭</button><button class="btn ghost" onclick="testNotify()">发送测试推送</button></div>'+
       '<div class="set-group" style="margin-top:24px"><div class="sg-title">设备通知开关</div><p class="hint">关闭后该设备不推送离线/恢复通知，状态仍照常记录。</p>'+
       '<div class="set-row"><div><div class="k">全部设备</div><div class="d">一键开启或关闭</div></div><label class="sw"><input type="checkbox" role="switch" aria-checked="true" id="swAll" aria-label="全部设备通知开关" onchange="toggleAll(this.checked)"><span class="sw-track"><span class="sw-thumb"></span></span></label></div>'+
       '<div id="notifyDevs"></div></div>';
@@ -819,6 +875,7 @@ async function saveGeneral(){
   if(base!==oldBase){
     await askConfirm('基础 URL 已更新','所有设备的上报 URL 前缀已变化，设备端定时任务里的地址需要同步更新，否则会停止上报。请到每台设备编辑弹窗复制新的上报 URL。','我知道了');
   }
+  closeModal('setOverlay');
 }
 function toggleShowLocal(on){
   var loc=(DATA&&DATA.devices||[]).find(function(d){return d.is_local;});
@@ -833,7 +890,7 @@ async function saveBark(){
   var u=$('#nBark').value.trim();
   var body={bark_url:u,bark_level:$('#nLevel').value,bark_sound:$('#nSound').value.trim(),bark_group:$('#nGroup').value.trim(),bark_icon_offline:$('#nIconOff').value.trim(),bark_icon_online:$('#nIconOn').value.trim(),bark_click_url:$('#nClick').value.trim(),bark_volume:parseInt($('#nVolume').value),bark_call:$('#nCall').checked?'1':''};
   var r=await api('/api/config',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});
-  var j=await r.json();if(j.ok){Object.assign(CFG,body);toast('已保存');}else toast(j.error||'失败');
+  var j=await r.json();if(j.ok){Object.assign(CFG,body);toast('已保存');closeModal('setOverlay');}else toast(j.error||'失败');
 }
 async function testNotify(){
   var r=await api('/api/test-notify',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({})});

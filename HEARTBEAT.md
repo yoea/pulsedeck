@@ -80,25 +80,24 @@ systemctl list-timers pulsedeck-heartbeat
 
 ## 三、Windows（Ethan-Station、XHEF-R2D2、HP800G4DM-2）
 
-用任务计划程序，每 5 分钟执行一次隐藏的 PowerShell 请求。
+用任务计划程序以 SYSTEM 账户运行隐藏的 PowerShell 请求。不弹黑窗，也不依赖用户登录。
 
-在目标机器上以管理员身份打开 PowerShell，执行：
-
-```powershell
-$url  = '<BASE>/ping/<设备名>/<TOKEN>'
-$action = New-ScheduledTaskAction -Execute 'powershell.exe' `
-  -Argument "-NoProfile -WindowStyle Hidden -Command `"Invoke-RestMethod -Uri '$url' | Out-Null`""
-$trigger = New-ScheduledTaskTrigger -Once -At (Get-Date).AddMinutes(1) `
-  -RepetitionInterval (New-TimeSpan -Minutes 5) `
-  -RepetitionDuration (New-TimeSpan -Days 3650)
-Register-ScheduledTask -TaskName 'PulseDeck-Heartbeat' -Action $action -Trigger $trigger -Force
-```
-
-HP800G4DM-2 的 period 是 7200 秒（2 小时），把触发间隔改成 2 小时：
+在目标机器上以管理员身份打开 PowerShell，替换 `$u` 和 `$interval` 后执行：
 
 ```powershell
--RepetitionInterval (New-TimeSpan -Hours 2)
+$u='<BASE>/ping/<设备名>/<TOKEN>';
+$interval=New-TimeSpan -Minutes 5;
+$a=New-ScheduledTaskAction -Execute 'powershell.exe' -Argument "-NoProfile -NonInteractive -WindowStyle Hidden -Command `"Invoke-RestMethod -Uri '$u' | Out-Null`"";
+$p=New-ScheduledTaskPrincipal -UserId 'SYSTEM' -LogonType ServiceAccount -RunLevel Highest;
+$t=New-ScheduledTaskTrigger -Once -At (Get-Date).AddMinutes(1) -RepetitionInterval $interval -RepetitionDuration (New-TimeSpan -Days 3650);
+Register-ScheduledTask -TaskName 'PulseDeck-Heartbeat' -Action $a -Trigger $t -Principal $p -Force
 ```
+
+| 设备 | 上报 URL | 间隔 |
+| --- | --- | --- |
+| Ethan-Station | `<BASE>/ping/Ethan-Station/7f3a9c2e` | 5 分钟 |
+| XHEF-R2D2 | `<BASE>/ping/XHEF-R2D2/2c8e4b7a` | 5 分钟 |
+| HP800G4DM-2 | `<BASE>/ping/HP800G4DM-2/9d1f6a3c` | 2 小时（period 7200 秒） |
 
 ### 验证
 

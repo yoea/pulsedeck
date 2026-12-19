@@ -71,10 +71,12 @@ h1{font-size:24px;font-weight:700;letter-spacing:-.02em;margin:0}
 .created-at{font-size:11px;color:var(--sub);margin-top:4px}
 .confirm-modal{max-width:400px}
 .login-overlay{z-index:40}
-.login-modal{max-width:360px;overflow-x:hidden}
+.login-modal{max-width:360px}
 .login-modal input{font-size:16px}
-.vh{position:absolute!important;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
+.vh{position:absolute!important;width:1px!important;height:1px!important;padding:0!important;margin:-1px!important;overflow:hidden!important;clip:rect(0,0,0,0)!important;white-space:nowrap!important;border:0!important}
 .login-modal img{flex-shrink:0}
+body.locked .app{pointer-events:none;user-select:none}
+body.locked .tip-float,body.locked .popconfirm,body.locked .toast{display:none}
 .tip-float{position:fixed;z-index:50;background:var(--ink);color:var(--bg);font-size:11px;white-space:nowrap;padding:5px 9px;border-radius:6px;pointer-events:none;opacity:0;transition:opacity .12s;transform:translateX(-50%);box-shadow:0 4px 16px rgba(0,0,0,.18)}
 .tip-float.show{opacity:1}
 .iconbtn[data-tip],.mini-btn[data-tip]{position:relative}
@@ -130,6 +132,7 @@ button:focus-visible{outline:2px solid var(--blue);outline-offset:2px}
 .overlay.open{opacity:1;visibility:visible}
 .modal{background:var(--card);border-radius:16px;padding:20px 22px;width:100%;max-width:480px;max-height:88vh;overflow:auto;transform:scale(.96);transition:transform .2s cubic-bezier(.2,.8,.2,1)}
 .overlay.open .modal{transform:scale(1)}
+.modal.login-modal{position:relative;overflow-x:hidden}
 .modal h2{font-size:18px;font-weight:700;margin:0 0 3px}
 .modal .desc{font-size:13px;color:var(--sub);margin:0 0 12px}
 .modal label{display:block;font-size:12px;color:var(--sub);margin:10px 0 4px}
@@ -573,23 +576,26 @@ function render(){
   }).join('');
   icons();
 }
-function openModal(id){hideTip();var el=$('#'+id);el.classList.add('open');icons();if(TOUCH_UI)return;var f=el.querySelector('input:not([readonly]),textarea,button');if(f)setTimeout(function(){try{f.focus();}catch(e){}},50);}
+function openModal(id){if(!AUTH&&id!=='loginOverlay'){showLogin();return;}hideTip();var el=$('#'+id);el.classList.add('open');icons();if(TOUCH_UI)return;var f=el.querySelector('input:not([readonly]),textarea,button');if(f)setTimeout(function(){try{f.focus();}catch(e){}},50);}
 function closeModal(id){
+  if(id==='loginOverlay')return;
   if(id==='setOverlay'&&SET_DIRTY){(function(){discardConfirm(function(){SET_DIRTY=false;closeModal('setOverlay');});})();return;}
   $('#'+id).classList.remove('open');
   if(id==='confirmOverlay'&&_confirmResolve){_confirmResolve(false);_confirmResolve=null;}
 }
 var _downOnOverlay=null;
 document.querySelectorAll('.overlay').forEach(function(o){
-  o.addEventListener('mousedown',function(e){_downOnOverlay=(e.target===o)?o.id:null;});
+  o.addEventListener('mousedown',function(e){_downOnOverlay=(e.target===o&&o.id!=='loginOverlay')?o.id:null;});
   o.addEventListener('mouseup',function(e){if(_downOnOverlay===o.id&&e.target===o)closeModal(o.id);_downOnOverlay=null;});
 });
 document.addEventListener('click',function(e){var pc=$('#delConfirm');if(pc.classList.contains('open')&&!pc.contains(e.target)&&e.target.closest('[onclick*=askDelete]')===null)pc.classList.remove('open');});
 document.addEventListener('keydown',function(e){
   if(e.key==='Escape'){
+    if(!AUTH)return;
     var open=document.querySelectorAll('.overlay.open');
     if(open.length){
       var top=open[open.length-1];
+      if(top.id==='loginOverlay')return;
       if(top.id==='setOverlay')closeSettings();else closeModal(top.id);
     }
     return;
@@ -703,6 +709,7 @@ var HIST={token:'',all:[],ym:'',selDay:''};
 function histKey(ts){var d=new Date(ts*1000);return d.getFullYear()+'/'+String(d.getMonth()+1).padStart(2,'0')+'/'+String(d.getDate()).padStart(2,'0');}
 function histMonKey(ts){var d=new Date(ts*1000);return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0');}
 async function openHistory(token){
+  if(!AUTH||!DATA){showLogin();return;}
   HIST.token=token;HIST.all=[];HIST.selDay='';
   var dev=DATA.devices.find(function(x){return x.token===token;});
   $('#histName').textContent=(dev?dev.name:'');
@@ -797,6 +804,7 @@ async function toggleAll(enabled){
   if(r.ok){await load();renderNotifyList();toast(enabled?'已全部开启':'已全部关闭');}else toast('保存失败');
 }
 function openEdit(token){
+  if(!AUTH||!DATA){showLogin();return;}
   var d=DATA.devices.find(function(x){return x.token===token;});if(!d)return;
   EDIT_TOKEN=token;SEL_TAGS=(d.tags||[]).slice();
   $('#editName').textContent='ID: '+d.token;
@@ -860,7 +868,7 @@ async function hideLocal(){
   var r=await api('/api/hide',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({token:EDIT_TOKEN,hidden:true})});
   if(r.ok){closeModal('editOverlay');toast('已隐藏');await load();}else toast('失败');
 }
-function openAdd(){$('#aName').value='';$('#aPeriod').value=300;$('#aGrace').value=120;$('#aErr').textContent='';$('#aResult').style.display='none';$('#aSubmit').style.display='';openModal('addOverlay');}
+function openAdd(){if(!AUTH){showLogin();return;}$('#aName').value='';$('#aPeriod').value=300;$('#aGrace').value=120;$('#aErr').textContent='';$('#aResult').style.display='none';$('#aSubmit').style.display='';openModal('addOverlay');}
 async function addDevice(){
   var name=$('#aName').value.trim(),p=parseInt($('#aPeriod').value),g=parseInt($('#aGrace').value);
   if(!/^[A-Za-z0-9_-]{1,40}$/.test(name)){$('#aErr').textContent='设备名只能字母数字下划线连字符，1-40 位';return;}
@@ -894,6 +902,7 @@ async function doDelete(){
   }catch(e){toast('网络错误');}
 }
 async function openSettings(){
+  if(!AUTH){showLogin();return;}
   try{var r=await api('/api/config');CFG=await r.json();}catch(e){CFG={version:'?',check_interval:30,bark_url:'',tag_library:[]};}
   SET_DIRTY=false;SET_VALUES={};
   showSec('general');openModal('setOverlay');render();
@@ -1055,6 +1064,7 @@ async function changeToken(){
 }
 function logout(){AUTH='';localStorage.removeItem('pd_token');showLogin();}
 async function manualCheck(){
+  if(!AUTH){showLogin();return;}
   var r=await api('/api/check',{method:'POST',headers:{'Content-Type':'application/json'},body:'{}'});
   if(!r.ok){toast('检查失败');return;}
   var j=await r.json();
@@ -1062,6 +1072,7 @@ async function manualCheck(){
   toast(j.changed?('已检查，'+j.changed+' 台状态变化'):'已检查，状态无变化');
 }
 async function load(){
+  if(!AUTH)return;
   try{
     var r=await api('/api/dashboard');
     if(r.status===401){AUTH='';localStorage.removeItem('pd_token');showLogin();return;}
@@ -1071,9 +1082,17 @@ async function load(){
 applyTheme(localStorage.getItem('pd_theme')||'system');
 initTips();
 function showLogin(){
+  AUTH='';DATA=null;CFG=null;
+  document.querySelectorAll('.overlay.open').forEach(function(o){if(o.id!=='loginOverlay')o.classList.remove('open');});
+  var pc=$('#delConfirm');if(pc)pc.classList.remove('open');
+  hideTip();
+  var cards=$('#cards');if(cards)cards.innerHTML='';
+  var st=$('#stats');if(st)st.innerHTML='';
+  document.body.classList.add('locked');
+  var app=$('.app');if(app)app.inert=true;
   $('#loginOverlay').classList.add('open');
   $('#loginToken').value=''; $('#loginErr').textContent='';
-  setTimeout(function(){try{$('#loginToken').focus();}catch(e){}},50);
+  if(!TOUCH_UI)setTimeout(function(){try{$('#loginToken').focus();}catch(e){}},50);
 }
 async function doLogin(){
   var t=$('#loginToken').value.trim();
@@ -1084,14 +1103,16 @@ async function doLogin(){
     if(r.status===401){AUTH='';$('#loginErr').textContent='令牌错误';return;}
     localStorage.setItem('pd_token',t);
     DATA=await r.json();
+    document.body.classList.remove('locked');
+    var app=$('.app');if(app)app.inert=false;
     $('#loginOverlay').classList.remove('open');
     render();
     await boot();
-  }catch(e){$('#loginErr').textContent='网络错误';}
+  }catch(e){AUTH='';$('#loginErr').textContent='网络错误';}
 }
 async function boot(){
   if(!AUTH){showLogin();return;}
-  try{var r=await api('/api/config');CFG=await r.json();}catch(e){CFG={version:'?',check_interval:30,bark_url:'',tag_library:[],repo_url:''};}
+  try{var r=await api('/api/config');if(r.status===401){showLogin();return;}CFG=await r.json();}catch(e){CFG={version:'?',check_interval:30,bark_url:'',tag_library:[],repo_url:''};}
   await load();
 }
 if('serviceWorker' in navigator){navigator.serviceWorker.register('/sw.js').catch(function(){});}

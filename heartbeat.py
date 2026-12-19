@@ -16,7 +16,7 @@ from datetime import datetime
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 ROOT = os.path.dirname(os.path.abspath(__file__))
-VERSION = "1.1.0"
+VERSION = "1.1.1"
 
 
 import re
@@ -534,18 +534,18 @@ svg.lucide{width:15px;height:15px;stroke-width:2}
 
 <div class="overlay" id="editOverlay"><div class="modal">
   <h2>编辑设备信息</h2><p class="desc" id="editName"></p>
-  <label>设备名称</label><input type="text" id="eName" maxlength="60">
+  <label>设备名称</label><input type="text" id="eName" maxlength="60" data-enter="saveSettings()">
   <label>上报 URL</label>
   <div class="urlrow"><input type="text" id="eUrl" readonly onfocus="this.select()" onclick="this.select()"><button class="iconbtn" onclick="copyText(document.getElementById('eUrl').value)" data-tip="复制" title="复制"><i data-lucide="copy"></i></button><button class="iconbtn" onclick="resetUrl()" data-tip="重设" title="重设"><i data-lucide="refresh-cw"></i></button></div>
   <label>设备描述（100 字内）</label>
-  <textarea id="eDesc" maxlength="100" rows="2" placeholder="例如：办公室文件服务器"></textarea>
-  <label>Period（秒）</label><input type="number" id="ePeriod" min="10">
-  <label>Grace（秒）</label><input type="number" id="eGrace" min="0">
+  <textarea id="eDesc" maxlength="100" rows="2" placeholder="例如：办公室文件服务器" data-enter="saveSettings()"></textarea>
+  <label>Period（秒）</label><input type="number" id="ePeriod" min="10" data-enter="saveSettings()">
+  <label>Grace（秒）</label><input type="number" id="eGrace" min="0" data-enter="saveSettings()">
   <label>标签（至少 1 个，含操作系统；最多 10 个）</label>
   <div class="tagpicker" id="eTagsSel" style="margin-bottom:8px;padding-bottom:8px;border-bottom:1px solid var(--line)"></div>
   <label style="margin-top:2px">待选标签（点击添加）</label>
   <div class="tagpicker" id="eTags"></div>
-  <div class="tagnew"><input type="text" id="eNewTag" placeholder="新建标签" maxlength="20"><button class="btn sm" onclick="addNewTag()">添加</button></div>
+  <div class="tagnew"><input type="text" id="eNewTag" placeholder="新建标签" maxlength="20" data-enter="addNewTag()"><button class="btn sm" onclick="addNewTag()">添加</button></div>
   <div class="err" id="eErr"></div>
   <div class="actions">
     <button class="btn ghost" onclick="askDelete()"><i data-lucide="trash-2"></i>删除设备</button>
@@ -557,9 +557,9 @@ svg.lucide{width:15px;height:15px;stroke-width:2}
 
 <div class="overlay" id="addOverlay"><div class="modal">
   <h2>新增设备</h2><p class="desc">创建后生成专属上报 URL，复制到新设备的定时任务。</p>
-  <label>设备名称</label><input type="text" id="aName" placeholder="例如：书房 NAS">
-  <label>Period（秒）</label><input type="number" id="aPeriod" value="300" min="10">
-  <label>Grace（秒）</label><input type="number" id="aGrace" value="120" min="0">
+  <label>设备名称</label><input type="text" id="aName" placeholder="例如：书房 NAS" data-enter="addDevice()">
+  <label>Period（秒）</label><input type="number" id="aPeriod" value="300" min="10" data-enter="addDevice()">
+  <label>Grace（秒）</label><input type="number" id="aGrace" value="120" min="0" data-enter="addDevice()">
   <div class="err" id="aErr"></div>
   <div id="aResult" style="display:none">
     <label>上报 URL</label>
@@ -618,7 +618,7 @@ function render(){
   var up=devs.filter(function(d){return statusOf(d)==='up';}).length;
   var down=devs.filter(function(d){return['down','late'].indexOf(statusOf(d))>=0;}).length;
   $('#stats').innerHTML='<div class="stat"><span class="num" style="color:var(--blue)">'+devs.length+'</span><span class="lbl">设备</span></div><div class="stat"><span class="num" style="color:var(--green)">'+up+'</span><span class="lbl">在线</span></div><div class="stat"><span class="num" style="color:var(--red)">'+down+'</span><span class="lbl">离线</span></div>';
-  var v=(CFG&&CFG.version)?CFG.version:'1.1.0';
+  var v=(CFG&&CFG.version)?CFG.version:'1.1.1';
   $('#foot').innerHTML='© 2026 PulseDeck · v'+v+' · 设备在线脉搏台';
   var maxDur=Math.max.apply(null,[1].concat(devs.map(function(d){return (d.events[0]&&d.events[0].duration)||0;})));
   $('#cards').innerHTML=devs.map(function(d){
@@ -633,7 +633,13 @@ function render(){
 function openModal(id){$('#'+id).classList.add('open');icons();}
 function closeModal(id){$('#'+id).classList.remove('open');}
 document.querySelectorAll('.overlay').forEach(function(o){o.addEventListener('click',function(e){if(e.target===o)closeModal(o.id);});});
-document.addEventListener('keydown',function(e){if(e.key==='Escape')document.querySelectorAll('.overlay.open').forEach(function(o){closeModal(o.id);});});
+document.addEventListener('keydown',function(e){
+  if(e.key==='Escape'){document.querySelectorAll('.overlay.open').forEach(function(o){closeModal(o.id);});return;}
+  var t=e.target;
+  if(!t||!t.dataset||!t.dataset.enter)return;
+  if(t.tagName==='TEXTAREA'){if(e.key==='Enter'&&(e.ctrlKey||e.metaKey)){e.preventDefault();eval(t.dataset.enter);}return;}
+  if(e.key==='Enter'){e.preventDefault();eval(t.dataset.enter);}
+});
 function renderTags(){
   var sel=$('#eTagsSel'), box=$('#eTags');if(!sel||!box)return;
   var lib=(CFG&&CFG.tag_library)||[];
@@ -727,17 +733,17 @@ async function showSec(sec){
   nav(sec);var p=$('#setPane');
   if(sec==='general'){
     p.innerHTML='<h3>常规</h3><p class="hint">服务运行参数，修改后立即生效。</p>'+
-      '<div class="set-row"><div><div class="k">探测间隔</div><div class="d">看门狗扫描周期，秒</div></div><input type="number" id="gCi" min="10" value="'+(CFG.check_interval||30)+'"></div>'+
-      '<div class="set-row"><div><div class="k">基础 URL</div><div class="d">上报地址前缀，留空用当前访问地址</div></div><input type="text" id="gBase" value="'+((CFG.base_url||'').replace(/"/g,'&quot;'))+'" placeholder="http://本机IP:端口"></div>'+
+      '<div class="set-row"><div><div class="k">探测间隔</div><div class="d">看门狗扫描周期，秒</div></div><input type="number" id="gCi" min="10" data-enter="saveGeneral()" value="'+(CFG.check_interval||30)+'"></div>'+
+      '<div class="set-row"><div><div class="k">基础 URL</div><div class="d">上报地址前缀，留空用当前访问地址</div></div><input type="text" id="gBase" data-enter="saveGeneral()" value="'+((CFG.base_url||'').replace(/"/g,'&quot;'))+'" placeholder="http://本机IP:端口"></div>'+
       '<div class="set-row"><div><div class="k">配置文件</div><div class="d">服务级设置存放位置</div></div><div style="font:11px ui-monospace,monospace;color:var(--sub)">'+(CFG.config_path||'')+'</div></div>'+
       '<div class="set-row"><div><div class="k">数据库</div><div class="d">设备与事件数据</div></div><div style="font:11px ui-monospace,monospace;color:var(--sub)">'+(CFG.db_path||'')+'</div></div>'+
       '<div class="set-row"><div><div class="k">日志</div><div class="d">自动选择，无需配置</div></div><div style="font:11px ui-monospace,monospace;color:var(--sub)">'+(CFG.log_path||'')+'</div></div>'+
-      '<div class="set-row"><div><div class="k">源代码仓库</div><div class="d">显示在关于页</div></div><input type="text" id="gRepo" value="'+(CFG.repo_url||'').replace(/"/g,'&quot;')+'" placeholder="https://..."></div>'+
+      '<div class="set-row"><div><div class="k">源代码仓库</div><div class="d">显示在关于页</div></div><input type="text" id="gRepo" data-enter="saveGeneral()" value="'+(CFG.repo_url||'').replace(/"/g,'&quot;')+'" placeholder="https://..."></div>'+
       '<div class="set-actions"><button class="btn" onclick="saveGeneral()">保存</button></div>';
   }else if(sec==='notify'){
     p.innerHTML='<h3>通知</h3><p class="hint">设备离线或恢复时通过 Bark 推送到手机。</p>'+
       '<div class="set-row"><div><div class="k">Bark URL</div><div class="d">包含设备 key 的完整地址</div></div></div>'+
-      '<input type="text" id="nBark" value="'+(CFG.bark_url||'').replace(/"/g,'&quot;')+'" placeholder="https://push.example.com/yourkey">'+
+      '<input type="text" id="nBark" data-enter="saveBark()" value="'+(CFG.bark_url||'').replace(/"/g,'&quot;')+'" placeholder="https://push.example.com/yourkey">'+
       '<div class="set-actions"><button class="btn ghost" onclick="saveBark()">保存地址</button><button class="btn" onclick="testNotify()">发送测试推送</button></div>';
   }else if(sec==='data'){
     p.innerHTML='<h3>数据</h3><p class="hint">事件与失联记录按 30 天自动清理，也可手动清空。</p>'+
@@ -749,7 +755,7 @@ async function showSec(sec){
   }else if(sec==='security'){
     p.innerHTML='<h3>安全</h3><p class="hint">管理令牌用于访问控制面板与所有设置接口。</p>'+
       '<div class="set-row"><div><div class="k">当前令牌</div><div class="d">修改后需用新令牌重新登录</div></div></div>'+
-      '<input type="password" id="sNew" placeholder="新令牌（至少 12 位）">'+
+      '<input type="password" id="sNew" placeholder="新令牌（至少 12 位）" data-enter="changeToken()">'+
       '<div class="set-actions"><button class="btn danger" onclick="changeToken()">修改令牌</button></div>'+
       '<div class="err" id="sErr"></div>';
   }else if(sec==='about'){

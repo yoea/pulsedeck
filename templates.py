@@ -397,9 +397,10 @@ function fmtDurFull(sec){
   if(sec==null)return'进行中';
   sec=Math.max(0,Math.floor(sec));
   var d=Math.floor(sec/86400),h=Math.floor(sec%86400/3600),m=Math.floor(sec%3600/60),s=sec%60;
-  if(d)return d+'天'+h+'小时';
-  if(h)return h+'小时'+m+'分';
-  if(m)return m+'分'+String(s).padStart(2,'0')+'秒';
+  var ss=String(s).padStart(2,'0')+'秒';
+  if(d)return d+'天'+h+'小时'+m+'分'+ss;
+  if(h)return h+'小时'+m+'分'+ss;
+  if(m)return m+'分'+ss;
   return s+'秒';
 }
 function fmtTime(ts){var d=new Date(ts*1000);var now=new Date();var y=d.getFullYear();var m=(d.getMonth()+1)+'月'+d.getDate()+'日';var hm=String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0');var yp='';if(y<now.getFullYear()){yp=(now.getFullYear()-y===1)?'去年':y+'年';}return yp+m+' '+hm;}
@@ -825,26 +826,38 @@ async function doDelete(){
 }
 async function openSettings(){
   try{var r=await api('/api/config');CFG=await r.json();}catch(e){CFG={version:'?',check_interval:30,bark_url:'',tag_library:[]};}
-  SET_DIRTY=false;
+  SET_DIRTY=false;SET_VALUES={};
   showSec('general');openModal('setOverlay');render();
 }
 function nav(sec){document.querySelectorAll('.set-nav-item').forEach(function(x){var on=x.dataset.sec===sec;x.classList.toggle('active',on);x.setAttribute('aria-selected',on?'true':'false');});}
-var SET_DIRTY=false,SET_SEC='general';
+var SET_DIRTY=false,SET_SEC='general',SET_VALUES={};
 var SAVE_FIELDS=['gCi','gTimeline','gBase','nBark','nLevel','nSound','nGroup','nIconOff','nIconOn','nClick','nVolume','nCall','sNew'];
+function fieldVal(el){return el.type==='checkbox'?el.checked:el.value;}
+function stashValues(){SAVE_FIELDS.forEach(function(id){var el=document.getElementById(id);if(el)SET_VALUES[id]=fieldVal(el);});}
+function restoreValues(){
+  SAVE_FIELDS.forEach(function(id){
+    var el=document.getElementById(id);
+    if(el&&Object.prototype.hasOwnProperty.call(SET_VALUES,id)){
+      if(el.type==='checkbox')el.checked=SET_VALUES[id];else el.value=SET_VALUES[id];
+    }
+  });
+  if(document.getElementById('nLevel'))onLevelChange();
+}
 function watchDirty(){
   var p=$('#setPane');if(!p)return;
   p.oninput=p.onchange=function(e){
-    var el=e.target;if(el&&el.id&&SAVE_FIELDS.indexOf(el.id)>=0)SET_DIRTY=true;
+    var el=e.target;if(el&&el.id&&SAVE_FIELDS.indexOf(el.id)>=0){SET_DIRTY=true;SET_VALUES[el.id]=fieldVal(el);}
   };
 }
 async function discardConfirm(onDiscard){
   if(!SET_DIRTY){onDiscard();return;}
-  if(!await askConfirm('放弃未保存的修改','当前设置尚未保存，切换或关闭将丢弃这些修改。如需保留，请返回后点击「保存并关闭」。','放弃修改'))return;
-  SET_DIRTY=false;onDiscard();
+  if(!await askConfirm('放弃未保存的修改','当前设置尚未保存，关闭将丢弃这些修改。如需保留，请返回后点击「保存并关闭」。','放弃修改'))return;
+  SET_DIRTY=false;SET_VALUES={};onDiscard();
 }
 function switchSec(sec){
   if(sec===SET_SEC)return;
-  discardConfirm(function(){showSec(sec);});
+  stashValues();
+  showSec(sec);
 }
 function closeSettings(){
   discardConfirm(function(){closeModal('setOverlay');});
@@ -917,6 +930,7 @@ async function showSec(sec){
       '</div>';
   }
   watchDirty();
+  restoreValues();
   icons();
 }
 async function saveGeneral(){
@@ -935,7 +949,7 @@ async function saveGeneral(){
   if(base!==oldBase){
     await askConfirm('基础 URL 已更新','所有设备的上报 URL 前缀已变化，设备端定时任务里的地址需要同步更新，否则会停止上报。请到每台设备编辑弹窗复制新的上报 URL。','我知道了');
   }
-  SET_DIRTY=false;
+  SET_DIRTY=false;SET_VALUES={};
   closeModal('setOverlay');
 }
 function toggleShowLocal(on){
@@ -951,7 +965,7 @@ async function saveBark(){
   var u=$('#nBark').value.trim();
   var body={bark_url:u,bark_level:$('#nLevel').value,bark_sound:$('#nSound').value.trim(),bark_group:$('#nGroup').value.trim(),bark_icon_offline:$('#nIconOff').value.trim(),bark_icon_online:$('#nIconOn').value.trim(),bark_click_url:$('#nClick').value.trim(),bark_volume:parseInt($('#nVolume').value),bark_call:$('#nCall').checked?'1':''};
   var r=await api('/api/config',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});
-  var j=await r.json();if(j.ok){Object.assign(CFG,body);toast('已保存');SET_DIRTY=false;closeModal('setOverlay');}else toast(j.error||'失败');
+  var j=await r.json();if(j.ok){Object.assign(CFG,body);toast('已保存');SET_DIRTY=false;SET_VALUES={};closeModal('setOverlay');}else toast(j.error||'失败');
 }
 async function testNotify(){
   var r=await api('/api/test-notify',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({})});

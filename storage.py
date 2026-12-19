@@ -16,8 +16,7 @@ CREATE TABLE IF NOT EXISTS devices (
     created_at REAL NOT NULL DEFAULT 0,
     is_local INTEGER NOT NULL DEFAULT 0,
     hidden INTEGER NOT NULL DEFAULT 0,
-    sort_order INTEGER NOT NULL DEFAULT 0,
-    os TEXT NOT NULL DEFAULT ''
+    sort_order INTEGER NOT NULL DEFAULT 0
 );
 CREATE TABLE IF NOT EXISTS events (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -60,8 +59,12 @@ class Store:
                 conn.execute("ALTER TABLE devices ADD COLUMN hidden INTEGER NOT NULL DEFAULT 0")
             if "sort_order" not in cols:
                 conn.execute("ALTER TABLE devices ADD COLUMN sort_order INTEGER NOT NULL DEFAULT 0")
-            if "os" not in cols:
-                conn.execute("ALTER TABLE devices ADD COLUMN os TEXT NOT NULL DEFAULT ''")
+            # 系统类型已改为完全按标签识别，旧的 os 字段不再使用
+            if "os" in cols:
+                try:
+                    conn.execute("ALTER TABLE devices DROP COLUMN os")
+                except sqlite3.OperationalError:
+                    pass
             # 首次启用排序字段时，按「服务端优先 + 名称」初始化顺序
             if not conn.execute("SELECT 1 FROM devices WHERE sort_order<>0 LIMIT 1").fetchone():
                 rows = conn.execute("SELECT token FROM devices ORDER BY is_local DESC, name").fetchall()
@@ -187,31 +190,13 @@ class Store:
         finally:
             conn.close()
 
-    def add_device(self, token, name, period, grace, tags=None, os_type=""):
+    def add_device(self, token, name, period, grace, tags=None):
         conn = self._conn()
         try:
-            conn.execute("INSERT INTO devices(token,name,period,grace,last_seen,status,tags,created_at,sort_order,os) "
-                         "VALUES(?,?,?,?,0,'new',?,?,(SELECT COALESCE(MAX(sort_order),-1)+1 FROM devices),?)",
-                         (token, name, period, grace, json.dumps(tags or [], ensure_ascii=False), time.time(), os_type or ""))
+            conn.execute("INSERT INTO devices(token,name,period,grace,last_seen,status,tags,created_at,sort_order) "
+                         "VALUES(?,?,?,?,0,'new',?,?,(SELECT COALESCE(MAX(sort_order),-1)+1 FROM devices))",
+                         (token, name, period, grace, json.dumps(tags or [], ensure_ascii=False), time.time()))
             conn.commit()
-        finally:
-            conn.close()
-
-    def set_os(self, token, os_type):
-        conn = self._conn()
-        try:
-            conn.execute("UPDATE devices SET os=? WHERE token=?", (os_type or "", token))
-            conn.commit()
-        finally:
-            conn.close()
-
-    def set_os_if_empty(self, token, os_type):
-        """仅在设备尚未设置系统类型时写入（用于按上报请求自动识别）。"""
-        conn = self._conn()
-        try:
-            cur = conn.execute("UPDATE devices SET os=? WHERE token=? AND (os IS NULL OR os='')", (os_type, token))
-            conn.commit()
-            return cur.rowcount > 0
         finally:
             conn.close()
 

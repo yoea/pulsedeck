@@ -397,7 +397,7 @@ function render(){
   var up=devs.filter(function(d){return statusOf(d)==='up';}).length;
   var down=devs.filter(function(d){return['down','late'].indexOf(statusOf(d))>=0;}).length;
   $('#stats').innerHTML='<div class="stat"><span class="num" style="color:var(--blue)">'+devs.length+'</span><span class="lbl">设备</span></div><div class="stat"><span class="num" style="color:var(--green)">'+up+'</span><span class="lbl">在线</span></div><div class="stat"><span class="num" style="color:var(--red)">'+down+'</span><span class="lbl">离线</span></div>';
-  var v=(CFG&&CFG.version)?CFG.version:'1.9.1';
+  var v=(CFG&&CFG.version)?CFG.version:'1.9.2';
   $('#foot').innerHTML='© 2026 PulseDeck · v'+v;
   $('#cards').innerHTML=devs.map(function(d){
     var st=statusOf(d);var evs=d.events.slice(0,5);
@@ -686,10 +686,17 @@ async function saveGeneral(){
   var ci=parseInt($('#gCi').value);
   if(!(ci>=10)){toast('探测间隔至少 10 秒');return;}
   var base=$('#gBase')?$('#gBase').value.trim():'';
+  var oldBase=CFG.base_url||'';
   var body={check_interval:ci};
-  if(base||CFG.base_url) body.base_url=base;
+  if(base||oldBase) body.base_url=base;
   var r=await api('/api/config',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});
-  var j=await r.json();if(j.ok){CFG.check_interval=ci;CFG.base_url=base;toast('已保存');}else toast(j.error||'失败');
+  var j=await r.json();
+  if(!j.ok){toast(j.error||'失败');return;}
+  CFG.check_interval=ci;CFG.base_url=base;
+  toast('已保存');
+  if(base!==oldBase){
+    confirm('基础 URL 已更新。\n\n所有设备的上报 URL 前缀已变化，设备端定时任务里的地址需要同步更新，否则会停止上报。\n\n请到每台设备编辑弹窗复制新的上报 URL。');
+  }
 }
 function onLevelChange(){
   var v=$('#nLevel').value;

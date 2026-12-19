@@ -237,6 +237,7 @@ button:focus-visible{outline:2px solid var(--blue);outline-offset:2px}
 .settings-modal{max-width:760px;padding:0;display:flex;flex-direction:column;height:min(560px,86vh)}
 .set-head{padding:18px 20px 14px;border-bottom:1px solid var(--line);display:flex;align-items:center}
 .set-head h2{font-size:18px;font-weight:700;margin:0}
+.set-head .iconbtn{margin-left:auto;flex-shrink:0}
 .set-body{display:flex;flex:1;min-height:0}
 .set-nav{width:150px;flex-shrink:0;border-right:1px solid var(--line);padding:12px 10px;overflow:auto}
 .set-nav-item{display:flex;align-items:center;gap:9px;padding:10px 11px;border:0;background:transparent;width:100%;text-align:left;border-radius:8px;cursor:pointer;font:inherit;font-size:13px;color:var(--sub);margin-bottom:2px}
@@ -280,7 +281,7 @@ svg.lucide{width:15px;height:15px;stroke-width:2}
   body{overflow-y:auto;-webkit-text-size-adjust:100%}
   .app{height:auto;min-height:100dvh;padding:12px 12px calc(12px + env(safe-area-inset-bottom))}
   .top{flex-wrap:wrap;gap:5px;row-gap:8px;margin-bottom:10px}
-  .spacer{display:none}
+  .top>.spacer{display:none}
   .brand{flex-shrink:0;gap:6px;min-width:0}
   .brand h1{font-size:15px;white-space:nowrap;overflow:visible}
   .brand img{width:26px;height:26px}

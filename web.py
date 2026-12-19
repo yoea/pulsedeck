@@ -95,6 +95,7 @@ class Handler(BaseHTTPRequestHandler):
                     "tags": json.loads(d.get("tags") or "[]"),
                     "description": d.get("description", ""),
                     "notify": int(d.get("notify", 1)),
+                    "created_at": d.get("created_at", 0),
                     "age_seconds": int(time.time() - d["last_seen"]) if d["last_seen"] else None,
                     "events": [{"kind": e["kind"], "ts": e["ts"], "duration": e["duration"]}
                                for e in sorted(self.store.events(d["token"], limit=5), key=lambda x: x["ts"])],

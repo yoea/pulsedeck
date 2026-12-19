@@ -33,10 +33,11 @@ PulseDeck 换成心跳模型：设备主动出站上报，服务端只看「有�
 
 ## 数据模型
 
-- `devices`：token（主键）、name、period、grace、last_seen、status、tags、description、notify
+- `devices`：token（主键）、name、period、grace、last_seen、status、tags、description、notify、created_at
 - `events`：kind（up/down）、ts、duration；永久保留，前端默认显示 5 条，历史弹窗按日期查看
 - `deleted_devices`：删除设备的 token 与名称，用于识别旧 URL 上报
 - `strays`：未知 token 的上报记录，保留 30 天
+- 事件永久保留，不按时间清理
 - `tag_library`：标签库，按使用频率排序
 
 配置只存服务级参数；设备数据全部在 SQLite。`config.json` 被 gitignore 排除（含令牌），仓库内是 `config.example.json`。

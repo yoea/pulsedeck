@@ -54,6 +54,12 @@ h1{font-size:24px;font-weight:700;letter-spacing:-.02em;margin:0}
 .stat .lbl{font-size:12px;color:var(--sub)}
 .iconbtn{background:var(--card);border:0;border-radius:9px;width:32px;height:32px;display:flex;align-items:center;justify-content:center;cursor:pointer;color:var(--ink);flex-shrink:0;position:relative}
 .iconbtn:hover{opacity:.8}
+.theme-switch{display:flex;background:var(--card);border-radius:9px;padding:2px;gap:2px;flex-shrink:0}
+.theme-opt{width:28px;height:28px;border:0;border-radius:7px;background:transparent;color:var(--sub);display:flex;align-items:center;justify-content:center;cursor:pointer;position:relative}
+.theme-opt:hover{opacity:.75}
+.theme-opt.on{background:var(--blue);color:#fff}
+.theme-opt svg{width:14px;height:14px;stroke-width:2}
+.created-at{font-size:11px;color:var(--sub);margin-top:4px}
 .login-overlay{z-index:40}
 .login-modal{max-width:360px}
 .login-modal input{font-size:16px}
@@ -168,6 +174,12 @@ h1{font-size:24px;font-weight:700;letter-spacing:-.02em;margin:0}
 .set-row .k{font-size:14px;font-weight:600}
 .set-row .d{font-size:12px;color:var(--sub);margin-top:2px}
 .set-row input{max-width:230px}
+.set-group{border:1px solid var(--line);border-radius:12px;padding:12px 16px;margin-bottom:14px}
+.set-group .sg-title{font-size:12px;font-weight:700;color:var(--sub);margin-bottom:4px}
+.set-group .set-row:last-child{border-bottom:0}
+.repo-link{display:inline-flex;align-items:center;justify-content:center;width:36px;height:36px;border-radius:9px;background:var(--bg);color:var(--ink);position:relative;margin-top:16px}
+.repo-link:hover{opacity:.75}
+.repo-link svg{width:20px;height:20px}
 .set-actions{display:flex;justify-content:flex-end;gap:8px;margin-top:18px}
 .stray-row{display:flex;align-items:center;gap:10px;padding:10px 0;border-bottom:1px solid var(--line);cursor:pointer;font-size:13px}
 .stray-row:hover{opacity:.75}
@@ -245,7 +257,11 @@ svg.lucide{width:15px;height:15px;stroke-width:2}
     <div class="brand"><img src="/icon.svg" alt="" style="width:30px;height:30px;border-radius:8px;flex-shrink:0"><h1>PulseDeck</h1></div>
     <span class="spacer"></span>
     <div class="stats" id="stats" role="status" aria-live="polite" aria-label="设备统计"></div>
-    <button class="iconbtn" id="themeBtn" onclick="cycleTheme()" data-tip="主题颜色：跟随系统" aria-label="主题颜色：跟随系统" aria-haspopup="false"><i data-lucide="monitor"></i></button>
+    <div class="theme-switch" role="group" aria-label="主题颜色">
+    <button class="theme-opt" id="themeSystem" onclick="setTheme('system')" data-tip="跟随系统" aria-label="跟随系统"><i data-lucide="monitor"></i></button>
+    <button class="theme-opt" id="themeLight" onclick="setTheme('light')" data-tip="浅色" aria-label="浅色"><i data-lucide="sun"></i></button>
+    <button class="theme-opt" id="themeDark" onclick="setTheme('dark')" data-tip="深色" aria-label="深色"><i data-lucide="moon"></i></button>
+  </div>
     <button class="iconbtn" onclick="openSettings()" data-tip="设置" aria-label="设置" aria-haspopup="dialog"><i data-lucide="settings"></i></button>
     <button class="btn" onclick="openAdd()" aria-haspopup="dialog" aria-label="新增设备"><i data-lucide="plus" aria-hidden="true"></i><span class="btn-label">新增设备</span></button>
   </div>
@@ -256,6 +272,7 @@ svg.lucide{width:15px;height:15px;stroke-width:2}
 <div class="overlay" id="editOverlay" role="presentation"><div class="modal" role="dialog" aria-modal="true" aria-labelledby="editTitle">
   <h2 id="editTitle">编辑设备信息</h2><p class="desc" id="editName"></p>
   <label for="eName">设备名称</label><input type="text" id="eName" maxlength="60" data-enter="saveSettings()" oninput="onNameInput()">
+  <div class="created-at" id="eCreated"></div>
   <label for="eUrl">上报 URL</label>
   <div class="urlrow"><input type="text" id="eUrl" readonly onfocus="this.select()" onclick="this.select()"><button class="iconbtn" onclick="copyText(document.getElementById('eUrl').value)" data-tip="复制" aria-label="复制"><i data-lucide="copy"></i></button><button class="iconbtn" onclick="resetUrl()" data-tip="重设" aria-label="重设"><i data-lucide="refresh-cw"></i></button></div>
   <div id="eUrlHint" style="display:none;font-size:11px;color:var(--orange);margin-top:5px">设备名称已改，上报 URL 已变化，需在设备端更新后才可继续上报</div>
@@ -310,7 +327,6 @@ svg.lucide{width:15px;height:15px;stroke-width:2}
       <button class="set-nav-item" role="tab" aria-selected="false" data-sec="notify" onclick="showSec('notify')"><i data-lucide="bell" aria-hidden="true"></i>通知</button>
       <button class="set-nav-item" role="tab" aria-selected="false" data-sec="data" onclick="showSec('data')"><i data-lucide="database" aria-hidden="true"></i>数据</button>
       <button class="set-nav-item" role="tab" aria-selected="false" data-sec="security" onclick="showSec('security')"><i data-lucide="shield" aria-hidden="true"></i>安全</button>
-      <button class="set-nav-item" role="tab" aria-selected="false" data-sec="info" onclick="showSec('info')"><i data-lucide="file-text" aria-hidden="true"></i>信息</button>
       <button class="set-nav-item" role="tab" aria-selected="false" data-sec="about" onclick="showSec('about')"><i data-lucide="info" aria-hidden="true"></i>关于</button>
     </div>
     <div class="set-pane" id="setPane" role="tabpanel" aria-live="polite"></div>
@@ -377,7 +393,7 @@ function render(){
   var up=devs.filter(function(d){return statusOf(d)==='up';}).length;
   var down=devs.filter(function(d){return['down','late'].indexOf(statusOf(d))>=0;}).length;
   $('#stats').innerHTML='<div class="stat"><span class="num" style="color:var(--blue)">'+devs.length+'</span><span class="lbl">设备</span></div><div class="stat"><span class="num" style="color:var(--green)">'+up+'</span><span class="lbl">在线</span></div><div class="stat"><span class="num" style="color:var(--red)">'+down+'</span><span class="lbl">离线</span></div>';
-  var v=(CFG&&CFG.version)?CFG.version:'1.8.1';
+  var v=(CFG&&CFG.version)?CFG.version:'1.9.0';
   $('#foot').innerHTML='© 2026 PulseDeck · v'+v;
   $('#cards').innerHTML=devs.map(function(d){
     var st=statusOf(d);var evs=d.events.slice(0,5);
@@ -387,10 +403,11 @@ function render(){
       var lastIdx=evs.length-1;
       bars='<div class="bars"><div class="bars-label"><span>最近动态</span><button class="mini-btn" onclick="openHistory(\''+d.token+'\')" data-tip="查看全部动态" aria-label="查看全部动态"><i data-lucide="calendar-clock"></i></button></div>'+evs.map(function(e,i){
         var isUp=(e.kind==='up'); var old=(i<lastIdx);
-        var durTxt = e.duration!=null ? fmtDur(e.duration) : '进行中';
+        var durTxt = e.duration!=null ? fmtDur(e.duration) : fmtDur(Date.now()/1000-e.ts);
         var cls='bar '+(isUp?'up':'down')+(old?' old':'');
-        var dcls='d'+(e.duration==null?' ongoing':'');
-        return'<div class="'+cls+'" aria-label="'+fmtTime(e.ts)+' '+(isUp?'上线':'离线')+' '+durTxt+'"><span class="dot '+(isUp?'up':'down')+'" aria-hidden="true"></span><span class="t">'+fmtTime(e.ts)+'</span><span class="ev">'+(isUp?'上线':'离线')+'</span><span class="'+dcls+'">'+durTxt+'</span></div>';
+        var dcls='d'+(e.duration==null?' ongoing tick':'');
+        var attr=e.duration==null?' data-ts="'+e.ts+'"':'';
+        return'<div class="'+cls+'" aria-label="'+fmtTime(e.ts)+' '+(isUp?'上线':'离线')+' '+durTxt+'"><span class="dot '+(isUp?'up':'down')+'" aria-hidden="true"></span><span class="t">'+fmtTime(e.ts)+'</span><span class="ev">'+(isUp?'上线':'离线')+'</span><span class="'+dcls+'"'+attr+'>'+durTxt+'</span></div>';
       }).join('')+'</div>';
     }
     var stText=(st==='up'?'在线':st==='down'?'离线':st==='late'?'迟到':'未上报');
@@ -418,21 +435,19 @@ function renderTags(){
 }
 function toggleTag(t){var i=SEL_TAGS.indexOf(t);if(i>=0){SEL_TAGS.splice(i,1);}else{if(SEL_TAGS.length>=10){toast('最多 10 个标签');return;}SEL_TAGS.push(t);}renderTags();}
 const THEMES=['system','light','dark'];
-function themeLabel(t){return t==='system'?'跟随系统':t==='light'?'浅色':'深色';}
-function themeTip(t){return '主题颜色：'+themeLabel(t);}
 function applyTheme(t){
   if(!THEMES.includes(t))t='system';
   document.documentElement.setAttribute('data-theme',t);
   localStorage.setItem('pd_theme',t);
-  var b=$('#themeBtn'); if(b){b.setAttribute('data-tip',themeTip(t));b.setAttribute('aria-label',themeTip(t));
-    var ic=b.querySelector('i'); if(ic)ic.setAttribute('data-lucide',t==='system'?'monitor':t==='light'?'sun':'moon');
-    b.setAttribute('aria-pressed', t==='system'?'false':'true');
-    if(window.lucide)lucide.createIcons();}
+  [['system','#themeSystem'],['light','#themeLight'],['dark','#themeDark']].forEach(function(p){
+    var b=$(p[1]); if(!b)return;
+    var on=(p[0]===t);
+    b.classList.toggle('on',on);
+    b.setAttribute('aria-pressed',on?'true':'false');
+  });
+  if(window.lucide)lucide.createIcons();
 }
-function cycleTheme(){
-  var cur=localStorage.getItem('pd_theme')||'system';
-  applyTheme(THEMES[(THEMES.indexOf(cur)+1)%3]);
-}
+function setTheme(t){applyTheme(t);}
 var HIST={token:'',all:[],ym:'',selDay:''};
 function histKey(ts){var d=new Date(ts*1000);return d.getFullYear()+'/'+String(d.getMonth()+1).padStart(2,'0')+'/'+String(d.getDate()).padStart(2,'0');}
 function histMonKey(ts){var d=new Date(ts*1000);return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0');}
@@ -477,7 +492,7 @@ function renderHistory(){
   if(HIST.selDay&&days[HIST.selDay]){
     var evs=days[HIST.selDay].slice().reverse();
     list.innerHTML='<div class="hist-day-title">'+HIST.selDay+'</div>'+evs.map(function(e){
-      var isUp=(e.kind==='up');var dur=(e.duration!=null)?fmtDur(e.duration):'进行中';
+      var isUp=(e.kind==='up');var dur=(e.duration!=null)?fmtDur(e.duration):fmtDur(Date.now()/1000-e.ts);
       return '<div class="bar '+(isUp?'up':'down')+'" style="font-size:12px"><span class="dot '+(isUp?'up':'down')+'"></span><span class="t">'+fmtTime(e.ts)+'</span><span class="ev">'+(isUp?'上线':'离线')+'</span><span class="d">'+dur+'</span></div>';
     }).join('');
   }else{
@@ -525,6 +540,7 @@ function openEdit(token){
   EDIT_TOKEN=token;SEL_TAGS=(d.tags||[]).slice();
   $('#editName').textContent='ID: '+d.token;
   $('#eName').value=d.name;
+  $('#eCreated').textContent=d.created_at?'添加于 '+fmtTime(d.created_at):'';
   $('#eUrl').value=reportUrl(d);$('#eDesc').value=d.description||'';if($('#eUrlHint'))$('#eUrlHint').style.display='none';
   $('#ePeriod').value=d.period;$('#eGrace').value=d.grace;$('#eErr').textContent='';
   renderTags();openModal('editOverlay');
@@ -604,35 +620,43 @@ async function showSec(sec){
       '<div class="set-actions"><button class="btn" onclick="saveGeneral()">保存</button></div>';
   }else if(sec==='notify'){
     p.innerHTML='<p class="hint">设备离线或恢复时通过 Bark 推送到手机。</p>'+
-      '<label for="nBark">Bark URL</label><input type="text" id="nBark" value="'+(CFG.bark_url||'').replace(/"/g,'&quot;')+'" placeholder="https://push.example.com/yourkey" data-enter="saveBark()">'+
-      '<div class="set-row"><div><div class="k">通知级别</div><div class="d">离线通知的送达级别</div></div><select id="nLevel" onchange="onLevelChange()"><option value="timeSensitive"'+(CFG.bark_level==='timeSensitive'?' selected':'')+'>timeSensitive · 时效性（专注模式也显示）</option><option value="active"'+(CFG.bark_level==='active'?' selected':'')+'>active · 普通（立即亮屏）</option><option value="passive"'+(CFG.bark_level==='passive'?' selected':'')+'>passive · 静默（不亮屏）</option><option value="critical"'+(CFG.bark_level==='critical'?' selected':'')+'>critical · 重要警告（静音也响铃）</option></select></div>'+
-      '<div id="criticalOpts" style="display:'+(CFG.bark_level==='critical'?'block':'none')+'">'+
-      '<div class="set-row"><div><div class="k">重要警告音量</div><div class="d">仅 critical 生效，0-10</div></div><select id="nVolume">'+Array.from({length:11},function(_,i){return '<option value="'+i+'"'+(i===(CFG.bark_volume!=null?CFG.bark_volume:5)?' selected':'')+'>'+i+'</option>';}).join('')+'</select></div>'+
-      '<div class="set-row"><div><div class="k">循环响铃</div><div class="d">仅 critical 生效，响铃 30 秒</div></div><label class="sw"><input type="checkbox" role="switch" aria-checked="'+(CFG.bark_call==='1'?'true':'false')+'" id="nCall" aria-label="循环响铃"'+(CFG.bark_call==='1'?' checked':'')+'><span class="sw-track"><span class="sw-thumb"></span></span></label></div>'+
+      '<div class="set-group"><div class="sg-title">推送目标</div>'+
+      '<div class="set-row"><div><div class="k">Bark URL</div><div class="d">包含设备 key 的完整地址</div></div><input type="text" id="nBark" value="'+(CFG.bark_url||'').replace(/"/g,'&quot;')+'" placeholder="https://push.example.com/yourkey" data-enter="saveBark()" style="flex:1;max-width:none"></div>'+
       '</div>'+
-      '<div class="set-row"><div><div class="k">离线提示音</div><div class="d">铃声名，可填内置或 App 导入的铃声</div></div><input type="text" id="nSound" list="soundList" value="'+(CFG.bark_sound||'').replace(/"/g,'&quot;')+'" placeholder="留空用 App 默认"><datalist id="soundList"><option value="minuet"><option value="alarm"><option value="birdsong"><option value="bell"><option value="chimes"><option value="glass"></datalist></div>'+
-      '<div class="set-row"><div><div class="k">通知分组</div><div class="d">手机通知折叠分组名</div></div><input type="text" id="nGroup" value="'+(CFG.bark_group||'').replace(/"/g,'&quot;')+'" placeholder="pulsesdeck"></div>'+
-      '<div class="set-row"><div><div class="k">离线图标</div><div class="d">离线通知的图标 URL（可空）</div></div><input type="text" id="nIconOff" value="'+(CFG.bark_icon_offline||'').replace(/"/g,'&quot;')+'"></div>'+
-      '<div class="set-row"><div><div class="k">在线图标</div><div class="d">恢复通知的图标 URL（可空）</div></div><input type="text" id="nIconOn" value="'+(CFG.bark_icon_online||'').replace(/"/g,'&quot;')+'"></div>'+
-      '<div class="set-row"><div><div class="k">点击跳转</div><div class="d">点击通知打开的页面（可空）</div></div><input type="text" id="nClick" value="'+(CFG.bark_click_url||'').replace(/"/g,'&quot;')+'" placeholder="https://..."></div>'+
-      '<div class="set-actions"><button class="btn ghost" onclick="saveBark()">保存</button><button class="btn" onclick="testNotify()">发送测试推送</button></div>'+
-      '<p class="hint" style="margin-top:8px">关闭后该设备离线/恢复不推送。</p>'+
-      '<div class="set-row"><div><div class="k">全部</div><div class="d">一键开启或关闭所有设备通知</div></div><label class="sw"><input type="checkbox" role="switch" aria-checked="true" id="swAll" aria-label="全部设备通知开关" onchange="toggleAll(this.checked)"><span class="sw-track"><span class="sw-thumb"></span></span></label></div>'+
-      '<div id="notifyDevs"></div>';
+      '<div class="set-group"><div class="sg-title">提醒方式</div>'+
+      '<div class="set-row"><div><div class="k">通知级别</div><div class="d">离线通知的送达级别</div></div><select id="nLevel" onchange="onLevelChange()"><option value="timeSensitive"'+(CFG.bark_level==='timeSensitive'?' selected':'')+'>timeSensitive · 时效性</option><option value="active"'+(CFG.bark_level==='active'?' selected':'')+'>active · 普通</option><option value="passive"'+(CFG.bark_level==='passive'?' selected':'')+'>passive · 静默</option><option value="critical"'+(CFG.bark_level==='critical'?' selected':'')+'>critical · 重要警告</option></select></div>'+
+      '<div id="criticalOpts" style="display:'+(CFG.bark_level==='critical'?'block':'none')+'">'+
+      '<div class="set-row"><div><div class="k">重要警告音量</div><div class="d">0-10，仅 critical 生效</div></div><select id="nVolume">'+Array.from({length:11},function(_,i){return '<option value="'+i+'"'+(i===(CFG.bark_volume!=null?CFG.bark_volume:5)?' selected':'')+'>'+i+'</option>';}).join('')+'</select></div>'+
+      '<div class="set-row"><div><div class="k">循环响铃</div><div class="d">响铃 30 秒，仅 critical 生效</div></div><label class="sw"><input type="checkbox" role="switch" aria-checked="'+(CFG.bark_call==='1'?'true':'false')+'" id="nCall" aria-label="循环响铃"'+(CFG.bark_call==='1'?' checked':'')+'><span class="sw-track"><span class="sw-thumb"></span></span></label></div>'+
+      '</div>'+
+      '<div class="set-row"><div><div class="k">提示音</div><div class="d">铃声名，留空用 App 默认</div></div><input type="text" id="nSound" list="soundList" value="'+(CFG.bark_sound||'').replace(/"/g,'&quot;')+'" placeholder="alarm"><datalist id="soundList"><option value="minuet"><option value="alarm"><option value="birdsong"><option value="bell"><option value="chimes"><option value="glass"></datalist></div>'+
+      '<div class="set-row"><div><div class="k">通知分组</div><div class="d">通知中心的折叠分组</div></div><input type="text" id="nGroup" value="'+(CFG.bark_group||'').replace(/"/g,'&quot;')+'" placeholder="pulsesdeck"></div>'+
+      '</div>'+
+      '<div class="set-group"><div class="sg-title">可选增强</div>'+
+      '<div class="set-row"><div><div class="k">离线图标</div><div class="d">图标 URL，可空</div></div><input type="text" id="nIconOff" value="'+(CFG.bark_icon_offline||'').replace(/"/g,'&quot;')+'"></div>'+
+      '<div class="set-row"><div><div class="k">在线图标</div><div class="d">图标 URL，可空</div></div><input type="text" id="nIconOn" value="'+(CFG.bark_icon_online||'').replace(/"/g,'&quot;')+'"></div>'+
+      '<div class="set-row"><div><div class="k">点击跳转</div><div class="d">点击通知打开的页面，可空</div></div><input type="text" id="nClick" value="'+(CFG.bark_click_url||'').replace(/"/g,'&quot;')+'" placeholder="https://..."></div>'+
+      '</div>'+
+      '<div class="set-actions"><button class="btn ghost" onclick="saveBark()">保存参数</button><button class="btn" onclick="testNotify()">发送测试推送</button></div>'+
+      '<div class="set-group" style="margin-top:24px"><div class="sg-title">设备通知开关</div><p class="hint">关闭后该设备不推送离线/恢复通知，状态仍照常记录。</p>'+
+      '<div class="set-row"><div><div class="k">全部设备</div><div class="d">一键开启或关闭</div></div><label class="sw"><input type="checkbox" role="switch" aria-checked="true" id="swAll" aria-label="全部设备通知开关" onchange="toggleAll(this.checked)"><span class="sw-track"><span class="sw-thumb"></span></span></label></div>'+
+      '<div id="notifyDevs"></div></div>';
     renderNotifyList();
-  }else if(sec==='data'){
-    p.innerHTML='<p class="hint">事件与失联记录按 30 天自动清理，也可手动清空。</p>'+
-      '<div class="set-row"><div><div class="k">掉线事件历史</div><div class="d">设备 UP/DOWN 与掉线时长</div></div><button class="btn ghost sm" onclick="clearEvents()">清空</button></div>'+
+    }else if(sec==='data'){
+    p.innerHTML='<p class="hint">清空操作不可撤销。</p>'+
+      '<div class="set-group"><div class="sg-title">历史数据</div>'+
+      '<div class="set-row"><div><div class="k">掉线事件</div><div class="d">所有上线/离线记录，永久保留</div></div><button class="btn ghost sm" onclick="clearEvents()">清空</button></div>'+
+      '<div class="set-row"><div><div class="k">失联上报</div><div class="d">未知 token 的上报，保留 30 天</div></div><button class="btn ghost sm" onclick="clearStrays()">清空</button></div>'+
       '<div class="set-row"><div><div class="k">设备数量</div><div class="d">当前在管设备</div></div><div style="font-size:16px;font-weight:700">'+(DATA?DATA.devices.length:'-')+'</div></div>'+
-      '<p class="hint">已删除设备仍用旧 URL 上报的记录，点击展开明细。</p><div id="setStrays">加载中…</div>'+
-      '<div class="set-actions"><button class="btn ghost" onclick="clearStrays()">清空失联记录</button></div>';
-    loadStrays();
-  }else if(sec==='info'){
-    p.innerHTML='<p class="hint">服务运行信息，只读展示。</p>'+
+      '</div>'+
+      '<div class="set-group" style="margin-top:24px"><div class="sg-title">失联记录明细</div><p class="hint">未知设备向服务端上报的记录，点击展开时间戳。</p><div id="setStrays">加载中…</div></div>'+
+      '<div class="set-group" style="margin-top:24px"><div class="sg-title">运行信息</div>'+
       '<div class="set-row"><div><div class="k">配置文件</div><div class="d">服务级设置存放位置</div></div><div style="font:11px ui-monospace,monospace;color:var(--sub)">'+(CFG.config_path||'')+'</div></div>'+
       '<div class="set-row"><div><div class="k">数据库</div><div class="d">设备与事件数据</div></div><div style="font:11px ui-monospace,monospace;color:var(--sub)">'+(CFG.db_path||'')+'</div></div>'+
-      '<div class="set-row"><div><div class="k">日志</div><div class="d">按系统自动选择</div></div><div style="font:11px ui-monospace,monospace;color:var(--sub)">'+(CFG.log_path||'')+'</div></div>';
-  }else if(sec==='security'){
+      '<div class="set-row"><div><div class="k">日志</div><div class="d">按系统自动选择</div></div><div style="font:11px ui-monospace,monospace;color:var(--sub)">'+(CFG.log_path||'')+'</div></div>'+
+      '</div>';
+    loadStrays();
+    }else if(sec==='security'){
     p.innerHTML='<p class="hint">管理令牌用于访问控制面板与所有设置接口。</p>'+
       '<div class="set-row"><div><div class="k">当前令牌</div><div class="d">修改后需用新令牌重新登录</div></div></div>'+
       '<input type="password" id="sNew" placeholder="新令牌（至少 12 位）" data-enter="changeToken()">'+
@@ -649,7 +673,7 @@ async function showSec(sec){
         '<div class="about-kv"><div class="ak">通知通道</div><div class="av">Bark</div></div>'+
         '<div class="about-kv"><div class="ak">部署方式</div><div class="av">单目录 · 无外部依赖</div></div>'+
       '</div>'+
-      (repo?'<div style="margin-top:16px"><a class="btn" href="'+repo+'" target="_blank" rel="noopener"><i data-lucide="github"></i>源代码 · Gitea</a></div>':'')+
+      (repo?'<a class="repo-link" href="'+repo+'" target="_blank" rel="noopener" data-tip="'+repo+'" aria-label="源代码仓库"><i data-lucide="github"></i></a>':'')+
       '</div>';
   }
   icons();
@@ -739,7 +763,13 @@ async function boot(){
   try{var r=await api('/api/config');CFG=await r.json();}catch(e){CFG={version:'?',check_interval:30,bark_url:'',tag_library:[],repo_url:''};}
   await load();
 }
-boot();setInterval(load,15000);setInterval(function(){if(DATA)render();},1000);
+boot();setInterval(load,15000);
+setInterval(function(){
+  document.querySelectorAll('.tick[data-ts]').forEach(function(el){
+    var ts=parseFloat(el.getAttribute('data-ts'));
+    if(!isNaN(ts))el.textContent=fmtDur(Date.now()/1000-ts);
+  });
+},1000);
 </script>
 </body>
 </html>"""

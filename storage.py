@@ -12,7 +12,8 @@ CREATE TABLE IF NOT EXISTS devices (
     status TEXT NOT NULL DEFAULT 'new',
     tags TEXT NOT NULL DEFAULT '[]',
     description TEXT NOT NULL DEFAULT '',
-    notify INTEGER NOT NULL DEFAULT 1
+    notify INTEGER NOT NULL DEFAULT 1,
+    created_at REAL NOT NULL DEFAULT 0
 );
 CREATE TABLE IF NOT EXISTS events (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -53,6 +54,8 @@ class Store:
                 conn.execute("ALTER TABLE devices ADD COLUMN description TEXT NOT NULL DEFAULT ''")
             if "notify" not in cols:
                 conn.execute("ALTER TABLE devices ADD COLUMN notify INTEGER NOT NULL DEFAULT 1")
+            if "created_at" not in cols:
+                conn.execute("ALTER TABLE devices ADD COLUMN created_at REAL NOT NULL DEFAULT 0")
             conn.commit()
         finally:
             conn.close()
@@ -127,8 +130,8 @@ class Store:
     def add_device(self, token, name, period, grace, tags=None):
         conn = self._conn()
         try:
-            conn.execute("INSERT INTO devices(token,name,period,grace,last_seen,status,tags) VALUES(?,?,?,?,0,'new',?)",
-                         (token, name, period, grace, json.dumps(tags or [], ensure_ascii=False)))
+            conn.execute("INSERT INTO devices(token,name,period,grace,last_seen,status,tags,created_at) VALUES(?,?,?,?,0,'new',?,?)",
+                         (token, name, period, grace, json.dumps(tags or [], ensure_ascii=False), time.time()))
             conn.commit()
         finally:
             conn.close()

@@ -4,7 +4,7 @@ import os, re, sys
 from datetime import datetime
 
 ROOT = os.path.dirname(os.path.abspath(__file__))
-VERSION = "1.8.1"
+VERSION = "1.9.0"
 
 SAFE_NAME_RE = re.compile(r"^[A-Za-z0-9_-]{1,40}$")
 

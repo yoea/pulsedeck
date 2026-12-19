@@ -15,8 +15,11 @@ button{margin-top:14px;width:100%;background:var(--blue);color:#fff;border:0;bor
 .err{color:#ff3b30;font-size:12px;margin-top:10px;min-height:16px}
 </style></head><body><div class="box">
 <h1>PulseDeck</h1><p>设备在线脉搏台 · 请输入访问令牌</p>
-<input type="password" id="t" placeholder="admin_token" autofocus><div class="err" id="e"></div>
-<button onclick="go()">进入</button>
+<form onsubmit="go();return false">
+<input type="text" name="username" autocomplete="username" value="PulseDeck" tabindex="-1" aria-hidden="true" style="position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0">
+<input type="password" id="t" name="current-password" placeholder="admin_token" autocomplete="current-password" autofocus><div class="err" id="e"></div>
+<button type="submit">进入</button>
+</form>
 </div><script>
 function go(){var t=document.getElementById('t').value.trim();if(!t){document.getElementById('e').textContent='请输入令牌';return;}localStorage.setItem('pd_token',t);location.reload();}
 document.getElementById('t').addEventListener('keydown',function(e){if(e.key==='Enter')go();});
@@ -54,6 +57,7 @@ h1{font-size:24px;font-weight:700;letter-spacing:-.02em;margin:0}
 .login-overlay{z-index:40}
 .login-modal{max-width:360px}
 .login-modal input{font-size:16px}
+.vh{position:absolute!important;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
 .login-modal img{flex-shrink:0}
 .tip-float{position:fixed;z-index:50;background:var(--ink);color:var(--bg);font-size:11px;white-space:nowrap;padding:5px 9px;border-radius:6px;pointer-events:none;opacity:0;transition:opacity .12s;transform:translateX(-50%);box-shadow:0 4px 16px rgba(0,0,0,.18)}
 .tip-float.show{opacity:1}
@@ -316,9 +320,12 @@ svg.lucide{width:15px;height:15px;stroke-width:2}
 <div class="overlay login-overlay" id="loginOverlay"><div class="modal login-modal" role="dialog" aria-modal="true" aria-labelledby="loginTitle">
   <img src="/icon.svg" alt="" style="width:44px;height:44px;border-radius:10px;margin-bottom:12px">
   <h2 id="loginTitle">PulseDeck</h2><p class="desc">设备在线脉搏台 · 请输入访问令牌</p>
-  <input type="password" id="loginToken" placeholder="admin_token" autocomplete="current-password" data-enter="doLogin()">
-  <div class="err" id="loginErr"></div>
-  <div class="actions"><button class="btn" onclick="doLogin()">进入</button></div>
+  <form onsubmit="doLogin();return false">
+    <input type="text" name="username" autocomplete="username" value="PulseDeck" tabindex="-1" aria-hidden="true" class="vh">
+    <input type="password" id="loginToken" name="current-password" placeholder="admin_token" autocomplete="current-password">
+    <div class="err" id="loginErr"></div>
+    <div class="actions"><button class="btn" type="submit">进入</button></div>
+  </form>
 </div></div>
 
 <div class="tip-float" id="tipFloat" role="tooltip"></div>
@@ -370,7 +377,7 @@ function render(){
   var up=devs.filter(function(d){return statusOf(d)==='up';}).length;
   var down=devs.filter(function(d){return['down','late'].indexOf(statusOf(d))>=0;}).length;
   $('#stats').innerHTML='<div class="stat"><span class="num" style="color:var(--blue)">'+devs.length+'</span><span class="lbl">设备</span></div><div class="stat"><span class="num" style="color:var(--green)">'+up+'</span><span class="lbl">在线</span></div><div class="stat"><span class="num" style="color:var(--red)">'+down+'</span><span class="lbl">离线</span></div>';
-  var v=(CFG&&CFG.version)?CFG.version:'1.8.0';
+  var v=(CFG&&CFG.version)?CFG.version:'1.8.1';
   $('#foot').innerHTML='© 2026 PulseDeck · v'+v;
   $('#cards').innerHTML=devs.map(function(d){
     var st=statusOf(d);var evs=d.events.slice(0,5);

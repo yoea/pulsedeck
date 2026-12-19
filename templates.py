@@ -993,7 +993,7 @@ document.addEventListener('click',function(e){
 });
 window.addEventListener('scroll',closeSortMenu,true);
 window.addEventListener('resize',closeSortMenu);
-function openModal(id){if(!AUTH&&id!=='loginOverlay'){showLogin();return;}hideTip();var el=$('#'+id);el.classList.add('open');icons();if(TOUCH_UI)return;var f=el.querySelector('input:not([readonly]):not([type=hidden]),textarea,select')||el.querySelector('button:not([aria-label="关闭"])');if(f)setTimeout(function(){try{f.focus();}catch(e){}},50);}
+function openModal(id,noFocus){if(!AUTH&&id!=='loginOverlay'){showLogin();return;}hideTip();var el=$('#'+id);el.classList.add('open');icons();if(noFocus||TOUCH_UI)return;var f=el.querySelector('input:not([readonly]):not([type=hidden]),textarea,select')||el.querySelector('button:not([aria-label="关闭"])');if(f)setTimeout(function(){try{f.focus({preventScroll:true});}catch(e){try{f.focus();}catch(e2){}}},50);}
 function hideModal(id){$('#'+id).classList.remove('open');}
 function editDirty(){
   var d=DATA&&DATA.devices?DATA.devices.find(function(x){return x.token===EDIT_TOKEN;}):null;
@@ -1360,7 +1360,7 @@ async function openSettings(){
   if(!AUTH){showLogin();return;}
   try{var r=await api('/api/config');CFG=await r.json();}catch(e){CFG={version:'?',check_interval:30,bark_url:'',tag_library:[]};}
   SET_DIRTY=false;SET_VALUES={};
-  showSec('general');openModal('setOverlay');render();
+  showSec('general');openModal('setOverlay',true);var p=$('#setPane');if(p)p.scrollTop=0;render();
 }
 function nav(sec){document.querySelectorAll('.set-nav-item').forEach(function(x){var on=x.dataset.sec===sec;x.classList.toggle('active',on);x.setAttribute('aria-selected',on?'true':'false');});}
 var SET_DIRTY=false,SET_SEC='general',SET_VALUES={};
@@ -1418,6 +1418,7 @@ function closeSettings(){
 async function showSec(sec){
   SET_SEC=sec;
   nav(sec);var p=$('#setPane');
+  p.scrollTop=0;
   if(sec==='general'){
     var curT=localStorage.getItem('pd_theme')||'system';
     p.innerHTML='<p class="hint">服务运行参数与外观，修改后立即生效。</p>'+

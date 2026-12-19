@@ -495,6 +495,10 @@ svg.lucide{width:15px;height:15px;stroke-width:2}
   .refresh-top{display:none}
   .top .theme-switch{display:none}
   .set-row .seg{width:100%;flex-basis:100%}
+  .sNew-wrap{flex:1 1 100%;width:100%}
+  .sNew-wrap .btn{margin-top:0}
+  .sNew-wrap input{flex:1 1 auto!important;width:auto!important;min-width:0;max-width:none!important}
+  .sNew-wrap .btn{flex-shrink:0}
   .seg-opt{flex:1}
   .sort-top{display:inline-flex}
   .sort-bar{display:none}
@@ -1505,7 +1509,7 @@ async function showSec(sec){
     p.innerHTML='<p class="hint">管理令牌用于访问控制面板与所有设置接口。</p>'+
       '<div class="set-group"><div class="sg-title">管理令牌</div>'+
       '<div class="set-row"><div><div class="k">当前令牌</div><div class="d">访问凭据，修改后需用新令牌重新登录</div></div><span class="tok-mask" aria-label="已设置管理令牌">'+tokMask()+'</span></div>'+
-      '<div class="set-row"><div><div class="k">新令牌</div><div class="d">至少 12 位，建议随机长串</div></div><input type="password" id="sNew" placeholder="输入新令牌" data-enter="changeToken()"><button class="btn danger" onclick="changeToken()">修改令牌</button></div>'+
+      '<div class="set-row"><div><div class="k">新令牌</div><div class="d">至少 12 位，建议随机长串</div></div><div class="sNew-wrap"><input type="password" id="sNew" placeholder="输入新令牌" data-enter="changeToken()"><button class="btn danger" onclick="changeToken()">修改令牌</button></div></div>'+
       '<div class="err" id="sErr"></div>'+
       '</div>'+
       '<div class="set-group"><div class="sg-title">会话</div>'+

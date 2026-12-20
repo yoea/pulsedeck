@@ -203,6 +203,9 @@ class Handler(BaseHTTPRequestHandler):
             if not valid_name(name):
                 self._json(400, {"ok": False, "error": "设备名只能字母数字下划线连字符，1-20 位，不能中文"})
                 return
+            if self.store.name_exists(name):
+                self._json(400, {"ok": False, "error": "设备名已存在，请换一个"})
+                return
             if period < 10 or grace < 0:
                 self._json(400, {"ok": False, "error": "period 至少 10，grace 不能为负"})
                 return

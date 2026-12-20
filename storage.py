@@ -327,6 +327,15 @@ class Store:
         finally:
             conn.close()
 
+    def name_exists(self, name):
+        """设备名是否已被占用（不区分大小写）。"""
+        conn = self._conn()
+        try:
+            row = conn.execute("SELECT 1 FROM devices WHERE LOWER(name)=LOWER(?) LIMIT 1", (name,)).fetchone()
+            return row is not None
+        finally:
+            conn.close()
+
     def token_in_use_by_name(self, token, name):
         conn = self._conn()
         try:

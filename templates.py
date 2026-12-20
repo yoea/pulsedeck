@@ -94,7 +94,7 @@ function tagColors(sc,v,m){
     return {bg:bg,fg:fg,bd:mix(v.card,c,dark?0.46:0.34)};
   };
   var out={};
-  Object.keys(TAG_PAL).forEach(function(k){out[k]=mk(sc.pal[TAG_PAL[k]]);});
+  Object.keys(TAG_PAL).forEach(function(k){out[k]=TAG_PAL[k].map(function(i){return mk(sc.pal[i]);});});
   out.neutral={bg:mix(v.card,v.sub,dark?0.22:0.14),fg:v.ink,bd:mix(v.card,v.sub,dark?0.40:0.28)};
   out.fb=TAG_FALLBACK.map(function(i){return mk(sc.pal[i]);});
   return out;
@@ -136,16 +136,27 @@ function apply(){
 }
 /* 标签语义分类：按内容归类到固定颜色，避免随机撞色，也避开「红色」这类容易误读的配色。
    顺序即优先级；每项第三个值是调色板下标。 */
+/* 语义分类：每个类别用不同主色，同类标签在组内轮换，尽量不撞色 */
 var TAG_RULES=[
-  ['os',['windows','win','win10','win11','winserver','macos','mac','osx','apple','linux','ubuntu','debian','centos','rhel','tencentos','alinux','armbian','openwrt','android','archlinux','fedora','proxmox','synology','群晖','rockylinux','almalinux','kalilinux','nixos','manjaro','linuxmint','opensuse','gentoo','树莓派','raspbian','raspberrypi'],4],
-  ['net',['rdp','ssh','vnc','telnet','http','https','ftp','smb','samba','nfs','vpn','wireguard','frp','frps','frpc','内网穿透','远程','远程桌面'],6],
-  ['zone',['公网','内网','局域网','外网','互联网','wan','lan','昆明','办公室','家','家里','公司','书房','卧室','客厅','宿舍','idc','机房'],12],
-  ['hw',['intel','amd','arm','nvidia','gpu','cpu','内存','硬盘','ssd','nvme','显示器','有线','无线','wifi','台式机','笔记本','小主机','服务器','主机','nas','高性能','低性能','arm64','x86'],11],
+  ['win',['windows','win','win10','win11','winserver'],4],
+  ['mac',['macos','mac','osx','apple','macbook','imac'],5],
+  ['linux',['linux','ubuntu','debian','centos','rhel','tencentos','alinux','armbian','openwrt','archlinux','fedora','proxmox','synology','群晖','rockylinux','almalinux','kalilinux','nixos','manjaro','linuxmint','opensuse','gentoo','raspbian','树莓派','raspberrypi','android'],6],
+  ['rdp',['rdp','远程桌面','vnc','telnet'],12],
+  ['ssh',['ssh','sftp','ftp','smb','samba','nfs'],13],
+  ['web',['http','https','web','api','nginx','网关','frp','frps','frpc','内网穿透','vpn','wireguard'],11],
+  ['city',['昆明','北京','上海','广州','深圳','杭州','成都','武汉','西安','南京','重庆','天津','苏州','长沙','郑州','青岛','大连','厦门','济南','福州','合肥'],3],
+  ['place',['办公室','家','家里','公司','书房','卧室','客厅','宿舍','机房','idc','公网','内网','局域网','外网','互联网','wan','lan'],12],
+  ['cpu',['intel','amd','arm','arm64','x86','nvidia','gpu','cpu','内存','硬盘','ssd','nvme'],11],
+  ['perf',['高性能','低性能','中性能'],3],
+  ['form',['台式机','笔记本','小主机','服务器','主机','nas','显示器','有线','无线','wifi'],5],
   ['cloud',['腾讯云','阿里云','aws','azure','gcp','华为云','天翼云','cvm','ecs','vps','云','云主机','腾讯','阿里'],13],
-  ['role',['数据库','mysql','postgresql','redis','docker','k8s','kubernetes','nginx','web','api','网关','存储','备份','监控','下载','影音','游戏','办公','开发','测试','生产','准生产'],5]
+  ['role',['数据库','mysql','postgresql','redis','docker','k8s','kubernetes','存储','备份','监控','下载','影音','游戏','办公','开发','测试','生产','准生产'],6]
 ];
-var TAG_PAL={os:4,net:6,zone:12,hw:11,cloud:13,role:5};
-var TAG_FALLBACK=[4,6,5,12,13,3];
+var TAG_PAL={
+  win:[4],mac:[5],linux:[6],rdp:[12],ssh:[13],web:[11],
+  city:[3],place:[12],cpu:[11],perf:[3],form:[5],cloud:[13],role:[6]
+};
+var TAG_FALLBACK=[4,12,13,5,11,6,3];
 function normTagKey(t){return String(t||'').toLowerCase().replace(/[\s\-_]/g,'');}
 function tagCategory(t){
   var k=normTagKey(t);
@@ -157,10 +168,9 @@ function tagCategory(t){
 }
 function hashIdx(t,n){var h=0,x=String(t||'');for(var i=0;i<x.length;i++)h=(h*31+x.charCodeAt(i))%100003;return n>0?h%n:0;}
 function tagStyle(t){
-  var cat=tagCategory(t),c;
-  if(cat&&CUR.tags[cat])c=CUR.tags[cat];
-  else if(!cat&&CUR.tags.fb)c=CUR.tags.fb[hashIdx(t,CUR.tags.fb.length)];
-  else c=CUR.tags.neutral;
+  var cat=tagCategory(t);
+  var pool=(cat&&CUR.tags[cat])?CUR.tags[cat]:(CUR.tags.fb||[]);
+  var c=pool.length?pool[hashIdx(t,pool.length)]:CUR.tags.neutral;
   return 'background:'+c.bg+';color:'+c.fg+';border-color:'+c.bd;
 }
 function nativeMode(sc){return sc.preset?'system':(lum(sc.bg)<0.5?'dark':'light');}
@@ -246,12 +256,12 @@ button:focus{outline:none}
 button:focus-visible{outline:2px solid var(--blue);outline-offset:2px}
 .cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,420px));gap:10px;flex:1;min-height:0;grid-auto-rows:276px;align-content:start;overflow-y:auto;padding-right:2px;justify-content:start;width:100%}
 .cards[data-timeline="both"]{grid-auto-rows:312px}
-.card{background:var(--card);border-radius:12px;padding:11px 13px;display:flex;flex-direction:column;min-height:0;overflow:hidden}
+.card{position:relative;background:var(--card);border-radius:12px;padding:11px 13px;display:flex;flex-direction:column;min-height:0;overflow:hidden}
 .card-head{display:flex;justify-content:space-between;align-items:center;gap:6px}
 .card-name{font-size:15px;font-weight:700;line-height:1.3;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;cursor:pointer;flex:0 1 auto;min-width:0}
 .card-name:hover{opacity:.8}
 .timeline{display:flex;height:12px;border-radius:4px;overflow:hidden;background:var(--line);margin-top:8px;flex-shrink:0}
-.tl-seg{height:100%;min-width:0;box-shadow:inset -1px 0 0 var(--card)}
+.tl-seg{height:100%;min-width:0;box-shadow:inset -1px 0 0 var(--line)}
 .tl-seg:last-child{box-shadow:none}
 .tl-seg.up{background:var(--tl-up)}
 .tl-seg.down{background:var(--tl-down)}
@@ -260,15 +270,17 @@ button:focus-visible{outline:2px solid var(--blue);outline-offset:2px}
 .tl-legend{display:flex;justify-content:space-between;font-size:9.5px;color:var(--sub);margin-top:3px;opacity:.7}
 .badge{display:inline-flex;align-items:center;gap:5px;font-size:11.5px;font-weight:600;padding:4px 7px;border-radius:999px;white-space:nowrap;flex-shrink:0;border:0;background:transparent;font-family:inherit;cursor:pointer;color:var(--sub)}
 .badge svg{width:16px;height:16px;flex-shrink:0}
-.badge .bt{display:none}
-.badge:hover .bt,.badge:focus-visible .bt{display:inline}
-.badge:hover,.badge:focus-visible{background:var(--bg)}
+/* PC：图标 + 文字；移动端：只留图标 */
+.badge .bt{display:inline}
+@media(max-width:640px){.badge .bt{display:none}.badge{padding:4px}}
 .badge.up{color:var(--green)}.badge.down{color:var(--red)}
 .badge.new,.badge.late{color:var(--orange)}
 /* 卡片底色按状态轻微区分（低饱和） */
-.card[data-st="up"]{background:linear-gradient(0deg,var(--green-bg),var(--green-bg)),var(--card)}
-.card[data-st="down"]{background:linear-gradient(0deg,var(--red-bg),var(--red-bg)),var(--card)}
-.card[data-st="new"]{background:linear-gradient(0deg,var(--orange-bg),var(--orange-bg)),var(--card)}
+/* 状态区分：左侧一条 3px 状态色细条，卡片底保持原色，克制不抢眼 */
+.card::before{content:'';position:absolute;left:0;top:0;bottom:0;width:3px;background:transparent}
+.card[data-st="up"]::before{background:var(--green)}
+.card[data-st="down"]::before{background:var(--red)}
+.card[data-st="new"]::before{background:var(--orange)}
 .tags{display:flex;flex-wrap:nowrap;gap:4px;margin-top:7px;padding-bottom:2px;overflow-x:auto;overflow-y:hidden;line-height:1.5;scrollbar-width:none;-ms-overflow-style:none;overscroll-behavior-x:contain;-webkit-overflow-scrolling:touch}
 .tags::-webkit-scrollbar{display:none}
 .tags .tag{flex:0 0 auto}
@@ -279,7 +291,7 @@ button:focus-visible{outline:2px solid var(--blue);outline-offset:2px}
 :root[data-theme="dark"] .tag{background:hsl(var(--h,210) 50% 32%);color:hsl(var(--h,210) 85% 86%)}
 @media(prefers-color-scheme:dark){:root:not([data-theme="light"]) .tag{background:hsl(var(--h,210) 50% 32%);color:hsl(var(--h,210) 85% 86%)}}
 .meta{font-size:12px;color:var(--sub);margin-top:6px;font-variant-numeric:tabular-nums;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.bars{margin-top:auto;padding-top:5px;min-height:0;overflow:hidden}
+.bars{margin-top:8px;padding-top:0;min-height:0;overflow:hidden}
 .bars-label{font-size:11px;color:var(--sub);margin-bottom:4px;display:flex;align-items:center;justify-content:space-between}
 .mini-btn{background:none;border:0;padding:0;cursor:pointer;color:var(--sub);display:flex;align-items:center;position:relative}
 .mini-btn:hover{color:var(--ink)}
@@ -365,12 +377,24 @@ button:focus-visible{outline:2px solid var(--blue);outline-offset:2px}
 .sw input:checked + .sw-track{background:var(--blue)}
 .sw input:checked + .sw-track .sw-thumb{left:18px}
 .lhint{font-size:10.5px;color:var(--sub);opacity:.75;font-weight:400;margin-left:6px}
-.hb-box{margin-top:10px;border:1px solid var(--line);border-radius:12px;padding:12px;background:var(--bg)}
-.hb-head{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+.hb-wrap{display:none}
+@media(min-width:641px){.hb-wrap{display:block}}
+.hb-box{margin-top:12px;border:1px solid var(--line);border-radius:12px;background:var(--bg);overflow:hidden}
+.hb-head{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 12px;cursor:pointer;user-select:none;-webkit-tap-highlight-color:transparent}
+.hb-head:hover{background:var(--card)}
+.hb-head:focus-visible{outline:2px solid var(--blue);outline-offset:-2px}
 .hb-title{font-size:13px;font-weight:700}
-.hb-head select{flex:0 0 auto;width:auto;min-width:150px;font-size:12.5px;padding:6px 8px}
-.hb-desc{font-size:12px;color:var(--sub);margin:8px 0 6px;line-height:1.5}
-.hb-code{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:10px;margin:0;font:11.5px/1.55 ui-monospace,Consolas,Menlo,monospace;white-space:pre;overflow-x:auto;max-height:220px;overflow-y:auto;color:var(--ink)}
+.hb-right{display:inline-flex;align-items:center;gap:6px;flex-shrink:0}
+.hb-sub{font-size:11.5px;color:var(--sub)}
+.hb-arrow{width:15px;height:15px;color:var(--sub);transition:transform .15s}
+.hb-box.collapsed .hb-arrow{transform:rotate(180deg)}
+.hb-box.collapsed .hb-body{display:none}
+.hb-body{padding:0 12px 12px}
+.hb-desc{font-size:12px;color:var(--sub);margin:2px 0 8px;line-height:1.5}
+.hb-osrow{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:8px}
+.hb-osrow label{font-size:12.5px;color:var(--sub)}
+.hb-osrow select{flex:0 0 auto;width:auto;min-width:150px;font-size:12.5px;padding:6px 8px}
+.hb-code{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:10px;margin:0;font:11.5px/1.55 ui-monospace,Consolas,Menlo,monospace;white-space:pre;overflow-x:auto;max-height:240px;overflow-y:auto;color:var(--ink)}
 .hb-actions{display:flex;gap:8px;justify-content:flex-end;margin-top:8px}
 .hb-actions .btn{display:inline-flex;align-items:center;gap:5px;margin-top:0}
 .hb-actions .btn svg{width:14px;height:14px}
@@ -472,7 +496,10 @@ button:focus-visible{outline:2px solid var(--blue);outline-offset:2px}
 .about-hero{text-align:center;padding:8px 0 16px}
 .about-icon{width:56px;height:56px;border-radius:14px;box-shadow:0 6px 18px rgba(0,0,0,.12)}
 .about-title{font-size:22px;font-weight:700;letter-spacing:-.02em;margin-top:10px}
-.about-ver{font-size:12.5px;color:var(--sub);margin-top:3px}
+.about-ver{display:inline-block;font-size:12.5px;color:var(--sub);margin-top:3px}
+.about-ver-link{text-decoration:none;padding:2px 9px;border-radius:999px;border:1px solid var(--line);background:var(--bg);cursor:pointer}
+.about-ver-link:hover{border-color:var(--blue);color:var(--blue)}
+.about-tagline{font-size:12px;color:var(--sub);opacity:.75;margin-top:4px}
 .about-chips{display:flex;flex-wrap:wrap;justify-content:center;gap:6px;margin-top:10px}
 .chip{font-size:11px;padding:3px 9px;border-radius:999px;background:var(--blue-bg);color:var(--blue);font-weight:600}
 .about-stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:14px}
@@ -654,20 +681,6 @@ svg.lucide{width:15px;height:15px;stroke-width:2}
   <label for="eUrl">上报 URL</label>
   <div class="urlrow"><input type="text" id="eUrl" readonly onfocus="this.select()" onclick="this.select()"><button class="iconbtn" onclick="copyText(document.getElementById('eUrl').value)" data-tip="复制" aria-label="复制"><i data-lucide="copy"></i></button><button class="iconbtn" onclick="resetUrl()" data-tip="重设" aria-label="重设"><i data-lucide="refresh-cw"></i></button></div>
   </div>
-  <div id="eRemoteOnly3">
-  <div class="hb-box">
-    <div class="hb-head">
-      <div class="hb-title">自动生成心跳任务</div>
-      <select id="eHbOs" onchange="renderHeartbeatScript()" aria-label="操作系统"></select>
-    </div>
-    <div class="hb-desc" id="eHbDesc"></div>
-    <pre class="hb-code" id="eHbCode" tabindex="0"></pre>
-    <div class="hb-actions">
-      <button class="btn sm" type="button" onclick="copyHeartbeatScript()"><i data-lucide="copy" aria-hidden="true"></i><span>复制脚本</span></button>
-      <button class="btn ghost sm" type="button" onclick="downloadHeartbeatScript()"><i data-lucide="download" aria-hidden="true"></i><span>下载脚本</span></button>
-    </div>
-  </div>
-  </div>
   <label for="eDesc">设备描述</label>
   <div class="desc-wrap"><input type="text" id="eDesc" maxlength="100" placeholder="例如：办公室文件服务器" data-enter="saveSettings(true)" oninput="onDescInput()"><span class="desc-count" id="eDescCount">0/100</span></div>
   <div id="eRemoteOnly2">
@@ -678,6 +691,23 @@ svg.lucide{width:15px;height:15px;stroke-width:2}
   <div class="tagpicker" id="eTagsSel" style="margin-bottom:6px;padding-bottom:6px;border-bottom:1px solid var(--line)"></div>
   <div class="tagsearch"><input type="text" id="eTagSearch" placeholder="输入文字检索标签，按 Tab 填充" oninput="onTagSearch()" onkeydown="onTagSearchKey(event)" autocomplete="off" spellcheck="false"><span class="tag-hint" id="eTagHint" aria-live="polite"></span></div>
   <div class="tagpicker" id="eTags"></div>
+  <div id="eRemoteOnly3" class="hb-wrap">
+  <div class="hb-box collapsed" id="eHbBox">
+    <div class="hb-head" onclick="toggleHbBox()" role="button" tabindex="0" aria-expanded="false" aria-controls="eHbBody" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();toggleHbBox();}">
+      <span class="hb-title">自动生成心跳任务</span>
+      <span class="hb-right"><span class="hb-sub" id="eHbSub">点击展开</span><i data-lucide="chevron-up" class="hb-arrow" aria-hidden="true"></i></span>
+    </div>
+    <div class="hb-body" id="eHbBody">
+      <div class="hb-desc" id="eHbDesc"></div>
+      <div class="hb-osrow"><label for="eHbOs">操作系统</label><select id="eHbOs" onchange="renderHeartbeatScript()"></select></div>
+      <pre class="hb-code" id="eHbCode" tabindex="0"></pre>
+      <div class="hb-actions">
+        <button class="btn sm" type="button" onclick="copyHeartbeatScript()"><i data-lucide="copy" aria-hidden="true"></i><span>复制脚本</span></button>
+        <button class="btn ghost sm" type="button" onclick="downloadHeartbeatScript()"><i data-lucide="download" aria-hidden="true"></i><span>下载脚本</span></button>
+      </div>
+    </div>
+  </div>
+  </div>
   <div class="err" id="eErr"></div>
   <div class="actions">
     <button class="iconbtn danger-icon" id="eDeleteBtn" onclick="askDelete(this)" data-tip="删除设备" aria-label="删除设备"><i data-lucide="trash-2"></i></button>
@@ -913,24 +943,47 @@ function hbGuessOs(d){
   if(o==='linux'||o==='ubuntu'||o==='debian'||o==='centos'||o==='android')return 'linux';
   return 'windows';
 }
-function hbScript(os,url,period,name){
+function hbScript(os,url,period,grace,name){
   var p=Math.max(10,parseInt(period,10)||60);
   if(os==='windows'){
+    // 要点：1) wscript 静默调用 PowerShell，不闪黑窗；2) 注册后立即启动并手动打一次上报
     return [
-      '# 在 PowerShell 里执行（右键「以管理员身份运行」可避免权限提示）',
-      '# 作用：每 '+p+' 秒向 PulseDeck 上报一次心跳',
+      '# 在 PowerShell 里执行（建议「以管理员身份运行」，避免注册任务时弹权限框）',
+      '# 作用：每 '+p+' 秒向 PulseDeck 上报一次心跳，全程不显示任何黑色窗口',
       '',
-      '$url = "'+url+'"',
-      '$name = "PulseDeck-'+name+'"',
+      '$url      = "'+url+'"',
+      '$taskName = "PulseDeck-'+name+'"',
+      '$workDir  = Join-Path $env:ProgramData "PulseDeck"',
+      'New-Item -ItemType Directory -Force -Path $workDir | Out-Null',
       '',
-      '$action  = New-ScheduledTaskAction -Execute "curl.exe" -Argument "-s -m 10 `"$url`""',
+      '# 上报脚本',
+      '$ps1 = Join-Path $workDir "'+name+'.ps1"',
+      'Set-Content -Path $ps1 -Encoding UTF8 -Value @\'',
+      '$ErrorActionPreference = "SilentlyContinue"',
+      'Invoke-WebRequest -Uri "'+url+'" -UseBasicParsing -TimeoutSec 10 | Out-Null',
+      '\'@',
+      '',
+      '# 用 wscript 静默调用（0 = 不显示窗口），彻底避免闪黑框',
+      '$vbs = Join-Path $workDir "'+name+'.vbs"',
+      'Set-Content -Path $vbs -Encoding ASCII -Value @\'',
+      'CreateObject("WScript.Shell").Run "powershell.exe -NoProfile -ExecutionPolicy Bypass -WindowStyle Hidden -File " & "'+name+'.ps1", 0, False',
+      '\'@',
+      '',
+      '$action  = New-ScheduledTaskAction -Execute "wscript.exe" -Argument "`"$vbs`""',
       '$trigger = New-ScheduledTaskTrigger -Once -At (Get-Date) -RepetitionInterval (New-TimeSpan -Seconds '+p+')',
-      '$settings= New-ScheduledTaskSettingsSet -StartWhenAvailable -AllowStartIfOnBatteries -DontStopIfGoingOnBatteries',
+      '$settings= New-ScheduledTaskSettingsSet -StartWhenAvailable -AllowStartIfOnBatteries -DontStopIfGoingOnBatteries -Hidden',
       '',
-      'Register-ScheduledTask -TaskName $name -Action $action -Trigger $trigger -Settings $settings -Force',
+      'Register-ScheduledTask -TaskName $taskName -Action $action -Trigger $trigger -Settings $settings -Force | Out-Null',
       '',
-      '# 查看任务：  Get-ScheduledTask -TaskName $name',
-      '# 删除任务：  Unregister-ScheduledTask -TaskName $name -Confirm:$false'
+      '# 立即启动任务，并马上手动发一条上报（不用等第一个周期）',
+      'Start-ScheduledTask -TaskName $taskName',
+      'Start-Sleep -Seconds 2',
+      'Invoke-WebRequest -Uri $url -UseBasicParsing -TimeoutSec 10 | Out-Null',
+      '',
+      'Write-Host "心跳任务已启用，并已发送第一条上报。"',
+      '',
+      '# 查看任务：  Get-ScheduledTask -TaskName $taskName',
+      '# 删除任务：  Unregister-ScheduledTask -TaskName $taskName -Confirm:$false'
     ].join('\n');
   }
   if(os==='macos'){
@@ -976,15 +1029,32 @@ function hbDesc(os,period){
   if(os==='macos')return '复制到终端执行即可，任务会每 '+p+' 秒上报一次心跳（登录后自动启动）。';
   return '复制到终端执行即可，任务会每 '+p+' 秒上报一次心跳。';
 }
+function toggleHbBox(force){
+  var box=$('#eHbBox');if(!box)return;
+  // force 表示「是否展开」
+  var expand=(typeof force==='boolean')?force:box.classList.contains('collapsed');
+  box.classList.toggle('collapsed',!expand);
+  var h=box.querySelector('.hb-head');
+  if(h)h.setAttribute('aria-expanded',expand?'true':'false');
+  var sub=$('#eHbSub');if(sub)sub.textContent=expand?'点击收起':'点击展开';
+  if(expand)renderHeartbeatScript();
+}
 function renderHeartbeatScript(){
   var d=DATA&&DATA.devices?DATA.devices.find(function(x){return x.token===EDIT_TOKEN;}):null;
   var os=$('#eHbOs')?$('#eHbOs').value:'windows';
+  // 取表单当前值：改了名称 / URL / Period / Grace 后脚本实时跟着变
   var url=$('#eUrl')?$('#eUrl').value:'';
-  var period=d?d.period:60;
-  var name=d?d.name:'device';
-  var c=$('#eHbCode');if(c)c.textContent=hbScript(os,url,period,name);
+  var ne=$('#eName'),nm=(ne&&ne.value.trim())?ne.value.trim():(d?d.name:'device');
+  var pe=$('#ePeriod'),gr=$('#eGrace');
+  var period=pe&&parseInt(pe.value,10)>=10?parseInt(pe.value,10):(d?d.period:60);
+  var grace=gr&&parseInt(gr.value,10)>=0?parseInt(gr.value,10):(d?d.grace:90);
+  var c=$('#eHbCode');if(c)c.textContent=hbScript(os,url,period,grace,nm);
   var t=$('#eHbDesc');if(t)t.textContent=hbDesc(os,period);
 }
+document.addEventListener('input',function(e){
+  var id=e.target&&e.target.id;
+  if(id==='eName'||id==='ePeriod'||id==='eGrace'||id==='eUrl')renderHeartbeatScript();
+},true);
 function copyHeartbeatScript(){
   var c=$('#eHbCode');if(c&&c.textContent)copyText(c.textContent);
 }
@@ -1453,7 +1523,7 @@ function openEdit(token){
   var osSel=$('#eHbOs');
   if(osSel){osSel.innerHTML=HB_OS_OPTS.map(function(o){return '<option value="'+o[0]+'">'+(o[0]===hbGuessOs(d)?'':'')+o[1]+'</option>';}).join('');osSel.value=hbGuessOs(d);}
   var hb=$('#eRemoteOnly3');if(hb)hb.style.display=d.is_local?'none':'';
-  setTimeout(renderHeartbeatScript,0);
+  toggleHbBox(false);
   var ro1=$('#eRemoteOnly1'),ro2=$('#eRemoteOnly2'),del=$('#eDeleteBtn'),hb=$('#eHideBtn');
   if(ro1)ro1.style.display=d.is_local?'none':'';
   if(ro2)ro2.style.display=d.is_local?'none':'';
@@ -1525,21 +1595,24 @@ document.addEventListener('click',function(e){
 });
 function addResult(msg,ok){
   var el=$('#aResult');if(!el)return;
+  if(!msg){el.textContent='';el.style.display='none';return;}
   el.textContent=msg;el.className='add-result '+(ok?'ok':'bad');el.style.display='block';
 }
 async function addDevice(){
   var el=$('#aName');if(!el)return;
   var name=el.value.trim();
-  if(!/^[A-Za-z0-9_-]{1,20}$/.test(name)){addResult('设备名只能用字母、数字、- 和 _，1-20 位',false);return;}
+  if(!/^[A-Za-z0-9_-]{1,20}$/.test(name)){toast('设备名只能用字母、数字、- 和 _，1-20 位');return;}
+  var dup=(DATA&&DATA.devices||[]).some(function(d){return d.name.toLowerCase()===name.toLowerCase();});
+  if(dup){toast('设备名「'+name+'」已存在，换一个');return;}
   var btn=$('#aSubmit');if(btn)btn.disabled=true;
   try{
     var r=await api('/api/register',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({name:name})});
     var j=await r.json();
     if(j.ok){
-      el.value='';addResult('新增成功。到设备信息页面复制上报 URL，再去设置心跳任务。',true);toast('新增成功');
+      el.value='';addResult('',true);toast('新增成功，去设备信息页复制上报 URL 并配置心跳任务');
       await load();
-    }else addResult('新增失败：'+(j.error||('HTTP '+r.status)),false);
-  }catch(e){addResult('新增失败：网络错误',false);}
+    }else{addResult('',false);toast('新增失败：'+(j.error||('HTTP '+r.status)));}
+  }catch(e){addResult('',false);toast('新增失败：网络错误');}
   if(btn)btn.disabled=false;
 }
 function askDelete(btn){
@@ -1598,7 +1671,7 @@ function toggleFold(token){
     btn.setAttribute('aria-label',(next?'展开':'折叠')+' '+(nm?nm.textContent:''));
   }
 }
-var SAVE_FIELDS=['gCi','gBase','gFold','nBark','nLevel','nSound','nGroup','nIconOff','nIconOn','nClick','nVolume','nCall'];
+var SAVE_FIELDS=['gCi','gBase','gFold','nBark','nLevel','nSound','nGroup','nIconOff','nIconOn','nClick','nVolume','nCall','aName'];
 function fieldVal(el){return el.type==='checkbox'?el.checked:el.value;}
 function stashValues(){SAVE_FIELDS.forEach(function(id){var el=document.getElementById(id);if(el)SET_VALUES[id]=fieldVal(el);});}
 function restoreValues(){
@@ -1701,6 +1774,7 @@ async function showSec(sec){
       '<div class="set-row"><div><div class="k">日志</div><div class="d">按系统自动选择</div></div><button type="button" class="path-val" data-copy-path="'+(CFG.log_path||'').replace(/"/g,'&quot;')+'" data-tip="点击复制" aria-label="复制日志路径">'+(CFG.log_path||'')+'</button></div>'+
       '</div>';
     var ar=$('#aResult');if(ar){ar.style.display='none';ar.textContent='';}
+    var an=$('#aName');if(an)an.value='';
     }else if(sec==='security'){
     p.innerHTML='<p class="hint">管理令牌用于访问控制面板与所有设置接口。</p>'+
       '<div class="set-group"><div class="sg-title">管理令牌</div>'+
@@ -1712,19 +1786,13 @@ async function showSec(sec){
       '<div class="set-row"><div><div class="k">退出登录</div><div class="d">清除本机令牌，下次需重新输入</div></div><button class="btn ghost sm" onclick="logout()">退出登录</button></div></div>';
   }else if(sec==='about'){
     var repo=(CFG.repo_url||'').replace(/"/g,'&quot;');
-    var devs=(DATA&&DATA.devices)||[];
-    var online=devs.filter(function(d){return !d.is_local&&statusOf(d)==='up';}).length;
     p.innerHTML=
       '<div class="about-hero">'+
         '<img class="about-icon" src="/icon.svg" alt="">'+
         '<div class="about-title">PulseDeck</div>'+
-        '<div class="about-ver">v'+(CFG.version||'?')+' · 设备在线脉搏台</div>'+
+        (repo?'<a class="about-ver about-ver-link" href="'+repo+'" target="_blank" rel="noopener" data-tip="点击打开项目 GitHub 页面" aria-label="v'+(CFG.version||'?')+'，点击打开项目 GitHub 页面">v'+(CFG.version||'?')+'</a>':'<div class="about-ver">v'+(CFG.version||'?')+'</div>')+
+        '<div class="about-tagline">设备在线脉搏台</div>'+
         '<div class="about-chips"><span class="chip">Python 3 标准库</span><span class="chip">SQLite</span><span class="chip">Bark 推送</span><span class="chip">PWA</span></div>'+
-      '</div>'+
-      '<div class="about-stats">'+
-        '<div class="about-stat"><div class="as-num" style="color:var(--blue)">'+devs.length+'</div><div class="as-lbl">设备</div></div>'+
-        '<div class="about-stat"><div class="as-num" style="color:var(--green)">'+online+'</div><div class="as-lbl">在线</div></div>'+
-        '<div class="about-stat"><div class="as-num" style="color:var(--sub)">'+(devs.length-online)+'</div><div class="as-lbl">离线</div></div>'+
       '</div>'+
       '<div class="set-group"><div class="sg-title">它做什么</div>'+
         '<div class="about-list">'+
@@ -1734,15 +1802,7 @@ async function showSec(sec){
           '<div class="about-li"><i data-lucide="smartphone" aria-hidden="true"></i><span>可装成手机桌面应用，支持深浅色与多套配色</span></div>'+
         '</div>'+
       '</div>'+
-      '<div class="set-group"><div class="sg-title">技术信息</div>'+
-        '<div class="about-grid">'+
-          '<div class="about-kv"><div class="ak">运行环境</div><div class="av">Python 3 · 仅标准库</div></div>'+
-          '<div class="about-kv"><div class="ak">数据存储</div><div class="av">SQLite（WAL）</div></div>'+
-          '<div class="about-kv"><div class="ak">通知通道</div><div class="av">Bark</div></div>'+
-          '<div class="about-kv"><div class="ak">部署方式</div><div class="av">单目录，无外部依赖</div></div>'+
-        '</div>'+
-        (repo?'<a class="about-repo" href="'+repo+'" target="_blank" rel="noopener"><i data-lucide="github" aria-hidden="true"></i><span>项目主页</span><i data-lucide="external-link" aria-hidden="true"></i></a>':'')+
-      '</div>';
+      '';
   }
   watchDirty();
   restoreValues();

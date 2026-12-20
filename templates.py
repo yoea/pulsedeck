@@ -478,6 +478,13 @@ button:focus-visible{outline:2px solid var(--blue);outline-offset:2px}
 .add-form .add-result{font-size:12px;line-height:1.6;padding:8px 0 2px}
 .add-form .add-result.ok{color:var(--green)}
 .add-form .add-result.bad{color:var(--red)}
+.add-form .add-success{margin-top:10px;padding:12px;border:1px solid var(--green);border-left-width:4px;border-radius:10px;background:var(--green-bg)}
+.add-success-head{display:flex;align-items:center;gap:8px;font-size:14px;font-weight:700;color:var(--green)}
+.add-success-head svg{width:16px;height:16px;flex-shrink:0}
+.add-success-name{margin:8px 0 6px;font-size:13px;color:var(--ink);word-break:break-all}
+.add-success-url{display:block;box-sizing:border-box;width:100%;margin:0 0 10px;font:11px ui-monospace,Consolas,monospace;color:var(--sub);background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:8px 10px;white-space:nowrap;overflow-x:auto}
+.add-success-actions{display:flex;gap:8px;flex-wrap:wrap}
+.add-success-actions .btn{margin-top:0}
 .set-group .add-form .set-row:last-of-type{border-bottom:1px solid var(--line)}
 .tok-mask{font-size:15px;letter-spacing:2px;color:var(--sub);user-select:none;white-space:nowrap;flex-shrink:0}
 .path-val{text-align:right;background:transparent;border:0;padding:2px 4px;border-radius:6px;cursor:pointer;color:inherit;font:11px ui-monospace,Consolas,monospace;color:var(--sub);white-space:nowrap;min-width:0;max-width:100%;overflow-x:auto;overflow-y:hidden;scrollbar-width:none;-ms-overflow-style:none;-webkit-overflow-scrolling:touch}
@@ -1601,10 +1608,25 @@ document.addEventListener('click',function(e){
   var el=document.getElementById(t.getAttribute('data-copy'));
   if(el&&el.value)copyText(el.value);
 });
+var LAST_ADDED=null;
 function addResult(msg,ok){
   var el=$('#aResult');if(!el)return;
   if(!msg){el.textContent='';el.style.display='none';return;}
   el.textContent=msg;el.className='add-result '+(ok?'ok':'bad');el.style.display='block';
+}
+function renderAddSuccess(){
+  var el=$('#aSuccess');if(!el)return;
+  if(!LAST_ADDED){el.style.display='none';return;}
+  var n=$('#aSuccessName');if(n)n.textContent='设备「'+LAST_ADDED.name+'」已添加，复制上报 URL 即可配置心跳任务。';
+  var u=$('#aSuccessUrl');if(u)u.value=reportUrl(LAST_ADDED);
+  el.style.display='block';
+}
+function showAddSuccess(d){LAST_ADDED=d;renderAddSuccess();}
+function openAddedDevice(){
+  if(!LAST_ADDED)return;
+  var d=DATA&&DATA.devices?DATA.devices.find(function(x){return x.token===LAST_ADDED.token;}):null;
+  if(!d){toast('设备信息尚未刷新，请稍后再试');return;}
+  closeModal('setOverlay');openEdit(d.token);
 }
 async function addDevice(){
   var el=$('#aName');if(!el)return;
@@ -1612,12 +1634,13 @@ async function addDevice(){
   if(!/^[A-Za-z0-9_-]{1,20}$/.test(name)){toast('设备名只能用字母、数字、- 和 _，1-20 位');return;}
   var dup=(DATA&&DATA.devices||[]).some(function(d){return d.name.toLowerCase()===name.toLowerCase();});
   if(dup){toast('设备名「'+name+'」已存在，换一个');return;}
+  LAST_ADDED=null;renderAddSuccess();
   var btn=$('#aSubmit');if(btn)btn.disabled=true;
   try{
     var r=await api('/api/register',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({name:name})});
     var j=await r.json();
     if(j.ok){
-      el.value='';addResult('',true);toast('新增成功，去设备信息页复制上报 URL 并配置心跳任务');
+      el.value='';addResult('',true);showAddSuccess({name:name,token:j.token});
       // 提交成功后输入框已清空，不该再算「未保存修改」
       delete SET_VALUES.aName;
       if(!Object.keys(SET_VALUES).length)SET_DIRTY=false;
@@ -1648,7 +1671,7 @@ async function doDelete(){
 async function openSettings(){
   if(!AUTH){showLogin();return;}
   try{var r=await api('/api/config');CFG=await r.json();}catch(e){CFG={version:'?',check_interval:30,bark_url:'',tag_library:[]};}
-  SET_DIRTY=false;SET_VALUES={};SET_BASE={};
+  SET_DIRTY=false;SET_VALUES={};SET_BASE={};LAST_ADDED=null;
   showSec('general');openModal('setOverlay',true);var p=$('#setPane');if(p)p.scrollTop=0;render();
 }
 function nav(sec){document.querySelectorAll('.set-nav-item').forEach(function(x){var on=x.dataset.sec===sec;x.classList.toggle('active',on);x.setAttribute('aria-selected',on?'true':'false');});}
@@ -1791,6 +1814,12 @@ async function showSec(sec){
       '<div class="set-row"><div><div class="k">设备名称</div><div class="d">字母、数字、-、_ ，1-20 位</div></div>'+
       '<div class="sNew-wrap"><input type="text" id="aName" maxlength="20" placeholder="如 Study-NAS" data-enter="addDevice()" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" name="pd-new-device"><button class="btn" id="aSubmit" onclick="addDevice()">新增</button></div></div>'+
       '<div class="add-result" id="aResult" style="display:none"></div>'+
+      '<div class="add-success" id="aSuccess" style="display:none">'+
+        '<div class="add-success-head"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"></path><polyline points="22 4 12 14.01 9 11.01"></polyline></svg><span>新增成功</span></div>'+
+        '<div class="add-success-name" id="aSuccessName"></div>'+
+        '<input type="text" class="add-success-url" id="aSuccessUrl" readonly aria-label="上报 URL">'+
+        '<div class="add-success-actions"><button type="button" class="btn sm" onclick="copyText($(\'#aSuccessUrl\').value)">复制上报 URL</button><button type="button" class="btn ghost sm" onclick="openAddedDevice()">去设备信息页</button></div>'+
+      '</div>'+
       '</div></div>'+
       '<p class="hint" style="margin-top:18px">清空操作不可撤销。</p>'+
       '<div class="set-group"><div class="sg-title">历史数据</div>'+
@@ -1805,6 +1834,7 @@ async function showSec(sec){
       '<div class="set-row"><div><div class="k">日志</div><div class="d">按系统自动选择</div></div><button type="button" class="path-val" data-copy-path="'+(CFG.log_path||'').replace(/"/g,'&quot;')+'" data-tip="点击复制" aria-label="复制日志路径">'+(CFG.log_path||'')+'</button></div>'+
       '</div>';
     var ar=$('#aResult');if(ar){ar.style.display='none';ar.textContent='';}
+    renderAddSuccess();
     var an=$('#aName');if(an)an.value='';
     delete SET_VALUES.aName;
     }else if(sec==='security'){

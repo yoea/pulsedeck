@@ -89,19 +89,32 @@ class Handler(BaseHTTPRequestHandler):
                 row = self.store.device_by_token(token)
                 if row and row["status"] != "up":
                     was_down = (row["status"] == "down")
+                    # 是否首次上线：以 events 表里有没有这台设备的上线/离线记录为准，
+                    # 不能只看 status —— 清空事件后 status 可能已不是 new，但记录确实为空。
+                    first_time = not self.store.has_events(token)
                     # 首次上报（new→up）或从 down 恢复：统一走 recover，
                     # 关闭所有未结束的 down 并写一条 up，保证事件成对出现
                     self.store.set_status(token, "up")
                     off_dur = self.store.recover(token, time.time())
-                    if was_down and int(row.get("notify", 1)) == 1:
-                        send_bark(self.cfg, "🟢 %s 已恢复" % row["name"],
-                                  "心跳已恢复 —— 发自 PulseDeck",
-                                  level="active", sound="birdsong",
-                                  group=self.cfg.get("bark_group", "pulsesdeck"),
-                                  icon=self.cfg.get("bark_icon_online", ""),
-                                  url=self.cfg.get("bark_click_url", ""),
-                                  volume=self.cfg.get("bark_volume"),
-                                  call=self.cfg.get("bark_call", ""))
+                    if int(row.get("notify", 1)) == 1:
+                        if first_time:
+                            send_bark(self.cfg, "🆕 %s 首次上线" % row["name"],
+                                      "已收到第一条心跳 —— 发自 PulseDeck",
+                                      level="active", sound="birdsong",
+                                      group=self.cfg.get("bark_group", "pulsesdeck"),
+                                      icon=self.cfg.get("bark_icon_online", ""),
+                                      url=self.cfg.get("bark_click_url", ""),
+                                      volume=self.cfg.get("bark_volume"),
+                                      call=self.cfg.get("bark_call", ""))
+                        elif was_down:
+                            send_bark(self.cfg, "🟢 %s 已恢复" % row["name"],
+                                      "心跳已恢复 —— 发自 PulseDeck",
+                                      level="active", sound="birdsong",
+                                      group=self.cfg.get("bark_group", "pulsesdeck"),
+                                      icon=self.cfg.get("bark_icon_online", ""),
+                                      url=self.cfg.get("bark_click_url", ""),
+                                      volume=self.cfg.get("bark_volume"),
+                                      call=self.cfg.get("bark_call", ""))
                 self._json(200, {
                     "success": True,
                     "version": VERSION,

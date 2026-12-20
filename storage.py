@@ -327,6 +327,17 @@ class Store:
         finally:
             conn.close()
 
+    def has_events(self, token):
+        """该设备是否已有过上线/离线记录（用于区分「首次上线」与「离线后恢复」）。"""
+        conn = self._conn()
+        try:
+            row = conn.execute(
+                "SELECT 1 FROM events WHERE token=? AND kind IN ('up','down') LIMIT 1",
+                (token,)).fetchone()
+            return row is not None
+        finally:
+            conn.close()
+
     def name_exists(self, name):
         """设备名是否已被占用（不区分大小写）。"""
         conn = self._conn()

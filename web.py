@@ -9,6 +9,10 @@ from notify import send_bark
 from templates import PAGE
 
 
+DEFAULT_PERIOD = 60
+DEFAULT_GRACE = 90
+
+
 class Handler(BaseHTTPRequestHandler):
     cfg = None
     store = None
@@ -193,8 +197,9 @@ class Handler(BaseHTTPRequestHandler):
             return
         if path == "/api/register":
             name = body.get("name", "").strip()
-            period = int(body.get("period", 0))
-            grace = int(body.get("grace", -1))
+            # 不传就用默认值：心跳 60 秒、宽限 90 秒
+            period = int(body.get("period") or DEFAULT_PERIOD)
+            grace = int(body.get("grace") if body.get("grace") is not None else DEFAULT_GRACE)
             if not valid_name(name):
                 self._json(400, {"ok": False, "error": "设备名只能字母数字下划线连字符，1-20 位，不能中文"})
                 return

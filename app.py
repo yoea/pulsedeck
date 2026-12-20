@@ -80,7 +80,11 @@ def main():
 
     cfg["_config_path"] = args.config
     cfg["_db_path"] = db_file
+    fresh = not os.path.exists(db_file)
     store = Store(db_file)
+    if fresh or store.is_fresh_db():
+        print("%s!%s 数据库是空的（新建或被删除），设备记录全部丢失。" % (C.YELLOW, C.RESET), flush=True)
+        print("%s  之前添加过的设备需要重新在「设置 → 数据 → 新增设备」里添加。%s" % (C.DIM, C.RESET), flush=True)
     local = store.ensure_local(socket.gethostname())
     store.local_boot()
     store.seed_baselines()

@@ -34,6 +34,10 @@ CREATE TABLE IF NOT EXISTS state_baseline (
     ts REAL NOT NULL,
     kind TEXT NOT NULL
 );
+CREATE TABLE IF NOT EXISTS meta (
+    key TEXT PRIMARY KEY,
+    value TEXT NOT NULL
+);
 """
 
 
@@ -70,6 +74,11 @@ class Store:
                 rows = conn.execute("SELECT token FROM devices ORDER BY is_local DESC, name").fetchall()
                 for i, r in enumerate(rows):
                     conn.execute("UPDATE devices SET sort_order=? WHERE token=?", (i, r[0]))
+            # 默认心跳/宽限改为 60/90：一次性把所有受管设备统一过去，
+            # 之后手动调过的值不会再被覆盖（用 meta 标记只跑一次）
+            if not conn.execute("SELECT 1 FROM meta WHERE key='interval_default_v2'").fetchone():
+                conn.execute("UPDATE devices SET period=60, grace=90 WHERE is_local=0")
+                conn.execute("INSERT INTO meta(key,value) VALUES('interval_default_v2','1')")
             # 老设备没有添加时间：用最早一条事件或状态基线的时刻补齐，只补一次
             for r in conn.execute("SELECT token FROM devices WHERE created_at<=0").fetchall():
                 ts = None
@@ -389,6 +398,31 @@ class Store:
         finally:
             conn.close()
 
+    def is_fresh_db(self):
+        """库是否刚创建（没有任何设备记录）。用于启动时提示用户。"""
+        conn = self._conn()
+        try:
+            return conn.execute("SELECT COUNT(*) FROM devices").fetchone()[0] == 0
+        finally:
+            conn.close()
+
+    def get_meta(self, key, default=None):
+        conn = self._conn()
+        try:
+            r = conn.execute("SELECT value FROM meta WHERE key=?", (key,)).fetchone()
+            return r["value"] if r else default
+        finally:
+            conn.close()
+
+    def set_meta(self, key, value):
+        conn = self._conn()
+        try:
+            conn.execute("INSERT INTO meta(key,value) VALUES(?,?) "
+                         "ON CONFLICT(key) DO UPDATE SET value=excluded.value", (key, str(value)))
+            conn.commit()
+        finally:
+            conn.close()
+
     def _baseline_kind(self, status, is_local):
         if int(is_local or 0) == 1:
             return "up"
@@ -418,7 +452,11 @@ class Store:
             conn.close()
 
     def seed_baselines(self, ts=None):
-        """为既没有事件也没有基线的设备建立基线：从此刻起记录状态。"""
+        """为既没有事件也没有基线的设备建立基线：从此刻起记录状态。
+
+        启动时调用；数据库被清空或事件表为空也在此列。基线按设备当前状态写，
+        所以清空事件后设备继续上报仍然算「已上线」，不会因为没有历史记录而漏统计。
+        """
         conn = self._conn()
         try:
             now = ts if ts is not None else time.time()
@@ -433,7 +471,15 @@ class Store:
                     continue
                 kind = self._baseline_kind(r["status"], r["is_local"])
                 if not kind:
-                    continue
+                    # 状态是 new 但确实上报过：按上线处理，保证既往不咎
+                    if int(r["last_seen"] or 0):
+                        kind = "up"
+                    else:
+                        continue
+                if kind == "up":
+                    # 补一条 up 起点，让「累计上线设备」统计能算上它
+                    conn.execute("INSERT INTO events(token,kind,ts,duration) VALUES(?, 'up', ?, NULL)",
+                                 (r["token"], now))
                 conn.execute("INSERT INTO state_baseline(token,ts,kind) VALUES(?,?,?)", (r["token"], now, kind))
                 n += 1
             conn.commit()
@@ -446,12 +492,21 @@ class Store:
         conn = self._conn()
         try:
             now = time.time()
-            rows = conn.execute("SELECT token, status, is_local FROM devices").fetchall()
+            rows = conn.execute("SELECT token, status, is_local, last_seen FROM devices").fetchall()
             conn.execute("DELETE FROM events")
             for r in rows:
+                # 既往不咎：清空瞬间把设备当前状态作为新的起点。
+                # 在线/上报过的设备直接补一条 up 事件，这样它继续上报时
+                # 「累计上线设备」统计仍然算它已上线，不会因为没有历史而漏掉。
+                seen = int(r["last_seen"] or 0)
                 kind = self._baseline_kind(r["status"], r["is_local"])
+                if not kind and seen:
+                    kind = "up"
                 if not kind:
                     continue
+                if kind == "up":
+                    conn.execute("INSERT INTO events(token,kind,ts,duration) VALUES(?, 'up', ?, NULL)",
+                                 (r["token"], now))
                 conn.execute(
                     "INSERT INTO state_baseline(token,ts,kind) VALUES(?,?,?) "
                     "ON CONFLICT(token) DO UPDATE SET ts=excluded.ts, kind=excluded.kind",

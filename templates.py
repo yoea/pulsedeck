@@ -568,7 +568,12 @@ svg.lucide{width:15px;height:15px;stroke-width:2}
   .brand{flex-shrink:0;gap:6px;min-width:0}
   .brand h1{font-size:15px;white-space:nowrap;overflow:visible}
   .brand img{width:26px;height:26px}
-  .stats{display:none}
+  /* 移动端也显示设备统计：一行放下 3 组，字号压小以塞进 393px 宽度。
+     放在 .top 第二行（flex-wrap 换行），不与品牌和按钮抢同一行。 */
+  .stats{display:flex;order:9;flex-basis:100%;gap:5px;justify-content:flex-start}
+  .stat{padding:3px 8px;border-radius:8px;gap:4px}
+  .stat .num{font-size:15px}
+  .stat .lbl{font-size:11px}
   .btn-label{display:none}
   .btn{min-height:38px}
   .top-actions{gap:5px;margin-left:auto}

@@ -665,10 +665,13 @@ svg.lucide{width:15px;height:15px;stroke-width:2}
 @media(min-width:641px){
   .sort-bar.reorder{display:flex}
 }
+/* PC 卡片高度按内容实际所需取值：标题 28 + 标签 + 时间线 12 + 图例 14
+   + 5 条动态（每条 17）+ 上下内边距 22 ≈ 162px。原先 276/312 是按 8 条动态估的，
+   改为只显示 5 条后底部空出约 150px，这里收紧到刚好容纳 5 条。 */
 @media(min-width:641px) and (min-height:481px){
   .cards,.cards[data-timeline="both"]{grid-auto-rows:max-content}
-  .cards .card{min-height:276px}
-  .cards[data-timeline="both"] .card{min-height:312px}
+  .cards .card{min-height:148px}
+  .cards[data-timeline="both"] .card{min-height:172px}
   .cards .card.collapsed{min-height:0}
 }
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}

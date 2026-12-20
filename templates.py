@@ -86,17 +86,26 @@ function vars(sc,m){
 var KEY={bg:'--bg',card:'--card',ink:'--ink',sub:'--sub',line:'--line',blue:'--blue',green:'--green',red:'--red',orange:'--orange',
   tlUp:'--tl-up',tlDown:'--tl-down',greenBg:'--green-bg',redBg:'--red-bg',orangeBg:'--orange-bg',blueBg:'--blue-bg',
   onAccent:'--on-accent',hatch:'--hatch'};
+/* 标签配色：按色相环均匀取色，保证丰富且互不重复。
+   色相从 8° 起（避开正红），共 N 个色位；紫色只占其中一个色位，不会成片出现。 */
+var TAG_HUES=[8,34,52,78,140,168,196,214,236,262,292,322];
+function hslHex(h,s,l){
+  var a=s*Math.min(l,1-l);
+  var f=function(n){var k=(n+h/30)%12;return l-a*Math.max(-1,Math.min(k-3,9-k,1));};
+  return r2h([f(0)*255,f(8)*255,f(4)*255]);
+}
 function tagColors(sc,v,m){
   var dark=(m==='dark');
-  var mk=function(c){
-    var bg=mix(v.card,c,dark?0.30:0.22),fg=c,k=0;
-    while(cr(fg,bg)<3.2&&k<12){fg=dark?mix(fg,'#ffffff',0.12):mix(fg,'#000000',0.12);k++;}
-    return {bg:bg,fg:fg,bd:mix(v.card,c,dark?0.46:0.34)};
+  // 饱和度/亮度：浅色模式用偏亮的底 + 深的字；深色模式反过来
+  var mk=function(h){
+    var fg=hslHex(h,dark?0.72:0.78,dark?0.74:0.30);
+    var bg=hslHex(h,dark?0.45:0.85,dark?0.20:0.90);
+    var bd=hslHex(h,dark?0.40:0.55,dark?0.32:0.74);
+    return {bg:bg,fg:fg,bd:bd};
   };
   var out={};
-  Object.keys(TAG_PAL).forEach(function(k){out[k]=TAG_PAL[k].map(function(i){return mk(sc.pal[i]);});});
+  TAG_HUES.forEach(function(h,i){out['h'+i]=mk(h);});
   out.neutral={bg:mix(v.card,v.sub,dark?0.22:0.14),fg:v.ink,bd:mix(v.card,v.sub,dark?0.40:0.28)};
-  out.fb=TAG_FALLBACK.map(function(i){return mk(sc.pal[i]);});
   return out;
 }
 var CUR={sc:SCHEMES[0],v:null,m:'light',tags:[],light:'apple',dark:'cga'};
@@ -152,11 +161,8 @@ var TAG_RULES=[
   ['cloud',['腾讯云','阿里云','aws','azure','gcp','华为云','天翼云','cvm','ecs','vps','云','云主机','腾讯','阿里'],13],
   ['role',['数据库','mysql','postgresql','redis','docker','k8s','kubernetes','存储','备份','监控','下载','影音','游戏','办公','开发','测试','生产','准生产'],6]
 ];
-var TAG_PAL={
-  win:[4],mac:[5],linux:[6],rdp:[12],ssh:[13],web:[11],
-  city:[3],place:[12],cpu:[11],perf:[3],form:[5],cloud:[13],role:[6]
-};
-var TAG_FALLBACK=[4,12,13,5,11,6,3];
+/* 每个语义类别固定一个色相下标（对应 TAG_HUES），各类互不重复 */
+var TAG_PAL={win:1,mac:8,linux:6,rdp:7,ssh:4,web:9,city:2,place:0,cpu:3,perf:10,form:5,cloud:11,role:1};
 function normTagKey(t){return String(t||'').toLowerCase().replace(/[\s\-_]/g,'');}
 function tagCategory(t){
   var k=normTagKey(t);
@@ -169,8 +175,10 @@ function tagCategory(t){
 function hashIdx(t,n){var h=0,x=String(t||'');for(var i=0;i<x.length;i++)h=(h*31+x.charCodeAt(i))%100003;return n>0?h%n:0;}
 function tagStyle(t){
   var cat=tagCategory(t);
-  var pool=(cat&&CUR.tags[cat])?CUR.tags[cat]:(CUR.tags.fb||[]);
-  var c=pool.length?pool[hashIdx(t,pool.length)]:CUR.tags.neutral;
+  var c;
+  if(cat&&TAG_PAL[cat]!==undefined&&CUR.tags['h'+TAG_PAL[cat]])c=CUR.tags['h'+TAG_PAL[cat]];
+  else if(CUR.tags['h0'])c=CUR.tags['h'+hashIdx(t,TAG_HUES.length)];
+  else c=CUR.tags.neutral;
   return 'background:'+c.bg+';color:'+c.fg+';border-color:'+c.bd;
 }
 function nativeMode(sc){return sc.preset?'system':(lum(sc.bg)<0.5?'dark':'light');}
@@ -1610,6 +1618,9 @@ async function addDevice(){
     var j=await r.json();
     if(j.ok){
       el.value='';addResult('',true);toast('新增成功，去设备信息页复制上报 URL 并配置心跳任务');
+      // 提交成功后输入框已清空，不该再算「未保存修改」
+      delete SET_VALUES.aName;
+      if(!Object.keys(SET_VALUES).length)SET_DIRTY=false;
       await load();
     }else{addResult('',false);toast('新增失败：'+(j.error||('HTTP '+r.status)));}
   }catch(e){addResult('',false);toast('新增失败：网络错误');}
@@ -1637,11 +1648,11 @@ async function doDelete(){
 async function openSettings(){
   if(!AUTH){showLogin();return;}
   try{var r=await api('/api/config');CFG=await r.json();}catch(e){CFG={version:'?',check_interval:30,bark_url:'',tag_library:[]};}
-  SET_DIRTY=false;SET_VALUES={};
+  SET_DIRTY=false;SET_VALUES={};SET_BASE={};
   showSec('general');openModal('setOverlay',true);var p=$('#setPane');if(p)p.scrollTop=0;render();
 }
 function nav(sec){document.querySelectorAll('.set-nav-item').forEach(function(x){var on=x.dataset.sec===sec;x.classList.toggle('active',on);x.setAttribute('aria-selected',on?'true':'false');});}
-var SET_DIRTY=false,SET_SEC='general',SET_VALUES={};
+var SET_DIRTY=false,SET_SEC='general',SET_VALUES={},SET_BASE={};
 function setTimelineMode(m){localStorage.setItem('pd_timeline',m);if(DATA)render();toast(m==='none'?'已隐藏状态时间线':'已切换时间线显示');}
 function foldState(){try{var m=JSON.parse(localStorage.getItem('pd_fold')||'{}');return (m&&typeof m==='object')?m:{};}catch(e){return {};}}
 function foldDefault(){return (CFG&&CFG.card_fold==='collapsed')?'collapsed':'expanded';}
@@ -1673,7 +1684,15 @@ function toggleFold(token){
 }
 var SAVE_FIELDS=['gCi','gBase','gFold','nBark','nLevel','nSound','nGroup','nIconOff','nIconOn','nClick','nVolume','nCall','aName'];
 function fieldVal(el){return el.type==='checkbox'?el.checked:el.value;}
-function stashValues(){SAVE_FIELDS.forEach(function(id){var el=document.getElementById(id);if(el)SET_VALUES[id]=fieldVal(el);});}
+function stashValues(){
+  // 只记当前分区实际存在的字段，避免切分区时把别的分区的旧值算进来
+  SAVE_FIELDS.forEach(function(id){var el=document.getElementById(id);if(el)SET_VALUES[id]=fieldVal(el);});
+  // 值回到初始值的不算脏
+  Object.keys(SET_VALUES).forEach(function(id){
+    if(SET_BASE[id]!==undefined&&String(SET_VALUES[id])===String(SET_BASE[id]))delete SET_VALUES[id];
+  });
+  SET_DIRTY=Object.keys(SET_VALUES).length>0;
+}
 function restoreValues(){
   SAVE_FIELDS.forEach(function(id){
     var el=document.getElementById(id);
@@ -1686,7 +1705,12 @@ function restoreValues(){
 function watchDirty(){
   var p=$('#setPane');if(!p)return;
   p.oninput=p.onchange=function(e){
-    var el=e.target;if(el&&el.id&&SAVE_FIELDS.indexOf(el.id)>=0){SET_DIRTY=true;SET_VALUES[el.id]=fieldVal(el);}
+    var el=e.target;if(!el||!el.id||SAVE_FIELDS.indexOf(el.id)<0)return;
+    SET_VALUES[el.id]=fieldVal(el);
+    // 值与进入设置时一致就撤销脏标记（比如新增成功后输入框被清空）
+    var base=SET_BASE[el.id];
+    if(base!==undefined&&String(SET_VALUES[el.id])===String(base))delete SET_VALUES[el.id];
+    SET_DIRTY=Object.keys(SET_VALUES).length>0;
   };
 }
 async function discardConfirm(onDiscard){
@@ -1698,6 +1722,13 @@ function switchSec(sec){
   if(sec===SET_SEC)return;
   stashValues();
   showSec(sec);
+  // 换分区后以新分区的初始值为准，脏状态重新计算
+  SET_BASE={};
+  SAVE_FIELDS.forEach(function(id){var el=document.getElementById(id);if(el)SET_BASE[id]=fieldVal(el);});
+  Object.keys(SET_VALUES).forEach(function(id){
+    if(SET_BASE[id]===undefined||String(SET_VALUES[id])===String(SET_BASE[id]))delete SET_VALUES[id];
+  });
+  SET_DIRTY=Object.keys(SET_VALUES).length>0;
 }
 function closeSettings(){
   discardConfirm(function(){closeModal('setOverlay');});
@@ -1775,6 +1806,7 @@ async function showSec(sec){
       '</div>';
     var ar=$('#aResult');if(ar){ar.style.display='none';ar.textContent='';}
     var an=$('#aName');if(an)an.value='';
+    delete SET_VALUES.aName;
     }else if(sec==='security'){
     p.innerHTML='<p class="hint">管理令牌用于访问控制面板与所有设置接口。</p>'+
       '<div class="set-group"><div class="sg-title">管理令牌</div>'+
@@ -1804,8 +1836,10 @@ async function showSec(sec){
       '</div>'+
       '';
   }
-  watchDirty();
   restoreValues();
+  SET_BASE={};
+  SAVE_FIELDS.forEach(function(id){var el=document.getElementById(id);if(el)SET_BASE[id]=fieldVal(el);});
+  watchDirty();
   icons();
 }
 async function saveGeneral(){

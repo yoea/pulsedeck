@@ -961,44 +961,58 @@ function hbGuessOs(d){
 function hbScript(os,url,period,grace,name){
   var p=Math.max(10,parseInt(period,10)||60);
   if(os==='windows'){
-    // 要点：1) wscript 静默调用 PowerShell，不闪黑窗；2) 注册后立即启动并手动打一次上报
+    // 要点：1) wscript 静默调用 PowerShell，不闪黑窗；2) VBS 写 $ps1 的绝对路径；
+    //       3) 上报失败写日志，不再静默吞掉；4) 末尾只做一次「首次验证」，不冒充任务成功
     return [
       '# 在 PowerShell 里执行（建议「以管理员身份运行」，避免注册任务时弹权限框）',
-      '# 作用：每 '+p+' 秒向 PulseDeck 上报一次心跳，全程不显示任何黑色窗口',
+      '# 作用：每 ' + p + ' 秒向 PulseDeck 上报一次心跳，全程不显示任何黑色窗口',
       '',
-      '$url      = "'+url+'"',
-      '$taskName = "PulseDeck-'+name+'"',
+      '$url      = "' + url + '"',
+      '$taskName = "PulseDeck-' + name + '"',
       '$workDir  = Join-Path $env:ProgramData "PulseDeck"',
       'New-Item -ItemType Directory -Force -Path $workDir | Out-Null',
       '',
-      '# 上报脚本',
-      '$ps1 = Join-Path $workDir "'+name+'.ps1"',
+      '# 上报脚本：失败时把原因写进同目录的 .log，不再静默丢弃',
+      '$ps1 = Join-Path $workDir "' + name + '.ps1"',
       'Set-Content -Path $ps1 -Encoding UTF8 -Value @\'',
-      '$ErrorActionPreference = "SilentlyContinue"',
-      'Invoke-WebRequest -Uri "'+url+'" -UseBasicParsing -TimeoutSec 10 | Out-Null',
+      '$ErrorActionPreference = "Stop"',
+      '$log = Join-Path $PSScriptRoot "' + name + '.log"',
+      'if ((Test-Path $log) -and ((Get-Item $log).Length -gt 262144)) { Clear-Content $log }',
+      'try {',
+      '  Invoke-WebRequest -Uri "' + url + '" -UseBasicParsing -TimeoutSec 10 | Out-Null',
+      '} catch {',
+      '  Add-Content -Path $log -Value ("{0} {1}" -f (Get-Date -Format "s"), $_.Exception.Message)',
+      '}',
       '\'@',
       '',
       '# 用 wscript 静默调用（0 = 不显示窗口），彻底避免闪黑框',
-      '$vbs = Join-Path $workDir "'+name+'.vbs"',
-      'Set-Content -Path $vbs -Encoding ASCII -Value @\'',
-      '# 注意：必须用绝对路径，任务从 System32 启动时相对路径会找不到脚本',
-      "CreateObject(\"WScript.Shell\").Run \"powershell.exe -NoProfile -ExecutionPolicy Bypass -WindowStyle Hidden -File \"\"C:\\ProgramData\\PulseDeck\\" + name + ".ps1\"\"\", 0, False",
+      '# VBS 正文必须用绝对路径：任务从 System32 启动，相对路径会找不到脚本而静默失败',
+      '$vbs = Join-Path $workDir "' + name + '.vbs"',
+      '$vbsBody = @\'',
+      'Set sh = CreateObject("WScript.Shell")',
+      'sh.Run "powershell.exe -NoProfile -ExecutionPolicy Bypass -WindowStyle Hidden -File " & Chr(34) & "__PS1__" & Chr(34), 0, False',
       '\'@',
+      'Set-Content -Path $vbs -Encoding ASCII -Value $vbsBody.Replace("__PS1__", $ps1)',
       '',
       '$action  = New-ScheduledTaskAction -Execute "wscript.exe" -Argument "`"$vbs`""',
-      '$trigger = New-ScheduledTaskTrigger -Once -At (Get-Date) -RepetitionInterval (New-TimeSpan -Seconds '+p+')',
+      '$trigger = New-ScheduledTaskTrigger -Once -At (Get-Date) -RepetitionInterval (New-TimeSpan -Seconds ' + p + ')',
       '$settings= New-ScheduledTaskSettingsSet -StartWhenAvailable -AllowStartIfOnBatteries -DontStopIfGoingOnBatteries -Hidden',
       '',
       'Register-ScheduledTask -TaskName $taskName -Action $action -Trigger $trigger -Settings $settings -Force | Out-Null',
-      '',
-      '# 立即启动任务，并马上手动发一条上报（不用等第一个周期）',
       'Start-ScheduledTask -TaskName $taskName',
-      'Start-Sleep -Seconds 2',
-      'Invoke-WebRequest -Uri $url -UseBasicParsing -TimeoutSec 10 | Out-Null',
+      'Write-Host "心跳任务已注册并启动，每 ' + p + ' 秒上报一次。"',
       '',
-      'Write-Host "心跳任务已启用，并已发送第一条上报。"',
+      '# —— 以下仅用于首次验证，不属于定时任务，可整段删除 ——',
+      'try {',
+      '  $r = Invoke-WebRequest -Uri $url -UseBasicParsing -TimeoutSec 10',
+      '  Write-Host ("首次验证：服务端返回 HTTP {0}，上报地址可用。" -f $r.StatusCode)',
+      '} catch {',
+      '  Write-Host ("首次验证失败：{0}" -f $_.Exception.Message)',
+      '  Write-Host "任务本身已注册，但上报地址不通，请检查 URL 与网络。"',
+      '}',
       '',
-      '# 查看任务：  Get-ScheduledTask -TaskName $taskName',
+      '# 查看任务：  Get-ScheduledTask -TaskName $taskName | Get-ScheduledTaskInfo',
+      '# 查看失败日志：  Get-Content (Join-Path $workDir "' + name + '.log") -Tail 20',
       '# 删除任务：  Unregister-ScheduledTask -TaskName $taskName -Confirm:$false'
     ].join('\n');
   }
@@ -1025,25 +1039,42 @@ function hbScript(os,url,period,grace,name){
       '# 停止并删除： launchctl unload ~/Library/LaunchAgents/'+label+'.plist && rm ~/Library/LaunchAgents/'+label+'.plist'
     ].join('\n');
   }
-  var cron=p>=60?('*/'+Math.round(p/60)+' * * * *'):('* * * * *');
+  // cron 最小粒度是分钟。p 能被 60 整除 → 用 */N；否则（小于 60 或除不尽）
+  // 交给 flock 包住的单实例 sleep 循环：cron 每分钟拉一次，已在跑就立刻退出，
+  // 既保证真实间隔是 p 秒，又不会叠加常驻进程；循环意外退出后一分钟内自动拉起。
+  var every=(p>=60&&p%60===0)?(p/60):0;
+  var cron=(!every||every===1)?'* * * * *':('*/'+every+' * * * *');
+  var line;
+  if(every){
+    line=cron+' curl -fsS -m 10 \''+url+'\' >/dev/null 2>&1';
+  }else{
+    line='* * * * * flock -n /var/tmp/pulsedeck-'+name+'.lock sh -c "while true; do curl -fsS -m 10 \''+url+'\' >/dev/null 2>&1; sleep '+p+'; done"';
+  }
+  var head=every
+    ?'# 在终端执行，把任务写进当前用户的 crontab（每 '+p+' 秒上报一次）'
+    :'# 在终端执行，把任务写进当前用户的 crontab（每 '+p+' 秒上报一次）\n'
+     +'# '+p+' 秒无法用 cron 直接表达，改由 flock 单实例循环实现：cron 每分钟检查一次，\n'
+     +'# 已在跑就跳过，所以不会叠加进程；循环意外退出后一分钟内自动恢复。';
   return [
-    '# 在终端执行，把任务写进当前用户的 crontab（每 '+p+' 秒上报一次）',
-    '# 少于 60 秒的间隔用 curl 自身的 sleep 循环实现，避免 crontab 最小粒度限制',
+    head,
+    '# 重复执行本段不会产生重复任务：追加前先按上报 URL 清掉旧行',
     '',
-    '( crontab -l 2>/dev/null; echo "'+cron+' curl -s -m 10 \"'+url+'\"" ) | crontab -',
-    '',
-    '# 间隔小于 60 秒时改用下面这条（每分钟启动一次，循环 '+p+' 秒一次）：',
-    '# ( crontab -l 2>/dev/null; echo "* * * * * while true; do curl -s -m 10 \"'+url+'\"; sleep '+p+'; done" ) | crontab -',
+    '{ crontab -l 2>/dev/null | grep -vF \''+url+'\' || true; cat <<\'EOF\'',
+    line,
+    'EOF',
+    '} | crontab -',
     '',
     '# 查看任务：  crontab -l',
-    '# 删除任务：  crontab -l | grep -v "'+url+'" | crontab -'
+    '# 查看循环：  pgrep -af pulsedeck-'+name+'.lock',
+    '# 删除任务：  crontab -l | grep -vF \''+url+'\' | crontab -; pkill -f pulsedeck-'+name+'.lock'
   ].join('\n');
 }
 function hbDesc(os,period){
   var p=Math.max(10,parseInt(period,10)||60);
   if(os==='windows')return '复制到 PowerShell 执行即可，任务会每 '+p+' 秒上报一次心跳。';
   if(os==='macos')return '复制到终端执行即可，任务会每 '+p+' 秒上报一次心跳（登录后自动启动）。';
-  return '复制到终端执行即可，任务会每 '+p+' 秒上报一次心跳。';
+  if(p%60===0)return '复制到终端执行即可，任务会每 '+p+' 秒上报一次心跳。';
+  return '复制到终端执行即可，任务会每 '+p+' 秒上报一次心跳（由 flock 单实例循环实现，重复执行不会叠加进程）。';
 }
 function toggleHbBox(force){
   var box=$('#eHbBox');if(!box)return;

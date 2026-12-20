@@ -283,12 +283,28 @@ button:focus-visible{outline:2px solid var(--blue);outline-offset:2px}
 @media(max-width:640px){.badge .bt{display:none}.badge{padding:4px}}
 .badge.up{color:var(--green)}.badge.down{color:var(--red)}
 .badge.new,.badge.late{color:var(--orange)}
-/* 卡片底色按状态轻微区分（低饱和） */
 /* 状态区分：左侧一条 3px 状态色细条，卡片底保持原色，克制不抢眼 */
 .card::before{content:'';position:absolute;left:0;top:0;bottom:0;width:3px;background:transparent}
 .card[data-st="up"]::before{background:var(--green)}
 .card[data-st="down"]::before{background:var(--red)}
 .card[data-st="new"]::before{background:var(--orange)}
+/* 离线卡片整体「退下去」：内容区降透明度 + 时间线去饱和。
+   用 --dim 变量逐层施加，而不是整卡 opacity —— 整卡 opacity 会连左侧红条和
+   状态徽标一起压淡，反而把「这台离线」这个最关键的信号也削弱了。
+   保留原色的只有两处：左侧 3px 红条、右上角状态徽标。
+   历史绿段经 grayscale 后变成灰绿，不再是一条抢眼的大绿条。 */
+.card{--dim:1}
+.card[data-st="down"]{--dim:.55}
+.card[data-st="down"]>*{opacity:var(--dim);transition:opacity .2s}
+.card[data-st="down"]>.card-head{opacity:1}
+.card[data-st="down"]>.card-head>*{opacity:var(--dim);transition:opacity .2s}
+.card[data-st="down"]>.card-head>.badge{opacity:1}
+.card[data-st="down"]::before{opacity:1}
+.card[data-st="down"] .timeline{filter:grayscale(.85)}
+.card[data-st="down"] .card-name,.card[data-st="down"] .meta{color:var(--sub)}
+/* 悬停或键盘聚焦时恢复正常，方便细读历史动态 */
+.card[data-st="down"]:hover,.card[data-st="down"]:focus-within{--dim:1}
+.card[data-st="down"]:hover .timeline,.card[data-st="down"]:focus-within .timeline{filter:none}
 .tags{display:flex;flex-wrap:nowrap;gap:4px;margin-top:7px;padding-bottom:2px;overflow-x:auto;overflow-y:hidden;line-height:1.5;scrollbar-width:none;-ms-overflow-style:none;overscroll-behavior-x:contain;-webkit-overflow-scrolling:touch}
 .tags::-webkit-scrollbar{display:none}
 .tags .tag{flex:0 0 auto}

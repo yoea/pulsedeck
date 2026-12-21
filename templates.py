@@ -352,6 +352,12 @@ button:focus-visible{outline:2px solid var(--blue);outline-offset:2px}
 .drag-handle{display:inline-flex;align-items:center;justify-content:center;width:18px;height:18px;color:var(--sub);cursor:grab;flex-shrink:0}
 .drag-handle svg{width:14px;height:14px;stroke-width:2}
 .cards.reorder .card-foot{justify-content:space-between}
+/* REORDER 下禁止文本选择，并让 .tags / .timeline 等可滚动、可交互子元素不抢走拖拽：
+   在 overflow-x:auto 的容器上按下拖动，浏览器会优先做滚动/选字，从而取消 HTML5 drag。 */
+.cards.reorder .card{-webkit-user-select:none;user-select:none}
+.cards.reorder .card .tags{overflow-x:hidden;pointer-events:none}
+.cards.reorder .card .timeline,.cards.reorder .card .bars,.cards.reorder .card .tag{pointer-events:none}
+.cards.reorder .card .card-head .badge{pointer-events:none}
 .card.collapsed{align-self:start;min-height:0}
 .card.collapsed .tags,.card.collapsed .timeline,.card.collapsed .tl-legend,.card.collapsed .bars,.card.collapsed .nohistory,.card.collapsed .card-head .iconbtn:not(.card-fold){display:none}
 .card-fold i,.card-fold svg.lucide{display:none}
@@ -1334,9 +1340,65 @@ async function applyReorder(moved){
   }catch(e){toast('网络错误');}
 }
 /* 自定义排序：整卡拖拽。
-   拖到目标卡片的「上半区」= 插到它前面，「下半区」= 插到它后面；
-   用居中点判断而不是鼠标坐标，避免缩放/滚动误差。 */
+   拖到目标卡片的「上半区」= 插到它前面，「下半区」= 插到它后面。
+   要点（这些是「有时候拖不动」的根因，别改回去）：
+   1) 拖拽身份以 dataTransfer 为准（DRAG_TOKEN 只做兜底）：drop 后 applyReorder 会 render()
+      重建 DOM，旧节点上的 dragend 不再触发，全局变量会残留上一次的值；
+   2) dragenter 也要 preventDefault，Firefox/Safari 只有先接受 dragenter 才会派发 drop；
+   3) 拖到卡片之间的空隙时没有目标卡，在 .cards 容器上兜底：按坐标找最近的卡片；
+   4) drop 之后立刻清状态，不依赖 dragend。 */
 var DRAG_TOKEN=null;
+function dragTokenOf(e){
+  try{
+    var v=e.dataTransfer&&e.dataTransfer.getData('text/plain');
+    if(v)return v;
+  }catch(_){}
+  return DRAG_TOKEN;
+}
+function clearDragState(){
+  var cs=document.querySelectorAll('#cards .card.dragging, #cards .card.drag-over');
+  for(var i=0;i<cs.length;i++)cs[i].classList.remove('dragging','drag-over');
+  DRAG_TOKEN=null;
+}
+function reorderByDrop(draggedTok,targetTok,after){
+  var vs=sortedDevices(DATA.devices).filter(function(d){return !d.hidden;});
+  var from=vs.findIndex(function(d){return d.token===draggedTok;});
+  if(from<0)return;
+  if(!targetTok){                       // 落在空隙：按坐标找最近的卡片
+    var hit=targetFromPoint(lastDragX,lastDragY,draggedTok);
+    if(!hit)return;
+    targetTok=hit.tok;after=hit.after;
+  }
+  if(draggedTok===targetTok)return;
+  // 先把被拖的元素摘掉，再在剩余数组里找目标位置插入（避免下标偏移校正出错）
+  var item=vs.splice(from,1)[0];
+  var ti=vs.findIndex(function(d){return d.token===targetTok;});
+  if(ti<0)return;
+  vs.splice(after?ti+1:ti,0,item);
+  applyReorder(vs);
+}
+var lastDragX=0,lastDragY=0;
+function targetFromPoint(x,y,skipTok){
+  var list=document.querySelectorAll('#cards .card');
+  var best=null,bestD=1e9;
+  for(var i=0;i<list.length;i++){
+    var c=list[i];
+    if(c.getAttribute('data-token')===skipTok)continue;
+    var r=c.getBoundingClientRect();
+    if(x<r.left||x>r.right||y<r.top||y>r.bottom)continue;
+    return {tok:c.getAttribute('data-token'),after:y>r.top+r.height/2};
+  }
+  // 不在任何卡片内：找水平/垂直距离最近的那张，按其中心判断前后
+  for(var i=0;i<list.length;i++){
+    var c=list[i];
+    if(c.getAttribute('data-token')===skipTok)continue;
+    var r=c.getBoundingClientRect();
+    var dx=Math.max(r.left-x,0,x-r.right), dy=Math.max(r.top-y,0,y-r.bottom);
+    var d=dx*dx+dy*dy;
+    if(d<bestD){bestD=d;best={tok:c.getAttribute('data-token'),after:y>r.top+r.height/2};}
+  }
+  return best;
+}
 function bindCardDrag(){
   var cards=$('#cards');if(!cards)return;
   cards.querySelectorAll('.card').forEach(function(c){
@@ -1346,36 +1408,48 @@ function bindCardDrag(){
       c.classList.add('dragging');
       try{e.dataTransfer.effectAllowed='move';e.dataTransfer.setData('text/plain',DRAG_TOKEN);}catch(_){}
     });
-    c.addEventListener('dragend',function(){
-      c.classList.remove('dragging');
-      cards.querySelectorAll('.card.drag-over').forEach(function(x){x.classList.remove('drag-over');});
-      DRAG_TOKEN=null;
-    });
+    c.addEventListener('dragend',clearDragState);
+    // 所有拖拽经过的卡片都声明接受，避免间隙/子元素导致 drop 被浏览器拒收
+    c.addEventListener('dragenter',function(e){if(dragTokenOf(e))e.preventDefault();});
     c.addEventListener('dragover',function(e){
-      if(!DRAG_TOKEN||DRAG_TOKEN===c.getAttribute('data-token'))return;
+      var d=dragTokenOf(e);if(!d)return;
       e.preventDefault();
       try{e.dataTransfer.dropEffect='move';}catch(_){}
-      cards.querySelectorAll('.card.drag-over').forEach(function(x){x.classList.remove('drag-over');});
+      lastDragX=e.clientX;lastDragY=e.clientY;
+      if(d===c.getAttribute('data-token')){c.classList.remove('drag-over');return;}
+      cards.querySelectorAll('.card.drag-over').forEach(function(x){if(x!==c)x.classList.remove('drag-over');});
       c.classList.add('drag-over');
     });
     c.addEventListener('drop',function(e){
-      if(!DRAG_TOKEN)return;
+      var d=dragTokenOf(e);if(!d)return;
       e.preventDefault();
+      lastDragX=e.clientX;lastDragY=e.clientY;
       var target=c.getAttribute('data-token');
-      if(target===DRAG_TOKEN)return;
-      var vs=sortedDevices(DATA.devices).filter(function(d){return !d.hidden;});
-      var from=vs.findIndex(function(d){return d.token===DRAG_TOKEN;});
-      var to=vs.findIndex(function(d){return d.token===target;});
-      if(from<0||to<0)return;
       var r=c.getBoundingClientRect();
-      var after=(e.clientY||0)>r.top+r.height/2;
-      // 先把被拖的元素从数组摘掉，剩下的数组里再找目标位置插入。
-      // 这样不涉及「删除后下标偏移」的校正，也不会搞错正反方向。
-      var item=vs.splice(from,1)[0];
-      var ti=vs.findIndex(function(d){return d.token===target;});
-      vs.splice(after?ti+1:ti,0,item);
-      applyReorder(vs);
+      clearDragState();
+      reorderByDrop(d,target,(e.clientY||0)>r.top+r.height/2);
     });
+  });
+  // 容器兜底：拖到卡片之间的空隙松手，drop 落在 .cards 上。
+  // #cards 容器不会被 innerHTML 替换，只能绑一次，否则每次 render 都会叠加监听。
+  if(cards.getAttribute('data-drag-bound')==='1')return;
+  cards.setAttribute('data-drag-bound','1');
+  cards.addEventListener('dragenter',function(e){
+    if(!dragTokenOf(e))return;
+    e.preventDefault();   // 间隙上必须也接受 dragenter，否则浏览器不派发 drop
+  });
+  cards.addEventListener('dragover',function(e){
+    if(!dragTokenOf(e))return;
+    e.preventDefault();
+    lastDragX=e.clientX;lastDragY=e.clientY;
+  });
+  cards.addEventListener('drop',function(e){
+    if(e.target&&e.target.closest&&e.target.closest('.card'))return;  // 卡片自己已处理
+    var d=dragTokenOf(e);if(!d)return;
+    e.preventDefault();
+    lastDragX=e.clientX;lastDragY=e.clientY;
+    clearDragState();
+    reorderByDrop(d,null,false);
   });
 }
 document.addEventListener('click',function(e){

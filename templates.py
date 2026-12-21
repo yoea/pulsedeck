@@ -345,6 +345,13 @@ button:focus-visible{outline:2px solid var(--blue);outline-offset:2px}
 @media (hover:hover) and (pointer:fine){.card-head .card-fold:hover{background:var(--bg)}}
 .card-head .iconbtn::after{content:'';position:absolute;inset:-6px}
 .cards.reorder .card-head .iconbtn:not(.card-fold){display:none}
+/* 自定义排序：整张卡片可拖动。抓手在卡片 foot 左侧，拖拽时高亮目标位置 */
+.cards.reorder .card{cursor:grab}
+.cards.reorder .card.dragging{opacity:.45;cursor:grabbing}
+.cards.reorder .card.drag-over{box-shadow:0 0 0 2px var(--blue),0 6px 18px rgba(0,0,0,.14)}
+.drag-handle{display:inline-flex;align-items:center;justify-content:center;width:18px;height:18px;color:var(--sub);cursor:grab;flex-shrink:0}
+.drag-handle svg{width:14px;height:14px;stroke-width:2}
+.cards.reorder .card-foot{justify-content:space-between}
 .card.collapsed{align-self:start;min-height:0}
 .card.collapsed .tags,.card.collapsed .timeline,.card.collapsed .tl-legend,.card.collapsed .bars,.card.collapsed .nohistory,.card.collapsed .card-head .iconbtn:not(.card-fold){display:none}
 .card-fold i,.card-fold svg.lucide{display:none}
@@ -1188,6 +1195,7 @@ function render(){
   }).join('');
   icons();
   document.querySelectorAll('#cards .tags').forEach(function(el){var v=keepTags[el.getAttribute('data-token')];if(v)el.scrollLeft=v;});
+  if(REORDER)bindCardDrag();
   updateTagScroll();
   updateSortBar();
 }
@@ -1248,14 +1256,14 @@ function sortedDevices(list){
 }
 function cardFoot(d,i,total){
   if(REORDER){
-    return '<div class="card-foot"><button class="iconbtn" onclick="moveDevice(\''+d.token+'\',-1)" data-tip="前移" aria-label="前移 '+d.name+'"'+(i===0?' disabled':'')+'><i data-lucide="chevron-up" aria-hidden="true"></i></button><button class="iconbtn" onclick="moveDevice(\''+d.token+'\',1)" data-tip="后移" aria-label="后移 '+d.name+'"'+(i===total-1?' disabled':'')+'><i data-lucide="chevron-down" aria-hidden="true"></i></button></div>';
+    return '<div class="card-foot"><span class="drag-handle" aria-hidden="true"><i data-lucide="grip-vertical"></i></span><button class="iconbtn" onclick="pinDevice(\''+d.token+'\')" data-tip="置顶" aria-label="置顶 '+d.name+'"'+(i===0?' disabled':'')+'><i data-lucide="arrow-up-to-line" aria-hidden="true"></i></button></div>';
   }
   return '';
 }
 function updateSortBar(){
   var lb=$('#sortLabel');if(lb)lb.textContent=SORT_LABEL[sortMode()];
   var bar=$('#sortBar');if(bar)bar.classList.toggle('reorder',REORDER);
-  var hint=$('#sortHint');if(hint)hint.textContent=REORDER?'用箭头调整先后顺序':' ';
+  var hint=$('#sortHint');if(hint)hint.textContent=REORDER?'拖动卡片调整顺序，或点 ⬆ 置顶':' ';
   var done=$('#sortDone');if(done)done.style.display=REORDER?'':'none';
 }
 function closeSortMenu(){var m=$('#sortMenu');if(m)m.classList.remove('open');}
@@ -1298,13 +1306,21 @@ function enterReorder(){
   REORDER=true;if(DATA)render();
 }
 function exitReorder(){REORDER=false;if(DATA)render();toast('顺序已保存');}
-async function moveDevice(token,dir){
+async function pinDevice(token){
   if(!AUTH||!DATA)return;
   var all=sortedDevices(DATA.devices);
   var vis=all.filter(function(d){return !d.hidden;});
-  var i=vis.findIndex(function(d){return d.token===token;}),j=i+dir;
-  if(i<0||j<0||j>=vis.length)return;
-  var moved=vis.slice(),tmp=moved[i];moved[i]=moved[j];moved[j]=tmp;
+  var i=vis.findIndex(function(d){return d.token===token;});
+  if(i<=0)return;   // 已是最前则无动作
+  var moved=vis.slice();
+  var item=moved.splice(i,1)[0];
+  moved.unshift(item);
+  await applyReorder(moved);
+}
+/* 把「可见设备的期望顺序」写回数据并提交。隐藏设备保持原槽位不动。 */
+async function applyReorder(moved){
+  if(!AUTH||!DATA)return;
+  var all=sortedDevices(DATA.devices);
   var slots=[];all.forEach(function(d,idx){if(!d.hidden)slots.push(idx);});
   var seq=all.slice();
   slots.forEach(function(slot,k){seq[slot]=moved[k];});
@@ -1316,6 +1332,51 @@ async function moveDevice(token,dir){
     var j2=await r.json();
     if(!j2.ok)toast(j2.error||'保存失败');
   }catch(e){toast('网络错误');}
+}
+/* 自定义排序：整卡拖拽。
+   拖到目标卡片的「上半区」= 插到它前面，「下半区」= 插到它后面；
+   用居中点判断而不是鼠标坐标，避免缩放/滚动误差。 */
+var DRAG_TOKEN=null;
+function bindCardDrag(){
+  var cards=$('#cards');if(!cards)return;
+  cards.querySelectorAll('.card').forEach(function(c){
+    c.setAttribute('draggable','true');
+    c.addEventListener('dragstart',function(e){
+      DRAG_TOKEN=c.getAttribute('data-token');
+      c.classList.add('dragging');
+      try{e.dataTransfer.effectAllowed='move';e.dataTransfer.setData('text/plain',DRAG_TOKEN);}catch(_){}
+    });
+    c.addEventListener('dragend',function(){
+      c.classList.remove('dragging');
+      cards.querySelectorAll('.card.drag-over').forEach(function(x){x.classList.remove('drag-over');});
+      DRAG_TOKEN=null;
+    });
+    c.addEventListener('dragover',function(e){
+      if(!DRAG_TOKEN||DRAG_TOKEN===c.getAttribute('data-token'))return;
+      e.preventDefault();
+      try{e.dataTransfer.dropEffect='move';}catch(_){}
+      cards.querySelectorAll('.card.drag-over').forEach(function(x){x.classList.remove('drag-over');});
+      c.classList.add('drag-over');
+    });
+    c.addEventListener('drop',function(e){
+      if(!DRAG_TOKEN)return;
+      e.preventDefault();
+      var target=c.getAttribute('data-token');
+      if(target===DRAG_TOKEN)return;
+      var vs=sortedDevices(DATA.devices).filter(function(d){return !d.hidden;});
+      var from=vs.findIndex(function(d){return d.token===DRAG_TOKEN;});
+      var to=vs.findIndex(function(d){return d.token===target;});
+      if(from<0||to<0)return;
+      var r=c.getBoundingClientRect();
+      var after=(e.clientY||0)>r.top+r.height/2;
+      // 先把被拖的元素从数组摘掉，剩下的数组里再找目标位置插入。
+      // 这样不涉及「删除后下标偏移」的校正，也不会搞错正反方向。
+      var item=vs.splice(from,1)[0];
+      var ti=vs.findIndex(function(d){return d.token===target;});
+      vs.splice(after?ti+1:ti,0,item);
+      applyReorder(vs);
+    });
+  });
 }
 document.addEventListener('click',function(e){
   var m=$('#sortMenu');

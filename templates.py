@@ -461,7 +461,7 @@ button:focus-visible{outline:2px solid var(--blue);outline-offset:2px}
 .hist-cal{flex:0 0 auto;align-self:flex-start}
 /* 右侧记录独立滚动：日历保持不动，日期标题 sticky 固定在顶部。
    高度按约 8 条记录设定，超出部分下滑查看，不再把弹窗撑大。 */
-.hist-list{flex:1;min-width:0;min-height:0;overflow-y:auto;overscroll-behavior:contain;max-height:min(220px,42vh)}
+.hist-list{flex:1;min-width:0;min-height:0;overflow-y:auto;overscroll-behavior:contain;scrollbar-gutter:stable;max-height:min(220px,42vh)}
 .hist-day-title{position:sticky;top:0;z-index:1;background:var(--card);padding:2px 0 6px;margin:0}
 .cal-month{display:flex;align-items:center;justify-content:space-between;font-size:13px;font-weight:600;margin-bottom:6px}
 .cal-nav{background:var(--bg);border:0;border-radius:6px;width:24px;height:24px;cursor:pointer;color:var(--ink);display:flex;align-items:center;justify-content:center}
@@ -1696,12 +1696,12 @@ function renderHistory(){
   cells+='</div>';
   var months=histMonths(),mi=months.indexOf(HIST.ym);
   var canPrev=mi>0,canNext=mi>=0&&mi<months.length-1;
-  $('#histCal').innerHTML='<div class="cal-month"><button class="cal-nav" onclick="histMonth(-1)" aria-label="更早的动态" title="更早的动态" '+(canPrev?'':'disabled')+'>‹</button><span>'+yy+'年'+mm+'月</span><button class="cal-nav" onclick="histMonth(1)" aria-label="更新的动态" title="更新的动态" '+(canNext?'':'disabled')+'>›</button></div>'+cells;
+  // 默认选本月最近一天：必须在写列表前算好，避免递归 renderHistory 导致列表被写两次而闪烁
   if(hasMonth&&!HIST.selDay){
-    // 默认选本月最近一天
     var ms=all.filter(function(e){return histMonKey(e.ts)===HIST.ym;});
-    if(ms.length){HIST.selDay=histKey(ms[ms.length-1].ts);renderHistory();return;}
+    if(ms.length)HIST.selDay=histKey(ms[ms.length-1].ts);
   }
+  $('#histCal').innerHTML='<div class="cal-month"><button class="cal-nav" onclick="histMonth(-1)" aria-label="更早的动态" title="更早的动态" '+(canPrev?'':'disabled')+'>‹</button><span>'+yy+'年'+mm+'月</span><button class="cal-nav" onclick="histMonth(1)" aria-label="更新的动态" title="更新的动态" '+(canNext?'':'disabled')+'>›</button></div>'+cells;
   var list=$('#histList');
   if(HIST.selDay&&days[HIST.selDay]){
     var evs=days[HIST.selDay].slice().reverse();

@@ -1,5 +1,6 @@
 ## 本次更新
 
+- 恢复今天修改配色方案之前的完整 17 套英文配色（默认（Apple）/ CGA / Campbell / Campbell Powershell / Dark+ / Dimidium / IBM 5153 / One Half Dark / One Half Light / Ottosson / Solarized Dark / Solarized Light / Tango Dark / Tango Light / VSCode Dark Modern / VSCode Light Modern / Vintage），名称与定义不变
 - 编辑设备信息的「设备名称」改为失焦即保存，去掉「更改设备名称」的二次确认弹窗。上报 URL 只带 ID，改名不再影响客户端，无需再提醒更新定时任务
 - 顺带修正设备名格式校验的长度（原来正则写 40 位，实际限制 20 位）
 - 上报 URL 改为只带唯一 ID：`/ping/<16位ID>`，**改名不再影响客户端**。旧格式 `/ping/<设备名>/<ID>` 继续兼容，现有客户端无需立即改动

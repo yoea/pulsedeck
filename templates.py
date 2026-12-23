@@ -449,6 +449,7 @@ button:focus-visible{outline:2px solid var(--blue);outline-offset:2px}
 .hb-right{display:inline-flex;align-items:center;gap:6px;flex-shrink:0}
 .hb-body{padding:0 12px 12px}
 .hb-desc{font-size:11.5px;color:var(--sub);margin:8px 0 0;line-height:1.55;white-space:normal;word-break:break-word}
+.hb-desc.warn{color:var(--orange);background:var(--bg);border:1px dashed var(--orange);border-radius:8px;padding:10px 12px;margin-top:0;font-size:12px}
 .hb-code{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:10px;margin:0;font:11.5px/1.55 ui-monospace,Consolas,Menlo,monospace;white-space:pre;overflow-x:auto;max-height:180px;overflow-y:auto;color:var(--ink)}
 .req{color:var(--red);font-weight:700}
 .hist-modal{max-width:620px;padding:0;display:flex;flex-direction:column;max-height:80vh}
@@ -767,7 +768,7 @@ svg.lucide{width:15px;height:15px;stroke-width:2}
   <div class="hb-box" id="eHbBox">
     <div class="hb-head">
       <span class="hb-title" id="eHbTitle">心跳任务脚本</span>
-      <span class="hb-right"><button class="iconbtn" type="button" onclick="copyHeartbeatScript()" data-tip="复制脚本" aria-label="复制脚本"><i data-lucide="copy"></i></button></span>
+      <span class="hb-right"><button class="iconbtn" id="eHbCopyBtn" type="button" onclick="copyHeartbeatScript()" data-tip="复制脚本" aria-label="复制脚本"><i data-lucide="copy"></i></button></span>
     </div>
     <div class="hb-body" id="eHbBody">
       <pre class="hb-code" id="eHbCode" tabindex="0"></pre>
@@ -1141,15 +1142,25 @@ function hbDesc(os,period){
 }
 function renderHeartbeatScript(){
   var d=DATA&&DATA.devices?DATA.devices.find(function(x){return x.token===EDIT_TOKEN;}):null;
-  var os=d?hbGuessOs(d):'windows';
+  var detected=typeof SEL_TAGS!=='undefined'?osFromTags(SEL_TAGS):(d?osFromTags(d.tags||[]):'');
+  var os=detected==='windows'?'windows':(detected==='macos'?'macos':(detected==='linux'||detected==='ubuntu'||detected==='debian'||detected==='centos'||detected==='android'?'linux':''));
+  var title=$('#eHbTitle'),c=$('#eHbCode'),t=$('#eHbDesc'),btn=$('#eHbCopyBtn');
+  if(!os){
+    if(title)title.textContent='心跳任务脚本';
+    if(c){c.style.display='none';c.textContent='';}
+    if(t){t.style.display='';t.className='hb-desc warn';t.textContent='无法识别操作系统类型，请先在上方「标签」中选择 Windows、Linux 或 macOS 标签，再生成心跳脚本。';}
+    if(btn)btn.style.display='none';
+    return;
+  }
   var url=$('#eUrl')?$('#eUrl').value:'';
   var pe=$('#ePeriod'),gr=$('#eGrace');
   var period=pe&&parseInt(pe.value,10)>=10?parseInt(pe.value,10):(d?d.period:60);
   var grace=gr&&parseInt(gr.value,10)>=0?parseInt(gr.value,10):(d?d.grace:90);
   var id=d?d.token:'device';
-  var title=$('#eHbTitle');if(title)title.textContent='心跳任务脚本 · '+(HB_TYPE[os]||os);
-  var c=$('#eHbCode');if(c)c.textContent=hbScript(os,url,period,grace,id);
-  var t=$('#eHbDesc');if(t)t.textContent=hbDesc(os,period);
+  if(title)title.textContent='心跳任务脚本 · '+(HB_TYPE[os]||os);
+  if(c){c.style.display='';c.textContent=hbScript(os,url,period,grace,id);}
+  if(t){t.style.display='';t.className='hb-desc';t.textContent=hbDesc(os,period);}
+  if(btn)btn.style.display='';
 }
 document.addEventListener('input',function(e){
   var id=e.target&&e.target.id;

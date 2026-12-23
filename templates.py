@@ -300,6 +300,7 @@ body.locked .tip-float,body.locked .popconfirm,body.locked .toast{display:none}
 .iconbtn[data-tip],.mini-btn[data-tip]{position:relative}
 .btn{background:var(--blue);color:var(--on-accent);border:0;border-radius:9px;padding:8px 13px;font-size:13px;cursor:pointer;font-weight:600;white-space:nowrap;display:inline-flex;align-items:center;gap:6px}
 .btn:hover{opacity:.9}.btn.ghost{background:transparent;color:var(--blue)}
+.btn:disabled{opacity:.45;cursor:not-allowed;pointer-events:none}
 .btn.danger{background:var(--red)}
 .btn.danger-soft{background:var(--red-bg);color:var(--red)}
 .btn.sm{padding:6px 11px;font-size:12px}
@@ -954,8 +955,8 @@ function baseUrl(){return (CFG&&CFG.base_url)?CFG.base_url.replace(/\/$/,''):loc
 // 上报 URL 只带唯一 ID，不带设备名：改名不会影响已配置的客户端。
 // 旧格式 /ping/<名>/<ID> 仍被服务端兼容，老客户端无需改动。
 function reportUrl(d){return baseUrl()+'/ping/'+d.token;}
-function copyText(t){if(navigator.clipboard){navigator.clipboard.writeText(t).then(function(){toast('复制成功');},function(){fallbackCopy(t);});}else fallbackCopy(t);}
-function fallbackCopy(t){var a=document.createElement('textarea');a.value=t;document.body.appendChild(a);a.select();try{document.execCommand('copy');toast('复制成功');}catch(e){toast('复制失败，请手动选择');}document.body.removeChild(a);}
+function copyText(t){if(navigator.clipboard&&navigator.clipboard.writeText){return navigator.clipboard.writeText(t).then(function(){toast('复制成功');return true;},function(){return fallbackCopy(t);});}return Promise.resolve(fallbackCopy(t));}
+function fallbackCopy(t){var a=document.createElement('textarea');a.value=t;a.style.position='fixed';a.style.opacity='0';document.body.appendChild(a);a.select();a.setSelectionRange(0,t.length);var ok=false;try{ok=document.execCommand('copy');}catch(e){ok=false;}document.body.removeChild(a);toast(ok?'复制成功':'复制失败，请手动选择');return ok;}
 function renderTimeline(evs,span,label,nowKind,base){
   var now=Date.now()/1000, start=now-span;
   var bts=(base&&base.ts&&base.ts<=now)?base.ts:null, bkind=(base&&base.kind)?base.kind:null;
@@ -1379,6 +1380,7 @@ async function toggleSortDir(mode){
   if(CFG){CFG.sort_dir=Object.assign({},CFG.sort_dir||{},next);CFG.sort_mode=mode;}
   REORDER=false;
   updateSortDirBtns();
+  syncSortMenuCheck();
   if(window.lucide)lucide.createIcons();
   if(DATA)render();
   toast(SORT_LABEL[mode]+'：'+(mode==='status'?(next.status==='online'?'在线在前':'离线在前'):(next[mode]==='desc'?'降序':'升序')));
@@ -1554,6 +1556,7 @@ function hideModal(id){$('#'+id).classList.remove('open');syncModalLock();}
 function closeEdit(){hideModal('editOverlay');}
 function closeModal(id){
   if(id==='loginOverlay')return;
+  if(id==='setOverlay'&&NEW_TOKEN&&!NEW_TOKEN_COPIED){toast('请先复制新令牌，否则将无法再次登录');return;}
   if(id==='setOverlay'&&SET_DIRTY){(function(){discardConfirm(function(){SET_DIRTY=false;closeModal('setOverlay');});})();return;}
   $('#'+id).classList.remove('open');syncModalLock();
   if(id==='confirmOverlay'&&_confirmResolve){_confirmResolve(false);_confirmResolve=null;}
@@ -2110,9 +2113,11 @@ function switchSec(sec){
   SET_DIRTY=Object.keys(SET_VALUES).length>0;
 }
 function closeSettings(){
+  if(NEW_TOKEN&&!NEW_TOKEN_COPIED){toast('请先复制新令牌，否则将无法再次登录');return;}
   discardConfirm(function(){closeModal('setOverlay');});
 }
 async function showSec(sec){
+  if(NEW_TOKEN&&!NEW_TOKEN_COPIED&&sec!=='security'){toast('请先复制新令牌，否则将无法再次登录');return;}
   SET_SEC=sec;
   nav(sec);var p=$('#setPane');
   p.scrollTop=0;
@@ -2198,17 +2203,18 @@ async function showSec(sec){
       '<div class="set-row nowrap no-line"><div><div class="k">重置令牌</div><div class="d">自动生成 24 位随机字符串，旧令牌立即失效</div></div><button class="btn danger sm" onclick="resetToken()">重置令牌</button></div>'+
       '<div id="sNewResult" style="display:none;margin-top:10px;padding:12px;border:1px solid var(--red);border-radius:10px;background:var(--red-bg)">'+
         '<div style="font-size:13px;font-weight:600;color:var(--red);margin-bottom:4px">新令牌已生效，请立即复制保存</div>'+
-        '<div style="font-size:11.5px;color:var(--sub);margin-bottom:8px">当前登录已自动切换为新令牌，不会踢出。复制后请确认已保存，再手动点下方「我已保存，退出登录」。离开或刷新后此令牌不再显示，但仍可在服务端 config.json 中找到。</div>'+
+        '<div style="font-size:11.5px;color:var(--sub);margin-bottom:8px">当前登录已自动切换为新令牌，不会踢出。请先点「复制新令牌」，确认已保存后再点「前往登录页」或「退出登录」。离开或刷新后此令牌不再显示，但仍可在服务端 config.json 中找到。</div>'+
         '<div style="font-family:ui-monospace,Consolas,Menlo,monospace;font-size:13px;word-break:break-all;user-select:all;background:var(--card);border:1px solid var(--line);border-radius:7px;padding:8px 10px" id="sNewToken"></div>'+
         '<div style="display:flex;gap:8px;margin-top:10px;flex-wrap:wrap">'+
-          '<button class="btn sm" id="sCopyBtn" onclick="copyNewToken()">复制新令牌</button>'+
-          '<button class="btn danger-soft sm" onclick="logout()">我已保存，退出登录</button>'+
+          '<button type="button" class="btn sm" id="sCopyBtn" onclick="copyNewToken()">复制新令牌</button>'+
+          '<button type="button" class="btn danger-soft sm" id="sGotoLoginBtn" onclick="logout()" disabled>前往登录页</button>'+
+          '<button type="button" class="btn ghost sm" id="sManualBtn" onclick="manualTokenSaved()" style="display:none">我已手动保存</button>'+
         '</div>'+
       '</div>'+
       '<div class="err" id="sErr"></div>'+
       '</div>'+
       '<div class="set-group"><div class="sg-title">会话</div>'+
-      '<div class="set-row nowrap"><div><div class="k">退出登录</div><div class="d">清除本机令牌，下次需重新输入</div></div><button class="btn danger-soft sm" onclick="logout()">退出登录</button></div></div>';
+      '<div class="set-row nowrap"><div><div class="k">退出登录</div><div class="d">清除本机令牌，下次需重新输入</div></div><button class="btn danger-soft sm" id="sLogoutBtn" onclick="logout()"'+(NEW_TOKEN&&!NEW_TOKEN_COPIED?' disabled':'')+'>退出登录</button></div></div>';
   }else if(sec==='about'){
     var repo=(CFG.repo_url||'').replace(/"/g,'&quot;');
     p.innerHTML=
@@ -2233,6 +2239,7 @@ async function showSec(sec){
   SET_BASE={};
   SAVE_FIELDS.forEach(function(id){var el=document.getElementById(id);if(el)SET_BASE[id]=fieldVal(el);});
   watchDirty();
+  if(sec==='security'){var nr=$('#sNewResult');if(nr&&NEW_TOKEN){nr.style.display='';$('#sNewToken').textContent=NEW_TOKEN;}syncTokenGate();}
   icons();
 }
 async function persistGeneral(close){
@@ -2317,7 +2324,14 @@ async function clearEvents(){
   var r=await api('/api/clear-events',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({})});
   if(r.ok){toast('已清空全部掉线事件');load();}else toast('失败');
 }
-var NEW_TOKEN='';
+var NEW_TOKEN='',NEW_TOKEN_COPIED=false;
+function syncTokenGate(){
+  var ready=!NEW_TOKEN||NEW_TOKEN_COPIED;
+  var cb=$('#sCopyBtn'),gl=$('#sGotoLoginBtn'),lo=$('#sLogoutBtn');
+  if(cb){cb.disabled=NEW_TOKEN_COPIED;cb.textContent=NEW_TOKEN_COPIED?'已复制':'复制新令牌';}
+  if(gl)gl.disabled=!ready;
+  if(lo)lo.disabled=!ready;
+}
 function genRandomToken(n){
   var chars='0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz';
   var arr=new Uint32Array(n),out='';
@@ -2334,20 +2348,29 @@ async function resetToken(){
   if(!j.ok){$('#sErr').textContent=j.error||'重置失败';return;}
   AUTH=n;
   localStorage.setItem('pd_token',n);
-  NEW_TOKEN=n;
+  NEW_TOKEN=n;NEW_TOKEN_COPIED=false;
   $('#sErr').textContent='';
   $('#sNewToken').textContent=n;
   $('#sNewResult').style.display='';
-  var cb=$('#sCopyBtn');if(cb){cb.disabled=false;cb.textContent='复制新令牌';}
+  var mb=$('#sManualBtn');if(mb)mb.style.display='none';
+  syncTokenGate();
   toast('新令牌已生成，请复制保存');
 }
-function copyNewToken(){
-  if(!NEW_TOKEN)return;
-  copyText(NEW_TOKEN);
-  var cb=$('#sCopyBtn');if(cb){cb.disabled=true;cb.textContent='已复制，请妥善保存';}
+async function copyNewToken(){
+  if(!NEW_TOKEN||NEW_TOKEN_COPIED)return;
+  var ok=await copyText(NEW_TOKEN);
+  if(!ok){var mb=$('#sManualBtn');if(mb)mb.style.display='';toast('自动复制失败，请长按上方令牌手动复制后点「我已手动保存」');return;}
+  NEW_TOKEN_COPIED=true;
+  syncTokenGate();
   toast('已复制新令牌，请妥善保存');
 }
-function logout(){AUTH='';localStorage.removeItem('pd_token');showLogin();}
+function manualTokenSaved(){
+  if(!NEW_TOKEN)return;
+  NEW_TOKEN_COPIED=true;
+  syncTokenGate();
+  toast('已确认保存新令牌');
+}
+function logout(){AUTH='';localStorage.removeItem('pd_token');NEW_TOKEN='';NEW_TOKEN_COPIED=false;showLogin();}
 async function manualCheck(){
   if(!AUTH){showLogin();return;}
   var r=await api('/api/check',{method:'POST',headers:{'Content-Type':'application/json'},body:'{}'});

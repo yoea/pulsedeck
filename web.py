@@ -24,6 +24,10 @@ class Handler(BaseHTTPRequestHandler):
         self.send_header("Content-Type", ctype)
         self.send_header("Content-Length", str(len(data)))
         self.send_header("Cache-Control", "no-store")
+        self.send_header("X-Content-Type-Options", "nosniff")
+        self.send_header("X-Frame-Options", "DENY")
+        self.send_header("Referrer-Policy", "no-referrer")
+        self.send_header("Content-Security-Policy", "default-src 'self'; script-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net https://unpkg.com https://esm.sh; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self' https:; object-src 'none'; base-uri 'self'; frame-ancestors 'none'")
         self.end_headers()
         self.wfile.write(data)
 
@@ -46,6 +50,11 @@ class Handler(BaseHTTPRequestHandler):
 
     def _htoken(self):
         return self.headers.get("X-AUTH-TOKEN", "")
+
+    @staticmethod
+    def _mask(tok):
+        s = str(tok or "")
+        return (s[:4] + "****" + s[-2:]) if len(s) > 8 else "****"
 
     def do_GET(self):
         parts = urllib.parse.urlsplit(self.path)
@@ -245,7 +254,7 @@ class Handler(BaseHTTPRequestHandler):
             for t in tags:
                 self.store.add_tag(t)
             self.store.add_device(token, name, period, grace, tags)
-            log("REGISTER %s (%s)" % (name, token), self.cfg.get("log_file"), "ok")
+            log("REGISTER %s (%s)" % (name, self._mask(token)), self.cfg.get("log_file"), "ok")
             self._json(200, {"ok": True, "token": token})
         elif path == "/api/settings":
             token = body.get("token", "")
@@ -266,7 +275,7 @@ class Handler(BaseHTTPRequestHandler):
                 for t in tags:
                     self.store.add_tag(t)
                 self.store.set_tags(token, tags)
-            log("SETTINGS %s period=%ds grace=%ds" % (token, period, grace), self.cfg.get("log_file"))
+            log("SETTINGS %s period=%ds grace=%ds" % (self._mask(token), period, grace), self.cfg.get("log_file"))
             self._json(200, {"ok": True})
         elif path == "/api/description":
             token = body.get("token", "")
@@ -288,7 +297,7 @@ class Handler(BaseHTTPRequestHandler):
             if not self.store.rename_device(token, name):
                 self._json(404, {"ok": False, "error": "设备不存在"})
                 return
-            log("RENAME %s -> %s" % (token, name), self.cfg.get("log_file"), "ok")
+            log("RENAME %s -> %s" % (self._mask(token), name), self.cfg.get("log_file"), "ok")
             self._json(200, {"ok": True})
         elif path == "/api/reset-token":
             old = body.get("token", "")
@@ -298,7 +307,7 @@ class Handler(BaseHTTPRequestHandler):
             if not self.store.reset_token(old, new):
                 self._json(404, {"ok": False, "error": "设备不存在"})
                 return
-            log("RESET  %s -> %s" % (old, new), self.cfg.get("log_file"), "warn")
+            log("RESET  %s -> %s" % (self._mask(old), self._mask(new)), self.cfg.get("log_file"), "warn")
             self._json(200, {"ok": True, "token": new})
         elif path == "/api/delete":
             token = body.get("token", "")
@@ -306,7 +315,7 @@ class Handler(BaseHTTPRequestHandler):
             if not name:
                 self._json(404, {"ok": False, "error": "设备不存在"})
                 return
-            log("DELETE %s (%s)" % (name, token), self.cfg.get("log_file"), "ok")
+            log("DELETE %s (%s)" % (name, self._mask(token)), self.cfg.get("log_file"), "ok")
             self._json(200, {"ok": True})
         elif path == "/api/config":
             ci = body.get("check_interval")

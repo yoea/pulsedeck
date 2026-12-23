@@ -1,3 +1,8 @@
+## 3.6.18
+
+- 安全加固：所有响应统一加 `X-Content-Type-Options: nosniff`、`X-Frame-Options: DENY`、`Referrer-Policy: no-referrer` 与严格 `Content-Security-Policy`
+- 日志脱敏：REGISTER / SETTINGS / RENAME / RESET / DELETE 不再明文记录设备 ID，改为前 4 位 + `****` + 后 2 位
+
 ## 3.6.17
 
 - 设备信息页移动端排版重构：改为四张分区卡片（基本信息 / 连接配置 / 标签 / 心跳任务脚本）+ 卡内细分割线，创建时间归入基本信息卡，底部操作独立一行；保持全部点击编辑、横滑 URL、即选即存与脚本复制交互不变

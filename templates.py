@@ -916,7 +916,9 @@ function icons(){if(window.lucide)lucide.createIcons();}
 function hashHue(t){var h=0;for(var i=0;i<t.length;i++)h=(h*31+t.charCodeAt(i))>>>0;return h%360;}
 function tagStyle(t){return PDS.tagStyle(t);}
 function baseUrl(){return (CFG&&CFG.base_url)?CFG.base_url.replace(/\/$/,''):location.origin;}
-function reportUrl(d){return baseUrl()+'/ping/'+encodeURIComponent(d.name)+'/'+d.token;}
+// 上报 URL 只带唯一 ID，不带设备名：改名不会影响已配置的客户端。
+// 旧格式 /ping/<名>/<ID> 仍被服务端兼容，老客户端无需改动。
+function reportUrl(d){return baseUrl()+'/ping/'+d.token;}
 function copyText(t){if(navigator.clipboard){navigator.clipboard.writeText(t).then(function(){toast('复制成功');},function(){fallbackCopy(t);});}else fallbackCopy(t);}
 function fallbackCopy(t){var a=document.createElement('textarea');a.value=t;document.body.appendChild(a);a.select();try{document.execCommand('copy');toast('复制成功');}catch(e){toast('复制失败，请手动选择');}document.body.removeChild(a);}
 function tokMask(){var n=(AUTH||'').length;return new Array(Math.max(12,Math.min(20,n||12))+1).join('•');}
@@ -1136,7 +1138,9 @@ function renderHeartbeatScript(){
   var pe=$('#ePeriod'),gr=$('#eGrace');
   var period=pe&&parseInt(pe.value,10)>=10?parseInt(pe.value,10):(d?d.period:60);
   var grace=gr&&parseInt(gr.value,10)>=0?parseInt(gr.value,10):(d?d.grace:90);
-  var c=$('#eHbCode');if(c)c.textContent=hbScript(os,url,period,grace,nm);
+  // 标识统一用设备 token，与设备名解耦：改名后脚本文件名/任务名/URL 都不变
+  var id=d?d.token:'device';
+  var c=$('#eHbCode');if(c)c.textContent=hbScript(os,url,period,grace,id);
   var t=$('#eHbDesc');if(t)t.textContent=hbDesc(os,period);
 }
 document.addEventListener('input',function(e){

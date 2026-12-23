@@ -67,7 +67,7 @@ Bark 可选参数（`bark_level` / `bark_sound` / `bark_group` / `bark_icon_offl
 在面板「新增设备」创建设备后，得到专属上报 URL：
 
 ```
-http://<host>:<port>/ping/<设备名>/<16位ID>
+http://<host>:<port>/ping/<16位ID>
 ```
 
 设备端定时 GET 这个 URL 即可。成功返回：
@@ -175,7 +175,7 @@ templates.py    登录页与仪表盘 HTML
 |---|---|---|
 | GET | `/` | 面板（无 token 显示登录页） |
 | GET | `/health` | 健康检查 |
-| GET | `/ping/<名称>/<ID>` | 设备上报告警 |
+| GET | `/ping/<ID>` | 设备上报告警 |
 | GET | `/api/dashboard` | 设备状态汇总 |
 | GET | `/api/config` | 服务配置 |
 | GET | `/api/events?token2=<设备ID>` | 设备全部历史动态 |

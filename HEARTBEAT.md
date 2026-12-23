@@ -9,7 +9,7 @@
 格式：
 
 ```
-<BASE_URL>/ping/<设备名>/<16位ID>
+<BASE_URL>/ping/<16位ID>
 ```
 
 `<BASE_URL>` 来自服务端设置的「基础 URL」。未设置时取浏览器当前访问地址。推荐在服务端设置成固定域名，避免每台设备用不同地址。
@@ -27,8 +27,8 @@
 能整除（Period = 60 / 120 / 300 …）：
 
 ```bash
-{ crontab -l 2>/dev/null | grep -vF '<BASE>/ping/<设备名>/<TOKEN>' || true; cat <<'EOF'
-*/5 * * * * curl -fsS -m 10 '<BASE>/ping/<设备名>/<TOKEN>' >/dev/null 2>&1
+{ crontab -l 2>/dev/null | grep -vF '<BASE>/ping/<TOKEN>' || true; cat <<'EOF'
+*/5 * * * * curl -fsS -m 10 '<BASE>/ping/<TOKEN>' >/dev/null 2>&1
 EOF
 } | crontab -
 ```
@@ -36,8 +36,8 @@ EOF
 不能整除或小于 60 秒（Period = 30 / 45 / 90 …）：
 
 ```bash
-{ crontab -l 2>/dev/null | grep -vF '<BASE>/ping/<设备名>/<TOKEN>' || true; cat <<'EOF'
-* * * * * flock -n /var/tmp/pulsedeck-<设备名>.lock sh -c "while true; do curl -fsS -m 10 '<BASE>/ping/<设备名>/<TOKEN>' >/dev/null 2>&1; sleep 90; done"
+{ crontab -l 2>/dev/null | grep -vF '<BASE>/ping/<TOKEN>' || true; cat <<'EOF'
+* * * * * flock -n /var/tmp/pulsedeck-<TOKEN>.lock sh -c "while true; do curl -fsS -m 10 '<BASE>/ping/<TOKEN>' >/dev/null 2>&1; sleep 90; done"
 EOF
 } | crontab -
 ```
@@ -48,8 +48,8 @@ EOF
 
 - 追加前先 `grep -vF <URL>` 清掉旧行，**重复执行不会产生重复任务**。
 - `curl -fsS` 的 `-f` 让 HTTP 4xx/5xx 也算失败，不会假装成功。
-- 查看循环：`pgrep -af pulsedeck-<设备名>.lock`
-- 删除任务：`crontab -l | grep -vF '<URL>' | crontab -; pkill -f pulsedeck-<设备名>.lock`
+- 查看循环：`pgrep -af pulsedeck-<TOKEN>.lock`
+- 删除任务：`crontab -l | grep -vF '<URL>' | crontab -; pkill -f pulsedeck-<TOKEN>.lock`
 
 ### systemd timer（可选，比 cron 更可观测）
 
@@ -61,7 +61,7 @@ Description=PulseDeck Heartbeat
 
 [Service]
 Type=oneshot
-ExecStart=/usr/bin/curl -fsS --max-time 10 '<BASE>/ping/<设备名>/<TOKEN>'
+ExecStart=/usr/bin/curl -fsS --max-time 10 '<BASE>/ping/<TOKEN>'
 ```
 
 `/etc/systemd/system/pulsedeck-heartbeat.timer`：
@@ -96,7 +96,7 @@ systemctl list-timers pulsedeck-heartbeat
 手工做法（管理员 PowerShell）：
 
 ```powershell
-$url      = '<BASE>/ping/<设备名>/<TOKEN>'
+$url      = '<BASE>/ping/<TOKEN>'
 $taskName = 'PulseDeck-<设备名>'
 $workDir  = Join-Path $env:ProgramData 'PulseDeck'
 New-Item -ItemType Directory -Force -Path $workDir | Out-Null
@@ -105,7 +105,7 @@ $ps1 = Join-Path $workDir '<设备名>.ps1'
 Set-Content -Path $ps1 -Encoding UTF8 -Value @'
 $ErrorActionPreference = "Stop"
 $log = Join-Path $PSScriptRoot "<设备名>.log"
-try { Invoke-WebRequest -Uri "<BASE>/ping/<设备名>/<TOKEN>" -UseBasicParsing -TimeoutSec 10 | Out-Null }
+try { Invoke-WebRequest -Uri "<BASE>/ping/<TOKEN>" -UseBasicParsing -TimeoutSec 10 | Out-Null }
 catch { Add-Content -Path $log -Value ("{0} {1}" -f (Get-Date -Format "s"), $_.Exception.Message) }
 '@
 
@@ -133,7 +133,7 @@ Get-ScheduledTask -TaskName 'PulseDeck-<设备名>' | Get-ScheduledTaskInfo
 Get-Content (Join-Path $env:ProgramData 'PulseDeck\<设备名>.log') -Tail 20
 
 # 直接打一条，确认服务端能收到
-Invoke-RestMethod -Uri '<BASE>/ping/<设备名>/<TOKEN>'
+Invoke-RestMethod -Uri '<BASE>/ping/<TOKEN>'
 ```
 
 预期返回 `{"success": true, "version": "...", "time": "..."}`。

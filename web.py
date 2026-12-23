@@ -74,11 +74,17 @@ class Handler(BaseHTTPRequestHandler):
             self.wfile.write(data)
         elif path.startswith("/ping/"):
             rest = [urllib.parse.unquote(x) for x in path[len("/ping/"):].strip("/").split("/")]
-            token = rest[-1] if len(rest) >= 2 else ""
-            dev_name = rest[0] if len(rest) >= 2 else ""
+            # 新格式：/ping/<16位ID>       —— 只按 ID 上报，改名不影响客户端
+            # 旧格式：/ping/<设备名>/<ID>  —— 保留兼容，仍校验名称
+            if len(rest) >= 2:
+                token, dev_name = rest[-1], rest[0]
+            elif len(rest) == 1:
+                token, dev_name = rest[0], None
+            else:
+                token, dev_name = "", ""
             ok = False
             throttled = False
-            if token and dev_name:
+            if token:
                 row = self.store.device_by_token(token)
                 if row:
                     # 节流：最小接受间隔为 period 的 1/4（至少 3 秒），

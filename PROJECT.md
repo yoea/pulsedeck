@@ -12,7 +12,7 @@ PulseDeck 换成心跳模型：设备主动出站上报，服务端只看「有�
 
 ```
 设备A ─┐
-设备B ─┼─ GET /ping/<name>/<id> ─→ PulseDeck (14600)
+设备B ─┼─ GET /ping/<id> ─→ PulseDeck (14600)
 设备C ─┘                              │
                                       ├─ Watchdog 线程（每 check_interval 秒扫描）
                                       ├─ SQLite（devices / events / strays / deleted_devices / tag_library）
@@ -46,7 +46,7 @@ PulseDeck 换成心跳模型：设备主动出站上报，服务端只看「有�
 
 1. **心跳而非探测**：关机检测只能靠「没按时上报」，外部探测分不清关机和断网。
 2. **不自注册**：允许设备自注册会毁掉 token 认证的意义，任何人都能往面板塞数据。改为面板创建设备后生成专属 URL。
-3. **16 位短 ID**：URL 格式 `/ping/<设备名>/<16位ID>`，名称与 ID 必须同时匹配。
+3. **16 位短 ID**：URL 格式 `/ping/<16位ID>`，只认 ID 不认名称，改名不影响客户端。旧格式 `/ping/<设备名>/<ID>` 仍兼容。
 4. **防刷节流**：最小接受间隔 `max(3s, period/4)`，正常按周期上报不会被拦，高频重复请求被忽略且不写失联记录。
 5. **状态机去重**：`status` 只在 watchdog 和首次上报时改，DOWN/UP 翻转才发通知，不重复轰炸。
 6. **无障碍优先**：完整 `role` / `aria-*` 语义，Agent 浏览器操控可直接定位元素，无需额外 MCP 或 API 接入。

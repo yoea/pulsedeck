@@ -790,7 +790,7 @@ svg.lucide{width:15px;height:15px;stroke-width:2}
   </div>
   <div class="err" id="eErr"></div>
   <div class="actions">
-    <button class="iconbtn danger-icon" id="eDeleteBtn" onclick="askDelete(this)" data-tip="删除设备" aria-label="删除设备"><i data-lucide="trash-2"></i></button>
+    <button class="btn danger-soft sm" id="eDeleteBtn" onclick="askDelete(this)" aria-label="删除设备"><i data-lucide="trash-2" aria-hidden="true"></i><span>删除设备</span></button>
     <button class="btn ghost sm" id="eHideBtn" onclick="hideLocal()" style="display:none"><i data-lucide="eye-off"></i>隐藏服务端</button>
     <span style="flex:1"></span>
   </div>

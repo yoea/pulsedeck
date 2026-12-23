@@ -38,23 +38,15 @@ PAGE = r"""<!DOCTYPE html>
 <script>
 (function(){
 var SCHEMES=[
-  {id:"apple",name:"默认（Apple）",pal:["#1c1c1e","#ff3b30","#34c759","#ffcc00","#007aff","#af52de","#32ade6","#f2f2f7","#8e8e93","#ff6961","#30d158","#ffd60a","#0a84ff","#bf5af2","#64d2ff","#ffffff"],preset:{light:{bg:"#f2f2f7",card:"#ffffff",ink:"#1c1c1e",sub:"#6e6e73",line:"#e3e3e8",blue:"#007aff",green:"#34c759",red:"#ff3b30",orange:"#ff9500",tlUp:"#2ed8a0",tlDown:"#ff6f91",greenBg:"rgba(52,199,89,.12)",redBg:"rgba(255,59,48,.11)",orangeBg:"rgba(255,149,0,.13)",blueBg:"rgba(0,122,255,.10)",onAccent:"#ffffff",hatch:"rgba(0,0,0,.16)"},dark:{bg:"#181818",card:"#252526",ink:"#f5f5f7",sub:"#9d9d9d",line:"#3c3c3c",blue:"#0a84ff",green:"#30d158",red:"#ff453a",orange:"#ff9f0a",tlUp:"#3be3ae",tlDown:"#ff7d9c",greenBg:"rgba(48,209,88,.15)",redBg:"rgba(255,69,58,.15)",orangeBg:"rgba(255,159,10,.15)",blueBg:"rgba(10,132,255,.16)",onAccent:"#ffffff",hatch:"rgba(255,255,255,.34)"}}},
-  {id:"cga",name:"CGA",bg:"#000000",fg:"#AAAAAA",pal:["#000000","#AA0000","#00AA00","#AA5500","#0000AA","#AA00AA","#00AAAA","#AAAAAA","#555555","#FF5555","#55FF55","#FFFF55","#5555FF","#FF55FF","#55FFFF","#FFFFFF"]},
-  {id:"campbell",name:"Campbell",bg:"#0C0C0C",fg:"#CCCCCC",pal:["#0C0C0C","#C50F1F","#13A10E","#C19C00","#0037DA","#881798","#3A96DD","#CCCCCC","#767676","#E74856","#16C60C","#F9F1A5","#3B78FF","#B4009E","#61D6D6","#F2F2F2"]},
-  {id:"campbell-powershell",name:"Campbell Powershell",bg:"#012456",fg:"#CCCCCC",pal:["#0C0C0C","#C50F1F","#13A10E","#C19C00","#0037DA","#881798","#3A96DD","#CCCCCC","#767676","#E74856","#16C60C","#F9F1A5","#3B78FF","#B4009E","#61D6D6","#F2F2F2"]},
-  {id:"dark",name:"Dark+",bg:"#1e1e1e",fg:"#cccccc",pal:["#000000","#cd3131","#0dbc79","#e5e510","#2472c8","#bc3fbc","#11a8cd","#e5e5e5","#666666","#f14c4c","#23d18b","#f5f543","#3b8eea","#d670d6","#29b8db","#e5e5e5"]},
-  {id:"dimidium",name:"Dimidium",bg:"#141414",fg:"#BAB7B6",pal:["#000000","#CF494C","#60B442","#DB9C11","#0575D8","#AF5ED2","#1DB6BB","#BAB7B6","#817E7E","#FF643B","#37E57B","#FCCD1A","#688DFD","#ED6FE9","#32E0FB","#DEE3E4"]},
-  {id:"ibm-5153",name:"IBM 5153",bg:"#000000",fg:"#AAAAAA",pal:["#000000","#AA0000","#00AA00","#C47E00","#0000AA","#AA00AA","#00AAAA","#AAAAAA","#555555","#FF5555","#55FF55","#FFFF55","#5555FF","#FF55FF","#55FFFF","#FFFFFF"]},
-  {id:"one-half-dark",name:"One Half Dark",bg:"#282C34",fg:"#DCDFE4",pal:["#282C34","#E06C75","#98C379","#E5C07B","#61AFEF","#C678DD","#56B6C2","#DCDFE4","#5A6374","#E06C75","#98C379","#E5C07B","#61AFEF","#C678DD","#56B6C2","#DCDFE4"]},
-  {id:"one-half-light",name:"One Half Light",bg:"#FAFAFA",fg:"#383A42",pal:["#383A42","#E45649","#50A14F","#C18301","#0184BC","#A626A4","#0997B3","#FAFAFA","#4F525D","#DF6C75","#98C379","#E4C07A","#61AFEF","#C577DD","#56B5C1","#FFFFFF"]},
-  {id:"ottosson",name:"Ottosson",bg:"#000000",fg:"#bebebe",pal:["#000000","#be2c21","#3fae3a","#be9a4a","#204dbe","#bb54be","#00a7b2","#bebebe","#808080","#ff3e30","#58ea51","#ffc944","#2f6aff","#fc74ff","#00e1f0","#ffffff"]},
-  {id:"solarized-dark",name:"Solarized Dark",bg:"#002B36",fg:"#839496",pal:["#002B36","#DC322F","#859900","#B58900","#268BD2","#D33682","#2AA198","#EEE8D5","#073642","#CB4B16","#586E75","#657B83","#839496","#6C71C4","#93A1A1","#FDF6E3"]},
-  {id:"solarized-light",name:"Solarized Light",bg:"#FDF6E3",fg:"#657B83",pal:["#002B36","#DC322F","#859900","#B58900","#268BD2","#D33682","#2AA198","#EEE8D5","#073642","#CB4B16","#586E75","#657B83","#839496","#6C71C4","#93A1A1","#FDF6E3"]},
-  {id:"tango-dark",name:"Tango Dark",bg:"#000000",fg:"#D3D7CF",pal:["#000000","#CC0000","#4E9A06","#C4A000","#3465A4","#75507B","#06989A","#D3D7CF","#555753","#EF2929","#8AE234","#FCE94F","#729FCF","#AD7FA8","#34E2E2","#EEEEEC"]},
-  {id:"tango-light",name:"Tango Light",bg:"#FFFFFF",fg:"#555753",pal:["#000000","#CC0000","#4E9A06","#C4A000","#3465A4","#75507B","#06989A","#D3D7CF","#555753","#EF2929","#8AE234","#FCE94F","#729FCF","#AD7FA8","#34E2E2","#EEEEEC"]},
-  {id:"vscode-dark-modern",name:"VSCode Dark Modern",bg:"#1F1F1F",fg:"#CCCCCC",pal:["#000000","#CD3131","#0DBC79","#E5E510","#2472C8","#BC3FBC","#11A8CD","#E5E5E5","#666666","#F14C4C","#23D18B","#F5F543","#3B8EEA","#D670D6","#29B8DB","#E5E5E5"]},
-  {id:"vscode-light-modern",name:"VSCode Light Modern",bg:"#FFFFFF",fg:"#3B3B3B",pal:["#000000","#CD3131","#00BC00","#949800","#0451A5","#BC05BC","#0598BC","#555555","#666666","#CD3131","#14CE14","#B5BA00","#0451A5","#BC05BC","#0598BC","#A5A5A5"]},
-  {id:"vintage",name:"Vintage",bg:"#000000",fg:"#C0C0C0",pal:["#000000","#800000","#008000","#808000","#000080","#800080","#008080","#C0C0C0","#808080","#FF0000","#00FF00","#FFFF00","#0000FF","#FF00FF","#00FFFF","#FFFFFF"]}
+{id:"apple",name:"默认（Apple）",pal:["#1c1c1e","#ff3b30","#34c759","#ffcc00","#007aff","#af52de","#32ade6","#f2f2f7","#8e8e93","#ff6961","#30d158","#ffd60a","#0a84ff","#bf5af2","#64d2ff","#ffffff"],preset:{light:{bg:"#f2f2f7",card:"#ffffff",ink:"#1c1c1e",sub:"#6e6e73",line:"#e3e3e8",blue:"#007aff",green:"#34c759",red:"#ff3b30",orange:"#ff9500",tlUp:"#2ed8a0",tlDown:"#ff6f91",greenBg:"rgba(52,199,89,.12)",redBg:"rgba(255,59,48,.11)",orangeBg:"rgba(255,149,0,.13)",blueBg:"rgba(0,122,255,.10)",onAccent:"#ffffff",hatch:"rgba(0,0,0,.16)"},dark:{bg:"#181818",card:"#252526",ink:"#f5f5f7",sub:"#9d9d9d",line:"#3c3c3c",blue:"#0a84ff",green:"#30d158",red:"#ff453a",orange:"#ff9f0a",tlUp:"#3be3ae",tlDown:"#ff7d9c",greenBg:"rgba(48,209,88,.15)",redBg:"rgba(255,69,58,.15)",orangeBg:"rgba(255,159,10,.15)",blueBg:"rgba(10,132,255,.16)",onAccent:"#ffffff",hatch:"rgba(255,255,255,.34)"}}},
+{id:"dark",name:"Dark+",bg:"#1e1e1e",fg:"#cccccc",pal:["#000000","#cd3131","#0dbc79","#e5e510","#2472c8","#bc3fbc","#11a8cd","#e5e5e5","#666666","#f14c4c","#23d18b","#f5f543","#3b8eea","#d670d6","#29b8db","#e5e5e5"]},
+{id:"dimidium",name:"Dimidium",bg:"#141414",fg:"#BAB7B6",pal:["#000000","#CF494C","#60B442","#DB9C11","#0575D8","#AF5ED2","#1DB6BB","#BAB7B6","#817E7E","#FF643B","#37E57B","#FCCD1A","#688DFD","#ED6FE9","#32E0FB","#DEE3E4"]},
+{id:"one-half-dark",name:"One Half Dark",bg:"#282C34",fg:"#DCDFE4",pal:["#282C34","#E06C75","#98C379","#E5C07B","#61AFEF","#C678DD","#56B6C2","#DCDFE4","#5A6374","#E06C75","#98C379","#E5C07B","#61AFEF","#C678DD","#56B6C2","#DCDFE4"]},
+{id:"solarized-dark",name:"Solarized Dark",bg:"#002B36",fg:"#839496",pal:["#002B36","#DC322F","#859900","#B58900","#268BD2","#D33682","#2AA198","#EEE8D5","#073642","#CB4B16","#586E75","#657B83","#839496","#6C71C4","#93A1A1","#FDF6E3"]},
+{id:"vscode-dark-modern",name:"VSCode Dark Modern",bg:"#1F1F1F",fg:"#CCCCCC",pal:["#000000","#CD3131","#0DBC79","#E5E510","#2472C8","#BC3FBC","#11A8CD","#E5E5E5","#666666","#F14C4C","#23D18B","#F5F543","#3B8EEA","#D670D6","#29B8DB","#E5E5E5"]},
+{id:"vintage",name:"Vintage",bg:"#000000",fg:"#C0C0C0",pal:["#000000","#800000","#008000","#808000","#000080","#800080","#008080","#C0C0C0","#808080","#FF0000","#00FF00","#FFFF00","#0000FF","#FF00FF","#00FFFF","#FFFFFF"]},
+{id:"amber-dusk",name:"琥珀暮橙",preset:{light:{"bg":"#fdf3e7","card":"#fffaf2","ink":"#3d2410","sub":"#8a6a48","line":"#ecd9bf","blue":"#c2410c","green":"#4d7c0f","red":"#b91c1c","orange":"#ea580c","tlUp":"#0f9d6e","tlDown":"#e11d48","greenBg":"rgba(77,124,15,.11)","redBg":"rgba(185,28,28,.10)","orangeBg":"rgba(234,88,12,.12)","blueBg":"rgba(194,65,12,.10)","onAccent":"#ffffff","hatch":"rgba(0,0,0,.16)"},dark:{"bg":"#241609","card":"#332313","ink":"#fcebd6","sub":"#b89371","line":"#4a3220","blue":"#fb923c","green":"#a3e635","red":"#f87171","orange":"#fbbf24","tlUp":"#34d399","tlDown":"#fb7185","greenBg":"rgba(163,230,53,.15)","redBg":"rgba(248,113,113,.15)","orangeBg":"rgba(251,191,36,.15)","blueBg":"rgba(251,146,60,.16)","onAccent":"#1a0e04","hatch":"rgba(255,255,255,.34)"}}},
+{id:"violet-dawn",name:"紫罗兰晨曦",preset:{light:{"bg":"#f5f0fc","card":"#ffffff","ink":"#2e1c47","sub":"#7a6990","line":"#e2d8f0","blue":"#6d28d9","green":"#0f766e","red":"#be123c","orange":"#c2410c","tlUp":"#0f9d6e","tlDown":"#e11d48","greenBg":"rgba(15,118,110,.11)","redBg":"rgba(190,18,60,.10)","orangeBg":"rgba(194,65,12,.11)","blueBg":"rgba(109,40,217,.10)","onAccent":"#ffffff","hatch":"rgba(0,0,0,.16)"},dark:{"bg":"#180f28","card":"#251a38","ink":"#f0e6ff","sub":"#a492c0","line":"#3a2b52","blue":"#c084fc","green":"#4ade80","red":"#fb7185","orange":"#fbbf24","tlUp":"#34d399","tlDown":"#fb7185","greenBg":"rgba(74,222,128,.15)","redBg":"rgba(251,113,133,.15)","orangeBg":"rgba(251,191,36,.15)","blueBg":"rgba(192,132,252,.16)","onAccent":"#160b24","hatch":"rgba(255,255,255,.34)"}}},
 ];
 function h2r(h){h=h.replace('#','');if(h.length===3)h=h[0]+h[0]+h[1]+h[1]+h[2]+h[2];return [parseInt(h.substr(0,2),16),parseInt(h.substr(2,2),16),parseInt(h.substr(4,2),16)];}
 function r2h(r){return '#'+r.map(function(v){v=Math.max(0,Math.min(255,Math.round(v)));var t=v.toString(16);return t.length<2?'0'+t:t;}).join('');}
@@ -77,8 +69,11 @@ function vars(sc,m){
   card=dark?mix(bg,ink,0.07):mix(bg,'#ffffff',0.75);
   var sub=mix(ink,bg,0.45),line=mix(bg,ink,0.16);
   var blue=pick(p[4],p[12],card),green=pick(p[2],p[10],card),red=pick(p[1],p[9],card),orange=pick(p[3],p[11],card);
+  // 时间线的在线/离线色不用主题的 green/red：终端配色的红绿在深底上常被压暗，
+  // 两种状态看起来几乎一样。改成固定的高对比色，保证任何主题下一眼能分清。
+  var tlUp=dark?'#34d399':'#0f9d6e', tlDown=dark?'#fb7185':'#e11d48';
   return {bg:bg,card:card,ink:ink,sub:sub,line:line,blue:blue,green:green,red:red,orange:orange,
-    tlUp:green,tlDown:red,
+    tlUp:tlUp,tlDown:tlDown,
     greenBg:rgba(green,dark?0.16:0.13),redBg:rgba(red,dark?0.16:0.12),orangeBg:rgba(orange,dark?0.16:0.14),blueBg:rgba(blue,dark?0.16:0.11),
     onAccent:(cr(blue,'#ffffff')>=cr(blue,'#111111'))?'#ffffff':'#111111',
     hatch:dark?'rgba(255,255,255,.34)':'rgba(0,0,0,.16)'};
@@ -108,16 +103,16 @@ function tagColors(sc,v,m){
   out.neutral={bg:mix(v.card,v.sub,dark?0.22:0.14),fg:v.ink,bd:mix(v.card,v.sub,dark?0.40:0.28)};
   return out;
 }
-var CUR={sc:SCHEMES[0],v:null,m:'light',tags:[],light:'apple',dark:'cga'};
-var SIB={'solarized-dark':'solarized-light','solarized-light':'solarized-dark','one-half-dark':'one-half-light','one-half-light':'one-half-dark','tango-dark':'tango-light','tango-light':'tango-dark','vscode-dark-modern':'vscode-light-modern','vscode-light-modern':'vscode-dark-modern'};
+var CUR={sc:SCHEMES[0],v:null,m:'light',tags:[],light:'apple',dark:'dark'};
+var SIB={};
 function readPair(){
-  var p={light:'apple',dark:'cga'},raw=null;
+  var p={light:'apple',dark:'dark'},raw=null;
   try{raw=localStorage.getItem('pd_scheme_pair');}catch(e){}
   if(raw){
     try{
       var o=JSON.parse(raw);
-      if(o&&o.light&&byId(o.light).id===o.light)p.light=o.light;
-      if(o&&o.dark&&byId(o.dark).id===o.dark)p.dark=o.dark;
+      if(o&&o.light&&byId(o.light)&&byId(o.light).id===o.light)p.light=o.light;
+      if(o&&o.dark&&byId(o.dark)&&byId(o.dark).id===o.dark)p.dark=o.dark;
     }catch(e){}
     return p;
   }
@@ -134,7 +129,7 @@ function readPair(){
 function savePair(p){try{localStorage.setItem('pd_scheme_pair',JSON.stringify(p));localStorage.removeItem('pd_scheme');}catch(e){}}
 function apply(){
   var m=mode(),p=readPair(),sc=byId(m==='dark'?p.dark:p.light);
-  if(!sc.preset&&nativeMode(sc)!==m)sc=byId(m==='dark'?'cga':'apple');
+  if(!sc.preset&&nativeMode(sc)!==m)sc=byId(m==='dark'?'dark':'apple');
   var v=vars(sc,m),st=document.documentElement.style;
   for(var k in KEY)st.setProperty(KEY[k],v[k]);
   document.documentElement.setAttribute('data-scheme',sc.id);

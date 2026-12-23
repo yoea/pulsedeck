@@ -1,5 +1,7 @@
 ## 本次更新
 
+- 配色方案定为 9 套：保留原有英文配色中的 7 套（默认（Apple）/ Dark+ / Dimidium / One Half Dark / Solarized Dark / VSCode Dark Modern / Vintage，名称与定义不变），新增琥珀暮橙、紫罗兰晨曦 2 套（各自带深浅两色）
+- 状态时间线的在线/离线色改为固定高对比色（深色模式青绿 #34d399 / 粉红 #fb7185，浅色模式绿 #0f9d6e / 红 #e11d48），不再跟随各配色的红绿——原来终端配色的红绿在深底上太接近，两种状态难分辨
 - 恢复今天修改配色方案之前的完整 17 套英文配色（默认（Apple）/ CGA / Campbell / Campbell Powershell / Dark+ / Dimidium / IBM 5153 / One Half Dark / One Half Light / Ottosson / Solarized Dark / Solarized Light / Tango Dark / Tango Light / VSCode Dark Modern / VSCode Light Modern / Vintage），名称与定义不变
 - 编辑设备信息的「设备名称」改为失焦即保存，去掉「更改设备名称」的二次确认弹窗。上报 URL 只带 ID，改名不再影响客户端，无需再提醒更新定时任务
 - 顺带修正设备名格式校验的长度（原来正则写 40 位，实际限制 20 位）

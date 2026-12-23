@@ -2029,7 +2029,26 @@ async function openSettings(){
 }
 function nav(sec){document.querySelectorAll('.set-nav-item').forEach(function(x){var on=x.dataset.sec===sec;x.classList.toggle('active',on);x.setAttribute('aria-selected',on?'true':'false');});}
 var SET_DIRTY=false,SET_SEC='general',SET_VALUES={},SET_BASE={};
-function setTimelineMode(m){localStorage.setItem('pd_timeline',m);if(DATA)render();toast(m==='none'?'已隐藏状态时间线':'已切换时间线显示');}
+function setTimelineMode(m){
+  localStorage.setItem('pd_timeline',m);
+  document.querySelectorAll('[data-tl-opt]').forEach(function(b){
+    var on=b.getAttribute('data-tl-opt')===m;
+    b.classList.toggle('on',on);b.setAttribute('aria-pressed',on?'true':'false');
+  });
+  if(DATA)render();
+  toast(m==='none'?'已隐藏状态时间线':'已切换时间线显示');
+}
+async function setFoldDefault(v){
+  var r=await api('/api/config',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({card_fold:v})});
+  var j=await r.json();if(!j.ok){toast(j.error||'保存失败');return;}
+  if(CFG)CFG.card_fold=v;
+  try{localStorage.removeItem('pd_fold');}catch(e){}
+  document.querySelectorAll('[data-fold-opt]').forEach(function(b){
+    var on=b.getAttribute('data-fold-opt')===v;
+    b.classList.toggle('on',on);b.setAttribute('aria-pressed',on?'true':'false');
+  });
+  if(DATA)render();
+}
 function foldState(){try{var m=JSON.parse(localStorage.getItem('pd_fold')||'{}');return (m&&typeof m==='object')?m:{};}catch(e){return {};}}
 function foldDefault(){return (CFG&&CFG.card_fold==='collapsed')?'collapsed':'expanded';}
 function neverReported(token){
@@ -2058,7 +2077,7 @@ function toggleFold(token){
     btn.setAttribute('aria-label',(next?'展开':'折叠')+' '+(nm?nm.textContent:''));
   }
 }
-var SAVE_FIELDS=['gCi','gBase','gFold','nBark','nLevel','nSound','nGroup','nIconOff','nIconOn','nClick','nVolume','nCall','aName'];
+var SAVE_FIELDS=['gCi','gBase','nBark','nLevel','nSound','nGroup','nIconOff','nIconOn','nClick','nVolume','nCall','aName'];
 function fieldVal(el){return el.type==='checkbox'?el.checked:el.value;}
 function stashValues(){
   // 只记当前分区实际存在的字段，避免切分区时把别的分区的旧值算进来
@@ -2076,7 +2095,8 @@ function restoreValues(){
       if(el.type==='checkbox')el.checked=SET_VALUES[id];else el.value=SET_VALUES[id];
     }
   });
-  if(document.getElementById('nLevel'))onLevelChange();
+  var lv=document.getElementById('nLevel');
+  if(lv&&document.getElementById('criticalOpts'))document.getElementById('criticalOpts').style.display=(lv.value==='critical')?'block':'none';
 }
 function watchDirty(){
   var p=$('#setPane');if(!p)return;
@@ -2121,15 +2141,15 @@ async function showSec(sec){
       '<div class="set-row col"><div><div class="k">配色方案</div><div class="d">切换本站的主题色</div></div>'+schemePicker()+'</div>'+
       '</div>'+
       '<div class="set-group"><div class="sg-title">显示</div>'+
-      '<div class="set-row"><div><div class="k">状态时间线</div><div class="d">时间线范围</div></div><select id="gTimeline" onchange="setTimelineMode(this.value)"><option value="both"'+(timelineMode()==='both'?' selected':'')+'>24 小时 + 1 小时</option><option value="24h"'+(timelineMode()==='24h'?' selected':'')+'>仅 24 小时</option><option value="1h"'+(timelineMode()==='1h'?' selected':'')+'>仅 1 小时</option><option value="none"'+(timelineMode()==='none'?' selected':'')+'>都不显示</option></select></div>'+
-      '<div class="set-row"><div><div class="k">卡片默认显示</div><div class="d">默认展开或折叠</div></div><select id="gFold" onchange="generalAuto()"><option value="expanded"'+(foldDefault()==='expanded'?' selected':'')+'>默认全部展开</option><option value="collapsed"'+(foldDefault()==='collapsed'?' selected':'')+'>默认全部折叠</option></select></div>'+
+      '<div class="set-row col"><div><div class="k">状态时间线</div><div class="d">时间线范围</div></div><div class="seg" role="group" aria-label="状态时间线">'+[['both','全部'],['24h','24h'],['1h','1h'],['none','关闭']].map(function(o){return '<button type="button" class="seg-opt'+(timelineMode()===o[0]?' on':'')+'" data-tl-opt="'+o[0]+'" aria-pressed="'+(timelineMode()===o[0]?'true':'false')+'" onclick="setTimelineMode(\''+o[0]+'\')">'+o[1]+'</button>';}).join('')+'</div></div>'+
+      '<div class="set-row col"><div><div class="k">卡片默认显示</div><div class="d">默认展开或折叠</div></div><div class="seg" role="group" aria-label="卡片默认显示">'+[['expanded','展开'],['collapsed','折叠']].map(function(o){return '<button type="button" class="seg-opt'+(foldDefault()===o[0]?' on':'')+'" data-fold-opt="'+o[0]+'" aria-pressed="'+(foldDefault()===o[0]?'true':'false')+'" onclick="setFoldDefault(\''+o[0]+'\')">'+o[1]+'</button>';}).join('')+'</div></div>'+
       '<div class="set-row"><div><div class="k">显示服务端设备</div><div class="d">隐藏后仅不在面板显示</div></div><label class="sw"><input type="checkbox" role="switch" aria-checked="false" id="gShowLocal" aria-label="显示服务端设备" onchange="toggleShowLocal(this.checked)"'+((DATA&&DATA.devices.some(function(d){return d.is_local&&!d.hidden;}))?' checked':'')+'><span class="sw-track"><span class="sw-thumb"></span></span></label></div>'+
       '</div>'+
       '<div class="set-group"><div class="sg-title">运行参数</div>'+
       '<div class="set-row"><div><div class="k">基础 URL</div><div class="d">上报地址的域名前缀，留空用当前地址</div></div><input type="text" id="gBase" data-enter="saveGeneral()" value="'+((CFG.base_url||'').replace(/"/g,'&quot;'))+'" placeholder="https://你的域名"></div>'+
       '<div class="set-row"><div><div class="k">超时检查间隔</div><div class="d">服务端检查超时的周期（秒）</div></div><input type="number" id="gCi" min="10" data-enter="saveGeneral()" onblur="generalAuto()" value="'+(CFG.check_interval||10)+'"></div>'+
       '</div>'+
-      '<div class="set-actions"><button class="btn" onclick="saveGeneral()">保存并关闭</button></div>';
+      '';
   }else if(sec==='notify'){
     p.innerHTML='<p class="hint">设备离线或恢复时通过 Bark 推送到手机。</p>'+
       '<div class="set-group"><div class="sg-title">设备通知开关</div><p class="hint">关闭后不再推送，状态照常记录。</p>'+
@@ -2140,7 +2160,7 @@ async function showSec(sec){
       '<div class="sNew-wrap"><input type="text" id="nBark" onblur="barkAuto()" value="'+(CFG.bark_url||'').replace(/"/g,'&quot;')+'" placeholder="https://push.example.com/yourkey" data-enter="saveBark()" class="wide" autocomplete="off" spellcheck="false"><button class="btn sm" id="nTestBtn" onclick="testNotify()">测试</button></div></div>'+
       '</div>'+
       '<div class="set-group"><div class="sg-title">提醒方式</div>'+
-      '<div class="set-row"><div><div class="k">通知级别</div><div class="d">离线通知的送达级别</div></div><select id="nLevel" onchange="onLevelChange();barkAuto()"><option value="timeSensitive"'+(CFG.bark_level==='timeSensitive'?' selected':'')+'>timeSensitive · 时效性</option><option value="active"'+(CFG.bark_level==='active'?' selected':'')+'>active · 普通</option><option value="passive"'+(CFG.bark_level==='passive'?' selected':'')+'>passive · 静默</option><option value="critical"'+(CFG.bark_level==='critical'?' selected':'')+'>critical · 重要警告</option></select></div>'+
+      '<div class="set-row col"><div><div class="k">通知级别</div><div class="d">离线通知的送达级别</div></div><input type="hidden" id="nLevel" value="'+(CFG.bark_level||'timeSensitive')+'"><div class="seg" role="group" aria-label="通知级别">'+[['timeSensitive','时效'],['active','普通'],['passive','静默'],['critical','重要']].map(function(o){var on=(CFG.bark_level||'timeSensitive')===o[0];return '<button type="button" class="seg-opt'+(on?' on':'')+'" data-level-opt="'+o[0]+'" aria-pressed="'+(on?'true':'false')+'" onclick="setNotifyLevel(\''+o[0]+'\')">'+o[1]+'</button>';}).join('')+'</div></div>'+
       '<div id="criticalOpts" style="display:'+(CFG.bark_level==='critical'?'block':'none')+'">'+
       '<div class="set-row"><div><div class="k">重要警告音量</div><div class="d">0-10，仅 critical 生效</div></div><select id="nVolume" onchange="barkAuto()">'+Array.from({length:11},function(_,i){return '<option value="'+i+'"'+(i===(CFG.bark_volume!=null?CFG.bark_volume:5)?' selected':'')+'>'+i+'</option>';}).join('')+'</select></div>'+
       '<div class="set-row"><div><div class="k">循环响铃</div><div class="d">响铃 30 秒，仅 critical 生效</div></div><label class="sw"><input type="checkbox" role="switch" aria-checked="'+(CFG.bark_call==='1'?'true':'false')+'" id="nCall" onchange="barkAuto()" aria-label="循环响铃"'+(CFG.bark_call==='1'?' checked':'')+'><span class="sw-track"><span class="sw-thumb"></span></span></label></div>'+
@@ -2153,7 +2173,6 @@ async function showSec(sec){
       '<div class="set-row"><div><div class="k">在线图标</div><div class="d">恢复通知的图标 URL，可留空</div></div><input type="text" id="nIconOn" class="wide" onblur="barkAuto()" placeholder="https://..." value="'+(CFG.bark_icon_online||'').replace(/"/g,'&quot;')+'"></div>'+
       '<div class="set-row"><div><div class="k">点击跳转</div><div class="d">点击通知打开的页面，可空</div></div><input type="text" id="nClick" class="wide" onblur="barkAuto()" value="'+(CFG.bark_click_url||'').replace(/"/g,'&quot;')+'" placeholder="https://..."></div>'+
       '</div>'+
-      '<div class="set-actions"><button class="btn" onclick="saveBark()">保存并关闭</button></div>'+
       '';
     renderNotifyList();
     }else if(sec==='data'){
@@ -2230,27 +2249,23 @@ async function persistGeneral(close){
   if(!(ci>=10)){toast('探测间隔至少 10 秒');return;}
   var base=$('#gBase')?$('#gBase').value.trim():'';
   var oldBase=CFG.base_url||'';
-  var fold=$('#gFold')?$('#gFold').value:'expanded';
-  var oldFold=foldDefault();
   var body={check_interval:ci};
   if(base||oldBase) body.base_url=base;
-  if(fold!==oldFold) body.card_fold=fold;
   var r=await api('/api/config',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});
   var j=await r.json();
   if(!j.ok){toast(j.error||'失败');return;}
-  CFG.check_interval=ci;CFG.base_url=base;CFG.card_fold=fold;
-  if(fold!==oldFold){try{localStorage.removeItem('pd_fold');}catch(e){}}
+  CFG.check_interval=ci;CFG.base_url=base;
   if(DATA)render();
   var baseChanged=(base!==oldBase);
   if(close){
-    toast(fold!==oldFold?'已保存，卡片已按新的默认显示方式刷新':'已保存');
+    toast('已保存');
     if(baseChanged){
       await askConfirm('基础 URL 已更新','所有设备的上报 URL 前缀已变化，设备端定时任务里的地址需要同步更新，否则会停止上报。请到每台设备编辑弹窗复制新的上报 URL。','我知道了');
     }
     SET_DIRTY=false;SET_VALUES={};
     closeModal('setOverlay');
   }else{
-    ['gCi','gBase','gFold'].forEach(function(id){delete SET_VALUES[id];SET_BASE[id]=fieldVal(document.getElementById(id));});
+    ['gCi','gBase'].forEach(function(id){delete SET_VALUES[id];SET_BASE[id]=fieldVal(document.getElementById(id));});
     SET_DIRTY=Object.keys(SET_VALUES).length>0;
     toast('已保存');
     if(baseChanged){
@@ -2265,9 +2280,14 @@ function toggleShowLocal(on){
   if(!loc)return;
   api('/api/hide',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({token:loc.token,hidden:!on})}).then(function(r){if(r.ok){load();toast(on?'已显示服务端':'已隐藏服务端');}});
 }
-function onLevelChange(){
-  var v=$('#nLevel').value;
+function setNotifyLevel(v){
+  $('#nLevel').value=v;
+  document.querySelectorAll('[data-level-opt]').forEach(function(b){
+    var on=b.getAttribute('data-level-opt')===v;
+    b.classList.toggle('on',on);b.setAttribute('aria-pressed',on?'true':'false');
+  });
   $('#criticalOpts').style.display=(v==='critical')?'block':'none';
+  barkAuto();
 }
 /* 通知设置里的字段都没有副作用，失焦即保存，不必点「保存并关闭」。
    select/checkbox 用 onchange，文本框用 onblur；close=true 是「保存并关闭」按钮。 */

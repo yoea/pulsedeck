@@ -296,9 +296,8 @@ button:focus-visible{outline:2px solid var(--blue);outline-offset:2px}
 .card-head{display:flex;justify-content:space-between;align-items:center;gap:6px}
 .card-name{font-size:15px;font-weight:700;line-height:1.3;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;cursor:pointer;flex:0 1 auto;min-width:0}
 .card-name:hover{opacity:.8}
-.timeline{display:flex;height:12px;border-radius:4px;overflow:hidden;background:var(--line);margin-top:8px;flex-shrink:0}
-.tl-seg{height:100%;min-width:0;box-shadow:inset -1px 0 0 var(--line)}
-.tl-seg:last-child{box-shadow:none}
+.timeline{position:relative;height:12px;border-radius:4px;overflow:hidden;background:var(--line);margin-top:8px;flex-shrink:0}
+.tl-seg{position:absolute;top:0;bottom:0;min-width:1px}
 .tl-seg.up{background:var(--tl-up)}
 .tl-seg.down{background:var(--tl-down)}
 .tl-seg.unknown{background:var(--line)}
@@ -897,7 +896,11 @@ function initTips(){
       var tl=e.target.closest&&e.target.closest('.timeline');
       if(tl&&(!tap||tap.getBoundingClientRect().width<12)){
         var segs=[].slice.call(tl.querySelectorAll('.tl-seg')),best=null,bd=1e9;
-        segs.forEach(function(s){var r=s.getBoundingClientRect();var d=Math.abs((r.left+r.right)/2-e.clientX);if(d<bd){bd=d;best=s;}});
+        for(var si=segs.length-1;si>=0;si--){
+          var sr=segs[si].getBoundingClientRect();
+          if(e.clientX>=sr.left&&e.clientX<=sr.right){best=segs[si];break;}
+        }
+        if(!best)segs.forEach(function(s){var r=s.getBoundingClientRect();var d=Math.abs((r.left+r.right)/2-e.clientX);if(d<bd){bd=d;best=s;}});
         if(best)tap=best;
       }
       if(tap){
@@ -948,15 +951,20 @@ function renderTimeline(evs,span,label,nowKind,base){
   });
   if(t0<now)segs.push({s:t0,e:now,k:cur});
   if(!segs.length)segs.push({s:start,e:now,k:null});
-  return '<div class="timeline">'+segs.map(function(g){
+  var total=Math.max(1,now-start);
+  return '<div class="timeline">'+segs.map(function(g,idx){
     var dur=Math.max(0,g.e-g.s);
     var k=g.k, inferred=false;
     // 结尾这一段一直延伸到「现在」，以当前状态为准，避免与右上角状态徽标不一致
     if(g.e>=now-1&&nowKind&&k!==null&&k!==nowKind){k=nowKind;}
     if(k===null&&nowKind&&g.e>=now-1){k=nowKind;inferred=true;}
     var tip=fmtStamp(g.s)+' - '+fmtStamp(g.e)+(inferred?'（无历史记录，按当前状态显示）':'')+(dur<1?'（瞬时）':'');
-    // 不设最小宽度：按实际时长占比显示，短片段就是一条细线
-    return '<span class="tl-seg '+(k||'unknown')+(inferred?' inferred':'')+'" style="flex:'+dur.toFixed(4)+' 1 0" data-tip="'+tip+'" data-tip-tap="1"></span>';
+    // 按真实时间占比绝对定位；min-width:1px 时由后画的下一段覆盖多出的 1px，不推挤后续段、不溢出
+    var left=((g.s-start)/total*100).toFixed(5);
+    var st=idx===segs.length-1
+      ? 'left:min('+left+'%,calc(100% - 1px));right:0'
+      : 'left:'+left+'%;width:'+(dur/total*100).toFixed(5)+'%';
+    return '<span class="tl-seg '+(k||'unknown')+(inferred?' inferred':'')+'" style="'+st+'" data-tip="'+tip+'" data-tip-tap="1"></span>';
   }).join('')+'</div><div class="tl-legend"><span>'+label+'前</span><span>现在</span></div>';
 }
 function cardTimelines(d,allEvs){

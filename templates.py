@@ -437,7 +437,8 @@ html.modal-open .overlay.open .modal{touch-action:auto}
 .modal .actions{display:flex;justify-content:flex-end;gap:8px;margin-top:14px;flex-wrap:wrap}
 .urlrow{display:flex;gap:5px;align-items:center;margin-top:4px}
 .linkbox{flex:1;background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:8px 10px;font:12px/1.5 ui-monospace,Consolas,monospace;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;user-select:all;cursor:pointer}
-.err{color:var(--red);font-size:12.5px;margin-top:8px;min-height:16px}
+.err{color:var(--red);font-size:12.5px;margin-top:8px}
+.err:empty{display:none}
 .tagpicker{display:flex;flex-wrap:wrap;gap:4px;margin-top:4px}
 .tagopt{font-size:10.5px;padding:2px 7px;border-radius:5px;line-height:1.5;border:1px solid hsl(var(--h,210) 55% 80%);background:hsl(var(--h,210) 70% 94%);color:hsl(var(--h,210) 65% 28%);cursor:pointer;user-select:none}
 :root[data-theme="dark"] .tagopt{border-color:hsl(var(--h,210) 40% 35%);background:hsl(var(--h,210) 40% 20%);color:hsl(var(--h,210) 70% 82%)}
@@ -657,6 +658,9 @@ svg.lucide{width:15px;height:15px;stroke-width:2}
   .set-pane{padding:14px 16px}
   .set-row .d{white-space:normal}
   .set-row{flex-wrap:wrap;gap:8px}
+  .set-row.nowrap{flex-wrap:nowrap}
+  .set-row.nowrap .d{font-size:12px}
+  .set-row.nowrap .btn{padding:6px 9px;font-size:12px}
   .set-row>input:not([type=checkbox]):not([type=number]){max-width:none;width:100%;flex-basis:100%}
   .set-row input.wide{width:100%;flex-basis:100%;max-width:none}
   .set-row select{width:100%;flex:0 0 100%;max-width:100%}
@@ -2405,6 +2409,7 @@ function showLogin(){
 async function doLogin(){
   var t=$('#loginToken').value.trim();
   if(!t){$('#loginErr').textContent='请输入令牌';return;}
+  var prev=localStorage.getItem('pd_token')||'';
   AUTH=t;
   try{
     var r=await api('/api/dashboard');
@@ -2416,6 +2421,11 @@ async function doLogin(){
     $('#loginOverlay').classList.remove('open');syncModalLock();
     render();
     await boot();
+    // 令牌更新后主动重载一次，让 iOS Safari 重新评估登录表单并弹出「更新密码」
+    if(t!==prev&&!sessionStorage.getItem('pd_pw_reload')){
+      sessionStorage.setItem('pd_pw_reload','1');
+      setTimeout(function(){location.reload();},300);
+    }
   }catch(e){AUTH='';$('#loginErr').textContent='网络错误';}
 }
 async function boot(){

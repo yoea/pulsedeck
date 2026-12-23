@@ -313,6 +313,7 @@ button:focus-visible{outline:2px solid var(--blue);outline-offset:2px}
 /* 状态区分：左侧一条 3px 状态色细条，卡片底保持原色，克制不抢眼 */
 .card::before{content:'';position:absolute;left:0;top:0;bottom:0;width:3px;background:transparent}
 .card[data-st="up"]::before{background:var(--green)}
+.card[data-st="late"]::before{background:var(--orange)}
 .card[data-st="down"]::before{background:var(--red)}
 .card[data-st="new"]::before{background:var(--orange)}
 /* 离线卡片整体「退下去」：内容区降透明度 + 时间线去饱和。
@@ -974,11 +975,19 @@ function renderTimeline(evs,span,label,nowKind,base){
 function cardTimelines(d,allEvs){
   var mode=timelineMode();
   var st=statusOf(d);
-  var cur=(st==='up')?'up':(st==='new'?null:'down');
+  var cur=(st==='up'||st==='late')?'up':(st==='new'?null:'down');
   if(mode==='none')return '';
   return(mode!=='1h'?renderTimeline(allEvs,86400,'24小时',cur,d.baseline):'')+(mode!=='24h'?renderTimeline(allEvs,3600,'1小时',cur,d.baseline):'');
 }
-function statusOf(d){if(d.status==='down')return'down';if(d.age_seconds==null)return'new';if(d.age_seconds>d.period+d.grace)return'late';return'up';}
+/* 状态语义：age<=period 在线；period<age<=period+grace 迟到（宽限期内，不通知）；
+   超过 period+grace 即离线（与服务端 watchdog 判定一致，不再出现「已过阈值却显示迟到」） */
+function statusOf(d){
+  if(d.status==='down')return'down';
+  if(d.age_seconds==null)return'new';
+  if(d.age_seconds>d.period+d.grace)return'down';
+  if(d.age_seconds>d.period)return'late';
+  return'up';
+}
 var OS_ICON={windows:'os-windows',macos:'os-macos',linux:'os-linux',ubuntu:'os-ubuntu',debian:'os-debian',centos:'os-centos',android:'os-android',other:'os-default'};
 /* 按标签识别系统：按优先级从高到低匹配，命中即返回；标签统一小写并去掉空格/连字符/下划线后精确匹配 */
 var OS_TAG_MAP=[
@@ -2000,7 +2009,7 @@ async function doDelete(){
 }
 async function openSettings(){
   if(!AUTH){showLogin();return;}
-  try{var r=await api('/api/config');CFG=await r.json();}catch(e){CFG={version:'?',check_interval:30,bark_url:'',tag_library:[]};}
+  try{var r=await api('/api/config');CFG=await r.json();}catch(e){CFG={version:'?',check_interval:10,bark_url:'',tag_library:[]};}
   SET_DIRTY=false;SET_VALUES={};SET_BASE={};LAST_ADDED=null;
   showSec('general');openModal('setOverlay',true);var p=$('#setPane');if(p)p.scrollTop=0;render();
 }
@@ -2104,7 +2113,7 @@ async function showSec(sec){
       '</div>'+
       '<div class="set-group"><div class="sg-title">运行参数</div>'+
       '<div class="set-row"><div><div class="k">基础 URL</div><div class="d">上报地址的域名前缀，留空用当前地址</div></div><input type="text" id="gBase" data-enter="saveGeneral()" value="'+((CFG.base_url||'').replace(/"/g,'&quot;'))+'" placeholder="https://你的域名"></div>'+
-      '<div class="set-row"><div><div class="k">超时检查间隔</div><div class="d">服务端检查超时的周期（秒）</div></div><input type="number" id="gCi" min="10" data-enter="saveGeneral()" onblur="generalAuto()" value="'+(CFG.check_interval||30)+'"></div>'+
+      '<div class="set-row"><div><div class="k">超时检查间隔</div><div class="d">服务端检查超时的周期（秒）</div></div><input type="number" id="gCi" min="10" data-enter="saveGeneral()" onblur="generalAuto()" value="'+(CFG.check_interval||10)+'"></div>'+
       '</div>'+
       '<div class="set-actions"><button class="btn" onclick="saveGeneral()">保存并关闭</button></div>';
   }else if(sec==='notify'){
@@ -2342,11 +2351,11 @@ async function doLogin(){
 }
 async function boot(){
   if(!AUTH){showLogin();return;}
-  try{var r=await api('/api/config');if(r.status===401){showLogin();return;}CFG=await r.json();}catch(e){CFG={version:'?',check_interval:30,bark_url:'',tag_library:[],repo_url:''};}
+  try{var r=await api('/api/config');if(r.status===401){showLogin();return;}CFG=await r.json();}catch(e){CFG={version:'?',check_interval:10,bark_url:'',tag_library:[],repo_url:''};}
   await load();
 }
 if('serviceWorker' in navigator){navigator.serviceWorker.register('/sw.js').catch(function(){});}
-boot();setInterval(function(){if(!REORDER)load();},15000);
+boot();setInterval(function(){if(!REORDER)load();},10000);
 setInterval(function(){
   document.querySelectorAll('.tick[data-ts]').forEach(function(el){
     var ts=parseFloat(el.getAttribute('data-ts'));

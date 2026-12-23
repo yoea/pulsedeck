@@ -174,7 +174,7 @@ class Handler(BaseHTTPRequestHandler):
                 return
             self._json(200, {
                 "version": VERSION,
-                "check_interval": self.cfg.get("check_interval", 30),
+                "check_interval": self.cfg.get("check_interval", 10),
                 "bark_url": self.cfg.get("bark_url", ""),
                 "config_path": self.cfg.get("_config_path", ""),
                 "db_path": self.cfg.get("_db_path", ""),

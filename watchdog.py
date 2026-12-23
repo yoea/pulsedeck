@@ -62,7 +62,7 @@ class Watchdog(threading.Thread):
     def run(self):
         while not self.stop_event.is_set():
             self.check_once()
-            self.stop_event.wait(self.cfg.get("check_interval", 30))
+            self.stop_event.wait(self.cfg.get("check_interval", 10))
 
     def stop(self):
         self.stop_event.set()

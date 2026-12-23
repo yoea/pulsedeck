@@ -554,6 +554,7 @@ button:focus-visible{outline:2px solid var(--blue);outline-offset:2px}
 .set-group .add-form .set-row:last-of-type{border-bottom:1px solid var(--line)}
 .path-val{text-align:right;background:transparent;border:0;padding:2px 4px;border-radius:6px;cursor:pointer;color:inherit;font:11px ui-monospace,Consolas,monospace;color:var(--sub);white-space:nowrap;min-width:0;max-width:100%;overflow-x:auto;overflow-y:hidden;scrollbar-width:none;-ms-overflow-style:none;-webkit-overflow-scrolling:touch}
 .path-val::-webkit-scrollbar{display:none}
+.set-row.col .path-val{width:100%;text-align:left;display:block}
 .set-group{border:1px solid var(--line);border-radius:12px;padding:12px 16px;margin-bottom:14px}
 .set-group .sg-title{font-size:12px;font-weight:700;color:var(--sub);margin-bottom:4px}
 .set-row.col{flex-direction:column;align-items:stretch;gap:8px}
@@ -2178,9 +2179,9 @@ async function showSec(sec){
       '<div class="set-row"><div><div class="k">当前设备</div><div class="d">面板中在管的设备数量</div></div><div style="font-size:16px;font-weight:700;font-variant-numeric:tabular-nums">'+devCount+'</div></div>'+
       '</div>'+
       '<div class="set-group" style="margin-top:24px"><div class="sg-title">运行信息</div>'+
-      '<div class="set-row"><div><div class="k">配置文件</div><div class="d">服务级设置存放位置</div></div><button type="button" class="path-val" data-copy-path="'+(CFG.config_path||'').replace(/"/g,'&quot;')+'" data-tip="点击复制" aria-label="复制配置文件路径">'+(CFG.config_path||'')+'</button></div>'+
-      '<div class="set-row"><div><div class="k">数据库</div><div class="d">设备与事件数据</div></div><button type="button" class="path-val" data-copy-path="'+(CFG.db_path||'').replace(/"/g,'&quot;')+'" data-tip="点击复制" aria-label="复制数据库路径">'+(CFG.db_path||'')+'</button></div>'+
-      '<div class="set-row"><div><div class="k">日志</div><div class="d">按系统自动选择</div></div><button type="button" class="path-val" data-copy-path="'+(CFG.log_path||'').replace(/"/g,'&quot;')+'" data-tip="点击复制" aria-label="复制日志路径">'+(CFG.log_path||'')+'</button></div>'+
+      '<div class="set-row col"><div><div class="k">配置文件</div><div class="d">服务级设置存放位置</div></div><button type="button" class="path-val" data-copy-path="'+(CFG.config_path||'').replace(/"/g,'&quot;')+'" data-tip="点击复制" aria-label="复制配置文件路径">'+(CFG.config_path||'')+'</button></div>'+
+      '<div class="set-row col"><div><div class="k">数据库</div><div class="d">设备与事件数据</div></div><button type="button" class="path-val" data-copy-path="'+(CFG.db_path||'').replace(/"/g,'&quot;')+'" data-tip="点击复制" aria-label="复制数据库路径">'+(CFG.db_path||'')+'</button></div>'+
+      '<div class="set-row col"><div><div class="k">日志</div><div class="d">按系统自动选择</div></div><button type="button" class="path-val" data-copy-path="'+(CFG.log_path||'').replace(/"/g,'&quot;')+'" data-tip="点击复制" aria-label="复制日志路径">'+(CFG.log_path||'')+'</button></div>'+
       '</div>';
     var ar=$('#aResult');if(ar){ar.style.display='none';ar.textContent='';}
     renderAddSuccess();

@@ -301,6 +301,7 @@ body.locked .tip-float,body.locked .popconfirm,body.locked .toast{display:none}
 .btn{background:var(--blue);color:var(--on-accent);border:0;border-radius:9px;padding:8px 13px;font-size:13px;cursor:pointer;font-weight:600;white-space:nowrap;display:inline-flex;align-items:center;gap:6px}
 .btn:hover{opacity:.9}.btn.ghost{background:transparent;color:var(--blue)}
 .btn.danger{background:var(--red)}
+.btn.danger-soft{background:var(--red-bg);color:var(--red)}
 .btn.sm{padding:6px 11px;font-size:12px}
 button:focus{outline:none}
 button:focus-visible{outline:2px solid var(--blue);outline-offset:2px}
@@ -2213,11 +2214,20 @@ async function showSec(sec){
     p.innerHTML='<p class="hint">管理令牌用于访问控制面板与所有设置接口。</p>'+
       '<div class="set-group"><div class="sg-title">管理令牌</div>'+
       '<div class="set-row"><div><div class="k">当前令牌</div><div class="d">访问凭据，修改后需用新令牌重新登录</div></div><span class="tok-mask" aria-label="已设置管理令牌">'+tokMask()+'</span></div>'+
-      '<div class="set-row"><div><div class="k">新令牌</div><div class="d">至少 12 位，建议随机长串</div></div><div class="sNew-wrap"><input type="password" id="sNew" placeholder="输入新令牌" data-enter="changeToken()" autocomplete="new-password" name="pd-new-token" readonly onfocus="this.removeAttribute(&#39;readonly&#39;)"><button class="btn danger" onclick="changeToken()">修改令牌</button></div></div>'+
+      '<div class="set-row"><div><div class="k">重置令牌</div><div class="d">自动生成 24 位随机字符串，旧令牌立即失效</div></div><button class="btn danger sm" onclick="resetToken()">重置令牌</button></div>'+
+      '<div id="sNewResult" style="display:none;margin-top:10px;padding:12px;border:1px solid var(--red);border-radius:10px;background:var(--red-bg)">'+
+        '<div style="font-size:13px;font-weight:600;color:var(--red);margin-bottom:4px">新令牌已生效，请立即复制保存</div>'+
+        '<div style="font-size:11.5px;color:var(--sub);margin-bottom:8px">此令牌只在这里显示一次，离开或刷新后无法再查看。</div>'+
+        '<div style="font-family:ui-monospace,Consolas,Menlo,monospace;font-size:13px;word-break:break-all;user-select:all;background:var(--card);border:1px solid var(--line);border-radius:7px;padding:8px 10px" id="sNewToken"></div>'+
+        '<div style="display:flex;gap:8px;margin-top:10px;flex-wrap:wrap">'+
+          '<button class="btn sm" id="sCopyBtn" onclick="copyNewToken()">复制新令牌</button>'+
+          '<button class="btn danger-soft sm" onclick="logout()">我已保存，退出登录</button>'+
+        '</div>'+
+      '</div>'+
       '<div class="err" id="sErr"></div>'+
       '</div>'+
       '<div class="set-group"><div class="sg-title">会话</div>'+
-      '<div class="set-row"><div><div class="k">退出登录</div><div class="d">清除本机令牌，下次需重新输入</div></div><button class="btn ghost sm" onclick="logout()">退出登录</button></div></div>';
+      '<div class="set-row"><div><div class="k">退出登录</div><div class="d">清除本机令牌，下次需重新输入</div></div><button class="btn danger-soft sm" onclick="logout()">退出登录</button></div></div>';
   }else if(sec==='about'){
     var repo=(CFG.repo_url||'').replace(/"/g,'&quot;');
     p.innerHTML=
@@ -2326,14 +2336,33 @@ async function clearEvents(){
   var r=await api('/api/clear-events',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({})});
   if(r.ok){toast('已清空全部掉线事件');load();}else toast('失败');
 }
-async function changeToken(){
-  var n=$('#sNew').value.trim();
-  if(n.length<12){$('#sErr').textContent='新令牌至少 12 位';return;}
-  if(!await askConfirm('修改管理令牌','修改后当前会话会立即退出，需要用新令牌重新登录。请先确认已记下新令牌，忘记后将无法访问面板。','确认修改',{cancelText:'取消',danger:true}))return;
+var NEW_TOKEN='';
+function genRandomToken(n){
+  var chars='0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz';
+  var arr=new Uint32Array(n),out='';
+  if(window.crypto&&crypto.getRandomValues)crypto.getRandomValues(arr);
+  else for(var k=0;k<n;k++)arr[k]=Math.floor(Math.random()*0x100000000);
+  for(var i=0;i<n;i++)out+=chars[arr[i]%chars.length];
+  return out;
+}
+async function resetToken(){
+  var n=genRandomToken(24);
+  if(!await askConfirm('重置管理令牌','将生成新的 24 位随机令牌，旧令牌立即失效。新令牌生成后会显示一次，请务必复制保存。','确认重置',{cancelText:'取消',danger:true}))return;
   var r=await api('/api/change-token',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({new_token:n})});
   var j=await r.json();
-  if(j.ok){toast('已修改，请用新令牌重新登录');AUTH='';localStorage.removeItem('pd_token');setTimeout(function(){showLogin();},1200);}
-  else $('#sErr').textContent=j.error||'失败';
+  if(!j.ok){$('#sErr').textContent=j.error||'重置失败';return;}
+  NEW_TOKEN=n;
+  $('#sErr').textContent='';
+  $('#sNewToken').textContent=n;
+  $('#sNewResult').style.display='';
+  var cb=$('#sCopyBtn');if(cb){cb.disabled=false;cb.textContent='复制新令牌';}
+  toast('新令牌已生成，请复制保存');
+}
+function copyNewToken(){
+  if(!NEW_TOKEN)return;
+  copyText(NEW_TOKEN);
+  var cb=$('#sCopyBtn');if(cb){cb.disabled=true;cb.textContent='已复制，请妥善保存';}
+  toast('已复制新令牌，请妥善保存');
 }
 function logout(){AUTH='';localStorage.removeItem('pd_token');showLogin();}
 async function manualCheck(){

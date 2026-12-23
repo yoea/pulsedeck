@@ -428,6 +428,32 @@ html.modal-open .overlay.open .modal{touch-action:auto}
 .modal-head{display:flex;align-items:flex-start;justify-content:space-between;gap:12px}
 #editOverlay .modal{padding:16px}
 @media(max-width:640px){#editOverlay .modal,#histOverlay .modal{padding:16px}}
+.edit-modal{padding:16px}
+.ed-head{margin-bottom:12px}
+.ed-head .desc{margin:2px 0 0}
+.ed-card{background:var(--bg);border:1px solid var(--line);border-radius:12px;padding:10px 12px;margin-bottom:10px}
+.ed-title{font-size:11px;color:var(--sub);margin-bottom:6px}
+.ed-sub{font-size:11.5px;color:var(--sub);margin-bottom:5px}
+.ed-sub label{margin:0;font-size:inherit;color:inherit}
+.ed-kv{display:flex;align-items:center;gap:10px;padding:8px 0;border-bottom:1px solid var(--line)}
+.ed-kv:last-of-type{border-bottom:0}
+.ed-k{flex:0 0 72px;font-size:12px;color:var(--sub)}
+.ed-v{flex:1;min-width:0}
+.edit-modal .inline-field{border-bottom:0;padding:0;min-height:24px}
+.edit-modal .inline-field:hover{border-bottom:0}
+.edit-modal .inline-edit input{font-size:12.5px;padding:6px 8px}
+.ed-urlbox{display:flex;align-items:center;gap:4px;background:var(--card);border:1px solid var(--line);border-radius:8px;padding:5px 6px 5px 9px;margin-bottom:10px}
+.ed-urlbox .iconbtn{flex-shrink:0;margin:0}
+.ed-urlbox .url-text{font-size:11.5px}
+.edit-modal .twocol{gap:10px}
+.edit-modal .twocol input{margin-top:0}
+.edit-modal .twocol .lhint{margin-left:0;margin-top:3px}
+.edit-modal .hb-head{margin:0 0 6px}
+.edit-modal .hb-title{font-size:11.5px;color:var(--sub)}
+.edit-modal .hb-code{margin:0}
+.edit-modal .created-at{font-size:10px;color:var(--sub);margin-top:4px;padding-top:0}
+.edit-modal .actions{margin-top:2px;padding-top:2px;justify-content:flex-start}
+.ed-foot .btn{margin:0}
 .modal-head>div{min-width:0}
 .modal-head .iconbtn{flex-shrink:0;margin:-4px -6px 0 0}
 .modal label{display:block;font-size:12px;color:var(--sub);margin:10px 0 4px}
@@ -772,36 +798,52 @@ svg.lucide{width:15px;height:15px;stroke-width:2}
   <div class="foot" id="foot"></div>
 </div>
 
-<div class="overlay" id="editOverlay" role="presentation"><div class="modal" role="dialog" aria-modal="true" aria-labelledby="editTitle">
-  <div class="modal-head"><div><h2 id="editTitle">设备信息</h2><p class="desc" id="editName"></p></div><button class="iconbtn" onclick="closeModal('editOverlay')" data-tip="关闭" aria-label="关闭"><i data-lucide="x"></i></button></div>
-  <label>设备名称</label>
-  <div class="inline-field" id="eNameView" onclick="beginEdit('name')"><span id="eNameText"></span><i data-lucide="pencil" aria-hidden="true"></i></div>
-  <div class="inline-edit" id="eNameEdit" style="display:none"><input type="text" id="eName" maxlength="20" data-enter="endEdit('name')" oninput="onNameInput()" onblur="endEdit('name')"><div class="name-err" id="eNameErr"></div></div>
-  <div class="created-at" id="eCreated"></div>
-  <div id="eRemoteOnly1">
-  <label>上报 URL</label>
-  <div class="urlrow"><span class="url-text" id="eUrl"></span><button class="iconbtn" onclick="copyText(document.getElementById('eUrl').textContent)" data-tip="复制 URL" aria-label="复制 URL"><i data-lucide="copy"></i></button><button class="iconbtn danger-icon" onclick="resetUrl()" data-tip="重设设备 ID（旧 ID 立即失效，需重新生成心跳脚本）" aria-label="重设设备 ID"><i data-lucide="refresh-cw"></i></button></div>
+<div class="overlay" id="editOverlay" role="presentation"><div class="modal edit-modal" role="dialog" aria-modal="true" aria-labelledby="editTitle">
+  <div class="modal-head ed-head"><div><h2 id="editTitle">设备信息</h2><p class="desc" id="editName"></p></div><button class="iconbtn" onclick="closeModal('editOverlay')" data-tip="关闭" aria-label="关闭"><i data-lucide="x"></i></button></div>
+
+  <div class="ed-card">
+    <div class="ed-title">基本信息</div>
+    <div class="ed-kv"><span class="ed-k">设备名称</span><div class="ed-v">
+      <div class="inline-field" id="eNameView" onclick="beginEdit('name')"><span id="eNameText"></span><i data-lucide="pencil" aria-hidden="true"></i></div>
+      <div class="inline-edit" id="eNameEdit" style="display:none"><input type="text" id="eName" maxlength="20" data-enter="endEdit('name')" oninput="onNameInput()" onblur="endEdit('name')"><div class="name-err" id="eNameErr"></div></div>
+    </div></div>
+    <div class="ed-kv"><span class="ed-k">设备描述</span><div class="ed-v">
+      <div class="inline-field" id="eDescView" onclick="beginEdit('desc')"><span id="eDescText"></span><i data-lucide="pencil" aria-hidden="true"></i></div>
+      <div class="inline-edit" id="eDescEdit" style="display:none"><div class="desc-wrap"><input type="text" id="eDesc" maxlength="100" placeholder="例如：办公室文件服务器" data-enter="endEdit('desc')" oninput="onDescInput()" onblur="endEdit('desc')"><span class="desc-count" id="eDescCount">0/100</span></div></div>
+    </div></div>
+    <div class="created-at" id="eCreated"></div>
   </div>
-  <label>设备描述</label>
-  <div class="inline-field" id="eDescView" onclick="beginEdit('desc')"><span id="eDescText"></span><i data-lucide="pencil" aria-hidden="true"></i></div>
-  <div class="inline-edit" id="eDescEdit" style="display:none"><div class="desc-wrap"><input type="text" id="eDesc" maxlength="100" placeholder="例如：办公室文件服务器" data-enter="endEdit('desc')" oninput="onDescInput()" onblur="endEdit('desc')"><span class="desc-count" id="eDescCount">0/100</span></div></div>
-  <div id="eRemoteOnly2" class="twocol">
-    <div><label for="ePeriod">Period（秒）</label><input type="number" id="ePeriod" min="10" data-enter="savePgOnBlur()" onblur="savePgOnBlur()"><div class="lhint">期望心跳间隔</div></div>
-    <div><label for="eGrace">Grace（秒）</label><input type="number" id="eGrace" min="0" data-enter="savePgOnBlur()" onblur="savePgOnBlur()"><div class="lhint">超过 Period+Grace 判离线</div></div>
+
+  <div class="ed-card" id="edConnCard">
+    <div class="ed-title">连接配置</div>
+    <div id="eRemoteOnly1">
+      <div class="ed-sub">上报 URL</div>
+      <div class="ed-urlbox"><span class="url-text" id="eUrl"></span><button class="iconbtn" onclick="copyText(document.getElementById('eUrl').textContent)" data-tip="复制 URL" aria-label="复制 URL"><i data-lucide="copy"></i></button><button class="iconbtn danger-icon" onclick="resetUrl()" data-tip="重设设备 ID（旧 ID 立即失效，需重新生成心跳脚本）" aria-label="重设设备 ID"><i data-lucide="refresh-cw"></i></button></div>
+    </div>
+    <div id="eRemoteOnly2" class="twocol">
+      <div><div class="ed-sub"><label for="ePeriod">Period（秒）</label></div><input type="number" id="ePeriod" min="10" data-enter="savePgOnBlur()" onblur="savePgOnBlur()"><div class="lhint">期望心跳间隔</div></div>
+      <div><div class="ed-sub"><label for="eGrace">Grace（秒）</label></div><input type="number" id="eGrace" min="0" data-enter="savePgOnBlur()" onblur="savePgOnBlur()"><div class="lhint">超过 Period+Grace 判离线</div></div>
+    </div>
   </div>
-  <label id="eTagsLabel">标签 <span class="lhint" id="eTagCount">0/10</span></label>
-  <div class="tagpicker" id="eTagsSel" style="margin-bottom:6px;padding-bottom:6px;border-bottom:1px solid var(--line)"></div>
-  <div class="tagsearch"><input type="text" id="eTagSearch" placeholder="输入文字检索标签，按 Tab 填充" oninput="onTagSearch()" onkeydown="onTagSearchKey(event)" autocomplete="off" spellcheck="false"><span class="tag-hint" id="eTagHint" aria-live="polite"></span></div>
-  <div class="tagpicker" id="eTags"></div>
-  <div id="eRemoteOnly3" class="hb-wrap">
+
+  <div class="ed-card">
+    <div class="ed-title"><span id="eTagsLabel">标签</span> <span class="lhint" id="eTagCount">0/10</span></div>
+    <div class="tagpicker" id="eTagsSel" style="margin-bottom:8px;padding-bottom:8px;border-bottom:1px solid var(--line)"></div>
+    <div class="tagsearch"><input type="text" id="eTagSearch" placeholder="输入文字检索标签，按 Tab 填充" oninput="onTagSearch()" onkeydown="onTagSearchKey(event)" autocomplete="off" spellcheck="false"><span class="tag-hint" id="eTagHint" aria-live="polite"></span></div>
+    <div class="tagpicker" id="eTags"></div>
+  </div>
+
+  <div class="ed-card" id="eRemoteOnly3">
+    <div class="ed-title">心跳任务脚本</div>
     <div class="hb-head">
-      <span class="hb-title" id="eHbTitle">心跳任务脚本</span>
+      <span class="hb-title" id="eHbTitle">安装与运行命令</span>
       <button class="iconbtn" id="eHbCopyBtn" type="button" onclick="copyHeartbeatScript()" data-tip="复制脚本" aria-label="复制脚本"><i data-lucide="copy"></i></button>
     </div>
     <pre class="hb-code" id="eHbCode" tabindex="0"></pre>
   </div>
+
   <div class="err" id="eErr"></div>
-  <div class="actions">
+  <div class="actions ed-foot">
     <button class="btn danger-soft sm" id="eDeleteBtn" onclick="askDelete(this)" aria-label="删除设备"><i data-lucide="trash-2" aria-hidden="true"></i><span>删除设备</span></button>
     <button class="btn ghost sm" id="eHideBtn" onclick="hideLocal()" style="display:none"><i data-lucide="eye-off"></i>隐藏服务端</button>
     <span style="flex:1"></span>
@@ -1906,7 +1948,8 @@ function openEdit(token){
   $('#eDescView').style.display='';$('#eDescEdit').style.display='none';
   $('#eDesc').value=d.description||'';onDescInput();syncEditView();
   var hb=$('#eRemoteOnly3');if(hb)hb.style.display=d.is_local?'none':'';
-  var ro1=$('#eRemoteOnly1'),ro2=$('#eRemoteOnly2'),del=$('#eDeleteBtn'),hb=$('#eHideBtn');
+  var ro1=$('#eRemoteOnly1'),ro2=$('#eRemoteOnly2'),del=$('#eDeleteBtn'),hb=$('#eHideBtn'),conn=$('#edConnCard');
+  if(conn)conn.style.display=d.is_local?'none':'';
   if(ro1)ro1.style.display=d.is_local?'none':'';
   if(ro2)ro2.style.display=d.is_local?'none':'';
   if(del)del.style.display=d.is_local?'none':'';
@@ -2207,7 +2250,7 @@ async function showSec(sec){
     }else if(sec==='security'){
     p.innerHTML='<p class="hint">管理令牌用于访问控制面板与所有设置接口。</p>'+
       '<div class="set-group" id="sTokenGroup"><div class="sg-title" id="sTokenTitle">'+(NEW_TOKEN?'新令牌待保存':'管理令牌')+'</div>'+
-      '<div class="set-row nowrap no-line" id="sResetRow"'+(NEW_TOKEN?' style="display:none"':'')+'><div><div class="k">重置令牌</div><div class="d">自动生成 24 位随机字符串，旧令牌立即失效</div></div><button type="button" class="btn danger sm" id="sResetBtn" onclick="resetToken()">重置令牌</button></div>'+
+      '<div class="set-row nowrap no-line" id="sResetRow"'+(NEW_TOKEN?' style="display:none"':'')+'><div><div class="k">重置令牌</div><div class="d">自动生成 24 位随机串，旧令牌立即失效</div></div><button type="button" class="btn danger sm" id="sResetBtn" onclick="resetToken()">重置令牌</button></div>'+
       '<div id="sNewResult" style="display:none;margin-top:10px;padding:12px;border:1px solid var(--red);border-radius:10px;background:var(--red-bg)">'+
         '<div style="font-size:13px;font-weight:600;color:var(--red);margin-bottom:4px">新令牌已生效，请立即复制保存</div>'+
         '<div style="font-size:11.5px;color:var(--sub);margin-bottom:8px">当前登录已自动切换为新令牌，不会踢出。请先点「复制新令牌」，确认已保存后再点「前往登录页」或「退出登录」。离开或刷新后此令牌不再显示，但仍可在服务端 config.json 中找到。</div>'+

@@ -417,8 +417,8 @@ class Handler(BaseHTTPRequestHandler):
             self._json(200, {"ok": True, "changed": n})
         elif path == "/api/change-token":
             new = body.get("new_token", "").strip()
-            if len(new) < 24 or not re.fullmatch(r"[A-Za-z0-9]{24,}", new):
-                self._json(400, {"ok": False, "error": "新令牌需至少 24 位数字或大小写字母"})
+            if not re.fullmatch(r"[A-Za-z0-9]{24}", new):
+                self._json(400, {"ok": False, "error": "新令牌必须为 24 位数字或大小写字母"})
                 return
             self.cfg["admin_token"] = new
             self._save_config()

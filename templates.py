@@ -413,7 +413,7 @@ button:focus-visible{outline:2px solid var(--blue);outline-offset:2px}
 .modal select{width:100%;padding:8px 10px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink);font:inherit;font-size:12.5px;outline:none}
 .set-pane select{padding:7px 9px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink);font:inherit;font-size:12.5px}
 .modal textarea{width:100%;padding:8px 10px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink);font:inherit;font-size:12.5px;resize:vertical}
-.url-text{flex:1;min-width:0;font-family:ui-monospace,Consolas,Menlo,monospace;font-size:9.5px;letter-spacing:-.2px;color:var(--sub);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;user-select:all}
+.url-text{flex:1;min-width:0;font-family:ui-monospace,Consolas,Menlo,monospace;font-size:10.5px;color:var(--sub);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;user-select:all}
 .modal .actions{display:flex;justify-content:flex-end;gap:8px;margin-top:14px;flex-wrap:wrap}
 .urlrow{display:flex;gap:5px;align-items:center;margin-top:4px}
 .linkbox{flex:1;background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:8px 10px;font:12px/1.5 ui-monospace,Consolas,monospace;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;user-select:all;cursor:pointer}
@@ -442,15 +442,10 @@ button:focus-visible{outline:2px solid var(--blue);outline-offset:2px}
 .sw input:checked + .sw-track{background:var(--blue)}
 .sw input:checked + .sw-track .sw-thumb{left:18px}
 .lhint{font-size:10.5px;color:var(--sub);opacity:.75;font-weight:400;margin-left:6px}
-.hb-wrap{display:block}
-.hb-box{margin-top:12px;border:1px solid var(--line);border-radius:12px;background:var(--bg);overflow:hidden}
-.hb-head{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:8px 10px 8px 12px}
+.hb-wrap{display:block;margin-top:12px}
+.hb-head{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:6px}
 .hb-title{font-size:12.5px;font-weight:600;color:var(--ink)}
-.hb-right{display:inline-flex;align-items:center;gap:6px;flex-shrink:0}
-.hb-body{padding:0 12px 12px}
-.hb-desc{font-size:11.5px;color:var(--sub);margin:8px 0 0;line-height:1.55;white-space:normal;word-break:break-word}
-.hb-desc.warn{color:var(--orange);background:var(--bg);border:1px dashed var(--orange);border-radius:8px;padding:10px 12px;margin-top:0;font-size:12px}
-.hb-code{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:10px;margin:0;font:11.5px/1.55 ui-monospace,Consolas,Menlo,monospace;white-space:pre;overflow-x:auto;max-height:180px;overflow-y:auto;color:var(--ink)}
+.hb-code{background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:10px;margin:0;font:11.5px/1.55 ui-monospace,Consolas,Menlo,monospace;white-space:pre;overflow-x:auto;max-height:200px;overflow-y:auto;color:var(--ink)}
 .req{color:var(--red);font-weight:700}
 .hist-modal{max-width:620px;padding:0;display:flex;flex-direction:column;max-height:80vh}
 .hist-head{padding:16px 16px 12px;border-bottom:1px solid var(--line);display:flex;align-items:center;justify-content:space-between}
@@ -764,16 +759,11 @@ svg.lucide{width:15px;height:15px;stroke-width:2}
   <div class="tagsearch"><input type="text" id="eTagSearch" placeholder="输入文字检索标签，按 Tab 填充" oninput="onTagSearch()" onkeydown="onTagSearchKey(event)" autocomplete="off" spellcheck="false"><span class="tag-hint" id="eTagHint" aria-live="polite"></span></div>
   <div class="tagpicker" id="eTags"></div>
   <div id="eRemoteOnly3" class="hb-wrap">
-  <div class="hb-box" id="eHbBox">
     <div class="hb-head">
       <span class="hb-title" id="eHbTitle">心跳任务脚本</span>
-      <span class="hb-right"><button class="iconbtn" id="eHbCopyBtn" type="button" onclick="copyHeartbeatScript()" data-tip="复制脚本" aria-label="复制脚本"><i data-lucide="copy"></i></button></span>
+      <button class="iconbtn" id="eHbCopyBtn" type="button" onclick="copyHeartbeatScript()" data-tip="复制脚本" aria-label="复制脚本"><i data-lucide="copy"></i></button>
     </div>
-    <div class="hb-body" id="eHbBody">
-      <pre class="hb-code" id="eHbCode" tabindex="0"></pre>
-      <div class="hb-desc" id="eHbDesc"></div>
-    </div>
-  </div>
+    <pre class="hb-code" id="eHbCode" tabindex="0"></pre>
   </div>
   <div class="err" id="eErr"></div>
   <div class="actions">
@@ -1139,15 +1129,24 @@ function hbDesc(os,period){
   if(p%60===0)return '点击右上角复制，在目标 Linux 设备上打开终端粘贴执行；任务会每 '+p+' 秒自动上报，开机即生效，重复执行不会产生重复任务。';
   return '点击右上角复制，在目标 Linux 设备上打开终端粘贴执行；'+p+' 秒无法用 cron 直接表达，由 flock 单实例循环实现，开机即生效，重复执行不会叠加进程。';
 }
+function commentLines(text,width){
+  var lines=[],cur='';
+  String(text).split('；').forEach(function(seg){
+    seg=seg.trim();if(!seg)return;
+    if(cur&&(cur.length+seg.length+1)>width){lines.push(cur);cur=seg;}
+    else cur=cur?(cur+'；'+seg):seg;
+  });
+  if(cur)lines.push(cur);
+  return lines.map(function(l){return '# '+l;}).join('\n');
+}
 function renderHeartbeatScript(){
   var d=DATA&&DATA.devices?DATA.devices.find(function(x){return x.token===EDIT_TOKEN;}):null;
   var detected=typeof SEL_TAGS!=='undefined'?osFromTags(SEL_TAGS):(d?osFromTags(d.tags||[]):'');
   var os=detected==='windows'?'windows':(detected==='macos'?'macos':(detected==='linux'||detected==='ubuntu'||detected==='debian'||detected==='centos'||detected==='android'?'linux':''));
-  var title=$('#eHbTitle'),c=$('#eHbCode'),t=$('#eHbDesc'),btn=$('#eHbCopyBtn');
+  var title=$('#eHbTitle'),c=$('#eHbCode'),btn=$('#eHbCopyBtn');
   if(!os){
     if(title)title.textContent='心跳任务脚本';
-    if(c){c.style.display='none';c.textContent='';}
-    if(t){t.style.display='';t.className='hb-desc warn';t.textContent='无法识别操作系统类型，请先在上方「标签」中选择 Windows、Linux 或 macOS 标签，再生成心跳脚本。';}
+    if(c)c.textContent='# 无法识别操作系统类型\n# 请先在上方「标签」中选择 Windows、Linux 或 macOS 标签，再生成心跳脚本。';
     if(btn)btn.style.display='none';
     return;
   }
@@ -1157,8 +1156,8 @@ function renderHeartbeatScript(){
   var grace=gr&&parseInt(gr.value,10)>=0?parseInt(gr.value,10):(d?d.grace:90);
   var id=d?d.token:'device';
   if(title)title.textContent='心跳任务脚本 · '+(HB_TYPE[os]||os);
-  if(c){c.style.display='';c.textContent=hbScript(os,url,period,grace,id);}
-  if(t){t.style.display='';t.className='hb-desc';t.textContent=hbDesc(os,period);}
+  var head=commentLines(hbDesc(os,period),70);
+  if(c)c.textContent=head+'\n'+hbScript(os,url,period,grace,id);
   if(btn)btn.style.display='';
 }
 document.addEventListener('input',function(e){

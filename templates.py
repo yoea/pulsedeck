@@ -413,7 +413,7 @@ button:focus-visible{outline:2px solid var(--blue);outline-offset:2px}
 .modal select{width:100%;padding:8px 10px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink);font:inherit;font-size:12.5px;outline:none}
 .set-pane select{padding:7px 9px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink);font:inherit;font-size:12.5px}
 .modal textarea{width:100%;padding:8px 10px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink);font:inherit;font-size:12.5px;resize:vertical}
-.urlrow input{flex:1;min-width:0}
+.url-text{flex:1;min-width:0;font-family:ui-monospace,Consolas,Menlo,monospace;font-size:9.5px;letter-spacing:-.2px;color:var(--sub);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;user-select:all}
 .modal .actions{display:flex;justify-content:flex-end;gap:8px;margin-top:14px;flex-wrap:wrap}
 .urlrow{display:flex;gap:5px;align-items:center;margin-top:4px}
 .linkbox{flex:1;background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:8px 10px;font:12px/1.5 ui-monospace,Consolas,monospace;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;user-select:all;cursor:pointer}
@@ -750,8 +750,8 @@ svg.lucide{width:15px;height:15px;stroke-width:2}
   <div class="inline-edit" id="eNameEdit" style="display:none"><input type="text" id="eName" maxlength="20" data-enter="endEdit('name')" oninput="onNameInput()" onblur="endEdit('name')"><div class="name-err" id="eNameErr"></div></div>
   <div class="created-at" id="eCreated"></div>
   <div id="eRemoteOnly1">
-  <label for="eUrl">上报 URL</label>
-  <div class="urlrow"><input type="text" id="eUrl" readonly onfocus="this.select()" onclick="this.select()"><button class="iconbtn" onclick="copyText(document.getElementById('eUrl').value)" data-tip="复制 URL" aria-label="复制 URL"><i data-lucide="copy"></i></button><button class="iconbtn" onclick="resetUrl()" data-tip="重设设备 ID（旧 ID 立即失效，需重新生成心跳脚本）" aria-label="重设设备 ID"><i data-lucide="refresh-cw"></i></button></div>
+  <label>上报 URL</label>
+  <div class="urlrow"><span class="url-text" id="eUrl"></span><button class="iconbtn" onclick="copyText(document.getElementById('eUrl').textContent)" data-tip="复制 URL" aria-label="复制 URL"><i data-lucide="copy"></i></button><button class="iconbtn" onclick="resetUrl()" data-tip="重设设备 ID（旧 ID 立即失效，需重新生成心跳脚本）" aria-label="重设设备 ID"><i data-lucide="refresh-cw"></i></button></div>
   </div>
   <label>设备描述</label>
   <div class="inline-field" id="eDescView" onclick="beginEdit('desc')"><span id="eDescText"></span><i data-lucide="pencil" aria-hidden="true"></i></div>
@@ -1152,7 +1152,7 @@ function renderHeartbeatScript(){
     if(btn)btn.style.display='none';
     return;
   }
-  var url=$('#eUrl')?$('#eUrl').value:'';
+  var url=$('#eUrl')?$('#eUrl').textContent:'';
   var pe=$('#ePeriod'),gr=$('#eGrace');
   var period=pe&&parseInt(pe.value,10)>=10?parseInt(pe.value,10):(d?d.period:60);
   var grace=gr&&parseInt(gr.value,10)>=0?parseInt(gr.value,10):(d?d.grace:90);
@@ -1164,7 +1164,7 @@ function renderHeartbeatScript(){
 }
 document.addEventListener('input',function(e){
   var id=e.target&&e.target.id;
-  if(id==='ePeriod'||id==='eGrace'||id==='eUrl')renderHeartbeatScript();
+  if(id==='ePeriod'||id==='eGrace')renderHeartbeatScript();
 },true);
 function copyHeartbeatScript(){
   var c=$('#eHbCode');if(c&&c.textContent)copyText(c.textContent);
@@ -1550,8 +1550,8 @@ function renderTags(){
     return'<span class="tagopt on sel-tag" draggable="true" data-i="'+i+'" style="'+tagStyle(t)+'" onclick="toggleTag(\''+esc+'\')" ondragstart="tagDragStart(event,'+i+')" ondragover="event.preventDefault()" ondrop="tagDrop(event,'+i+')">'+
       t+'<span class="tag-x">×</span></span>';
   }).join(''):'<span style="font-size:12px;color:var(--sub)">未选择</span>';
-  box.innerHTML=lib.filter(function(t){return SEL_TAGS.indexOf(t)<0;})
-    .map(function(t){var dis=tagDisabled(t);return'<span class="tagopt'+(dis?' disabled':'')+'" data-tag="'+t.replace(/"/g,'&quot;')+'" style="'+tagStyle(t)+'" onclick="toggleTag(\''+t.replace(/'/g,"\\'")+'\')">+ '+t+'</span>';}).join('');
+  box.innerHTML=lib.filter(function(t){return SEL_TAGS.indexOf(t)<0&&!tagDisabled(t);})
+    .map(function(t){return'<span class="tagopt" data-tag="'+t.replace(/"/g,'&quot;')+'" style="'+tagStyle(t)+'" onclick="toggleTag(\''+t.replace(/'/g,"\\'")+'\')">+ '+t+'</span>';}).join('');
   highlightTagCandidate();
 }
 function highlightTagCandidate(){
@@ -1807,7 +1807,7 @@ function openEdit(token){
   if(del)del.style.display=d.is_local?'none':'';
   if(hb)hb.style.display=d.is_local?'':'none';
   $('#eCreated').textContent=d.created_at?'添加于 '+fmtTime(d.created_at):'';
-  $('#eUrl').value=reportUrl(d);
+  $('#eUrl').textContent=reportUrl(d);
   $('#ePeriod').value=d.period;$('#eGrace').value=d.grace;$('#eErr').textContent='';$('#eNameErr').textContent='';
   $('#eTagSearch').value='';
   renderTags();renderHeartbeatScript();openModal('editOverlay');
@@ -1852,7 +1852,7 @@ async function resetUrl(){
   if(!await askConfirm('重设设备 ID','重设后设备 ID 与上报 URL 立即失效，旧心跳脚本会停止上报。必须在目标设备上重新复制执行下方心跳脚本。确定继续？','确认重设 ID',{danger:true}))return;
   var r=await api('/api/reset-token',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({token:EDIT_TOKEN})});
   var j=await r.json();
-  if(j.ok){EDIT_TOKEN=j.token;var d=DATA.devices.find(function(x){return x.token===j.token;});$('#eUrl').value=d?reportUrl(d):'';$('#editName').innerHTML='ID: <span class="dev-id">'+EDIT_TOKEN+'</span>';toast('已生成新设备 ID');renderHeartbeatScript();await load();}
+  if(j.ok){EDIT_TOKEN=j.token;var d=DATA.devices.find(function(x){return x.token===j.token;});$('#eUrl').textContent=d?reportUrl(d):'';$('#editName').innerHTML='ID: <span class="dev-id">'+EDIT_TOKEN+'</span>';toast('已生成新设备 ID');renderHeartbeatScript();await load();}
   else toast(j.error||'失败');
 }
 async function hideLocal(){  var r=await api('/api/hide',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({token:EDIT_TOKEN,hidden:true})});

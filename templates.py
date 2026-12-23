@@ -721,7 +721,7 @@ svg.lucide{width:15px;height:15px;stroke-width:2}
 
 <div class="overlay" id="editOverlay" role="presentation"><div class="modal" role="dialog" aria-modal="true" aria-labelledby="editTitle">
   <div class="modal-head"><div><h2 id="editTitle">编辑设备信息</h2><p class="desc" id="editName"></p></div><button class="iconbtn" onclick="closeModal('editOverlay')" data-tip="关闭" aria-label="关闭"><i data-lucide="x"></i></button></div>
-  <label for="eName">设备名称</label><input type="text" id="eName" maxlength="20" data-enter="saveSettings(true)" oninput="onNameInput()">
+  <label for="eName">设备名称</label><input type="text" id="eName" maxlength="20" data-enter="saveSettings(true)" oninput="onNameInput()" onblur="saveNameOnBlur()">
   <div class="name-err" id="eNameErr"></div>
   <div class="created-at" id="eCreated"></div>
   <div id="eRemoteOnly1">
@@ -1723,11 +1723,25 @@ function onNameInput(){
   var nm=$('#eName').value.trim();
   var err=$('#eNameErr');
   if(!nm){err.textContent='设备名称不能为空';return;}
-  if(!/^[A-Za-z0-9_-]{1,40}$/.test(nm)){
+  if(!/^[A-Za-z0-9_-]{1,20}$/.test(nm)){
     err.textContent='不支持此字符或格式，仅允许字母、数字、下划线、连字符（1-20 位）';
   }else{
     err.textContent='';
   }
+}
+/* 上报 URL 只带 ID，改名不再影响客户端，也不需要二次确认；失焦即保存。 */
+async function saveNameOnBlur(){
+  if(!AUTH||!EDIT_TOKEN||!DATA)return;
+  var d=DATA.devices.find(function(x){return x.token===EDIT_TOKEN;});
+  if(!d||d.is_local)return;
+  var nm=$('#eName').value.trim();
+  if(!/^[A-Za-z0-9_-]{1,20}$/.test(nm)||nm===d.name)return;
+  try{
+    var r=await api('/api/rename',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({token:EDIT_TOKEN,name:nm})});
+    var j=await r.json();
+    if(j.ok){d.name=nm;toast('名称已保存');renderHeartbeatScript();}
+    else $('#eNameErr').textContent=j.error||'名称保存失败';
+  }catch(e){$('#eNameErr').textContent='名称保存失败：网络错误';}
 }
 function renderNotifyList(){
   var box=$('#notifyDevs');if(!box||!DATA)return;
@@ -1785,9 +1799,8 @@ async function saveSettings(keepOpen){
     if(!keepOpen)hideModal('editOverlay');
     toast('没有进行任何更改');return;
   }
-  if(nameChanged && !isLocal){
-    if(!await askConfirm('更改设备名称','更改设备名称后，上报 URL 也会同步更改。请确认已复制新的上报 URL，并在设备端更新定时任务，否则会停止上报。','确认保存'))return;
-  }
+  // 改名已由输入框失焦时自动保存，这里不再拦截确认。
+  // 若用户改了名字后直接按回车点保存，blur 会先触发；此处保留兜底，但不会重复调用（nm===d.name 时跳过）。
   try{
     var r=await api('/api/settings',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({token:EDIT_TOKEN,period:p,grace:g,tags:SEL_TAGS})});
     var j=await r.json();

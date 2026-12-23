@@ -191,6 +191,11 @@ class Handler(BaseHTTPRequestHandler):
                 "bark_call": self.cfg.get("bark_call", ""),
                 "tag_library": self.store.all_tags(),
                 "sort_mode": self.cfg.get("sort_mode") if self.cfg.get("sort_mode") in ("added", "status", "name", "custom") else "added",
+                "sort_dir": {
+                    "added": self.cfg.get("sort_dir", {}).get("added", "desc") if isinstance(self.cfg.get("sort_dir"), dict) else "desc",
+                    "status": self.cfg.get("sort_dir", {}).get("status", "online") if isinstance(self.cfg.get("sort_dir"), dict) else "online",
+                    "name": self.cfg.get("sort_dir", {}).get("name", "asc") if isinstance(self.cfg.get("sort_dir"), dict) else "asc",
+                },
                 "card_fold": self.cfg.get("card_fold", "expanded"),
             })
         elif path == "/health":
@@ -348,6 +353,15 @@ class Handler(BaseHTTPRequestHandler):
                     self._json(400, {"ok": False, "error": "排序方式无效"})
                     return
                 self.cfg["sort_mode"] = sm
+            if "sort_dir" in body:
+                sd = body["sort_dir"]
+                allowed = {"added": ("asc", "desc"), "status": ("online", "offline"), "name": ("asc", "desc")}
+                if not isinstance(sd, dict) or any(k not in allowed or v not in allowed[k] for k, v in sd.items()):
+                    self._json(400, {"ok": False, "error": "排序方向无效"})
+                    return
+                cur = self.cfg.get("sort_dir") if isinstance(self.cfg.get("sort_dir"), dict) else {}
+                cur.update(sd)
+                self.cfg["sort_dir"] = cur
             if "card_fold" in body:
                 cf = body["card_fold"]
                 if cf not in ("expanded", "collapsed"):

@@ -475,13 +475,17 @@ button:focus-visible{outline:2px solid var(--blue);outline-offset:2px}
 .sort-chip i{width:15px;height:15px}
 .sort-bar .hint{font-size:12px;color:var(--sub);flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .sort-bar .btn{margin-left:auto;flex-shrink:0}
-.sortmenu{position:fixed;z-index:31;background:var(--card);border:1px solid var(--line);border-radius:12px;box-shadow:0 8px 28px rgba(0,0,0,.18);padding:6px;min-width:214px;display:none}
+.sortmenu{position:fixed;z-index:31;background:var(--card);border:1px solid var(--line);border-radius:12px;box-shadow:0 8px 28px rgba(0,0,0,.18);padding:5px;min-width:186px;display:none}
 .sortmenu.open{display:block}
-.sortmenu button{display:flex;align-items:center;gap:8px;width:100%;background:none;border:0;border-radius:8px;padding:8px 10px;min-height:38px;font:inherit;font-size:13.5px;color:var(--ink);cursor:pointer;text-align:left}
-.sortmenu button:hover{background:var(--bg)}
-.sortmenu button .ck{width:15px;height:15px;flex-shrink:0;color:var(--blue);opacity:0}
-.sortmenu button[aria-checked="true"] .ck{opacity:1}
-.sortmenu button[aria-checked="true"]{font-weight:600}
+.sort-row{display:flex;align-items:center;gap:2px}
+.sort-row>button{flex:1;min-width:0;display:flex;align-items:center;gap:8px;background:none;border:0;border-radius:8px;padding:7px 8px;min-height:36px;font:inherit;font-size:13px;color:var(--ink);cursor:pointer;text-align:left}
+.sort-row>button:hover{background:var(--bg)}
+.sort-row>button[aria-checked="true"]{background:var(--blue-bg);color:var(--blue);font-weight:600}
+.sort-row .mi{width:14px;height:14px;flex-shrink:0;color:var(--sub)}
+.sort-row>button[aria-checked="true"] .mi{color:var(--blue)}
+.sort-row .dirbtn{flex:0 0 auto;width:28px;height:28px;display:flex;align-items:center;justify-content:center;background:none;border:0;border-radius:6px;color:var(--sub);cursor:pointer;padding:0}
+.sort-row .dirbtn:hover{background:var(--bg);color:var(--ink)}
+.sort-row .dirbtn svg{width:14px;height:14px}
 .sortmenu .sep{height:1px;background:var(--line);margin:5px 4px}
 .cards.reorder .card-name{pointer-events:none;cursor:default}
 .card-foot .iconbtn[disabled]{opacity:.28;cursor:default}
@@ -657,7 +661,7 @@ svg.lucide{width:15px;height:15px;stroke-width:2}
   .sort-bar.reorder .sort-chip{display:none}
   .sort-bar .hint{flex:1}
   .sort-chip{min-height:38px}
-  .sortmenu{min-width:0;width:min(260px,calc(100vw - 24px))}
+  .sortmenu{min-width:0;width:min(204px,calc(100vw - 24px))}
   .toast{bottom:calc(16px + env(safe-area-inset-bottom));max-width:calc(100vw - 24px);text-align:center}
 }
 @media(max-width:360px){
@@ -822,10 +826,10 @@ svg.lucide{width:15px;height:15px;stroke-width:2}
 </div></div>
 
 <div class="sortmenu" id="sortMenu" role="menu" aria-label="排序方式">
-  <button type="button" role="menuitemradio" data-mode="added" onclick="setSortMode('added')"><i data-lucide="check" class="ck" aria-hidden="true"></i><span>添加时间</span></button>
-  <button type="button" role="menuitemradio" data-mode="status" onclick="setSortMode('status')"><i data-lucide="check" class="ck" aria-hidden="true"></i><span>设备状态</span></button>
-  <button type="button" role="menuitemradio" data-mode="name" onclick="setSortMode('name')"><i data-lucide="check" class="ck" aria-hidden="true"></i><span>设备名称</span></button>
-  <button type="button" role="menuitemradio" data-mode="custom" onclick="setSortMode('custom',true)"><i data-lucide="check" class="ck" aria-hidden="true"></i><span>自定义排序</span></button>
+  <div class="sort-row" data-row="added"><button type="button" role="menuitemradio" data-mode="added" onclick="setSortMode('added')"><i data-lucide="clock" class="mi" aria-hidden="true"></i><span>添加时间</span></button><button type="button" class="dirbtn" id="dirAdded" onclick="toggleSortDir('added')" data-tip="切换升序/降序" aria-label="切换添加时间升降序"><i data-lucide="arrow-down" aria-hidden="true"></i></button></div>
+  <div class="sort-row" data-row="status"><button type="button" role="menuitemradio" data-mode="status" onclick="setSortMode('status')"><i data-lucide="activity" class="mi" aria-hidden="true"></i><span>设备状态</span></button><button type="button" class="dirbtn" id="dirStatus" onclick="toggleSortDir('status')" data-tip="切换在线/离线在前" aria-label="切换在线或离线在前"><i data-lucide="circle-check" aria-hidden="true"></i></button></div>
+  <div class="sort-row" data-row="name"><button type="button" role="menuitemradio" data-mode="name" onclick="setSortMode('name')"><i data-lucide="arrow-down-a-z" class="mi" aria-hidden="true"></i><span>设备名称</span></button><button type="button" class="dirbtn" id="dirName" onclick="toggleSortDir('name')" data-tip="切换字母升序/降序" aria-label="切换名称升降序"><i data-lucide="arrow-down-a-z" aria-hidden="true"></i></button></div>
+  <div class="sort-row" data-row="custom"><button type="button" role="menuitemradio" data-mode="custom" onclick="setSortMode('custom')"><i data-lucide="grip-vertical" class="mi" aria-hidden="true"></i><span>自定义排序</span></button><button type="button" class="dirbtn" onclick="enterReorder()" data-tip="编辑排序" aria-label="编辑自定义排序"><i data-lucide="pencil" aria-hidden="true"></i></button></div>
 </div>
 <div class="tip-float" id="tipFloat" role="tooltip"></div>
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
@@ -1243,22 +1247,29 @@ document.addEventListener('wheel',function(e){
 },{passive:false});
 var SORT_MODES=['added','status','name','custom'];
 var SORT_LABEL={added:'添加时间',status:'设备状态',name:'设备名称',custom:'自定义排序'};
+var SORT_DIR_DEFAULT={added:'desc',status:'online',name:'asc'};
 var REORDER=false;
 function sortMode(){var m=CFG&&CFG.sort_mode;return SORT_MODES.indexOf(m)>=0?m:'added';}
+function sortDir(mode){
+  var sd=(CFG&&CFG.sort_dir)||{};
+  return sd[mode]||SORT_DIR_DEFAULT[mode]||'asc';
+}
 function byName(a,b){return a.name<b.name?-1:(a.name>b.name?1:0);}
 function sortedDevices(list){
   var m=sortMode(),arr=(list||[]).slice();
   if(m==='status'){
-    var rank={up:0,late:1,new:2,down:3};
+    var rank=sortDir('status')==='online'?{up:0,late:1,new:2,down:3}:{down:0,new:1,late:2,up:3};
     arr.sort(function(a,b){var ra=rank[statusOf(a)],rb=rank[statusOf(b)];return ra!==rb?ra-rb:byName(a,b);});
   }else if(m==='name'){
-    arr.sort(function(a,b){return a.name.localeCompare(b.name,undefined,{numeric:true,sensitivity:'base'});});
+    var sgn=sortDir('name')==='desc'?-1:1;
+    arr.sort(function(a,b){return sgn*a.name.localeCompare(b.name,undefined,{numeric:true,sensitivity:'base'});});
   }else if(m==='added'){
-    arr.sort(function(a,b){var d=(b.created_at||0)-(a.created_at||0);return d||((b.added_seq||0)-(a.added_seq||0))||byName(a,b);});
+    var sgn2=sortDir('added')==='desc'?1:-1;
+    arr.sort(function(a,b){var d=sgn2*((b.created_at||0)-(a.created_at||0));return d||(sgn2*((b.added_seq||0)-(a.added_seq||0)))||byName(a,b);});
   }else if(m==='custom'){
     arr.sort(function(a,b){var d=(a.sort_order||0)-(b.sort_order||0);return d||byName(a,b);});
   }else{
-    arr.sort(function(a,b){var d=(b.created_at||0)-(a.created_at||0);return d||((b.added_seq||0)-(a.added_seq||0))||byName(a,b);});
+    arr.sort(function(a,b){var d=(b.created_at||0)-(a.created_at||0);return d||byName(a,b);});
   }
   return arr;
 }
@@ -1275,6 +1286,20 @@ function updateSortBar(){
   var done=$('#sortDone');if(done)done.style.display=REORDER?'':'none';
 }
 function closeSortMenu(){var m=$('#sortMenu');if(m)m.classList.remove('open');}
+function updateSortDirBtns(){
+  function setIcon(id,icon,tip){
+    var b=document.getElementById(id);if(!b)return;
+    if(b.dataset.icon!==icon){
+      b.innerHTML='<i data-lucide="'+icon+'" aria-hidden="true"></i>';
+      b.dataset.icon=icon;
+      if(window.lucide)lucide.createIcons({node:b});
+    }
+    b.setAttribute('data-tip',tip);b.setAttribute('aria-label',tip);
+  }
+  setIcon('dirAdded',sortDir('added')==='desc'?'arrow-down':'arrow-up',sortDir('added')==='desc'?'最新在前（点击改最早在前）':'最早在前（点击改最新在前）');
+  setIcon('dirStatus',sortDir('status')==='online'?'circle-check':'circle-x',sortDir('status')==='online'?'在线在前（点击改离线在前）':'离线在前（点击改在线在前）');
+  setIcon('dirName',sortDir('name')==='desc'?'arrow-up-a-z':'arrow-down-a-z',sortDir('name')==='desc'?'Z→A（点击改 A→Z）':'A→Z（点击改 Z→A）');
+}
 function openSortMenu(btn){
   if(!AUTH){showLogin();return;}
   hideTip();
@@ -1282,29 +1307,57 @@ function openSortMenu(btn){
   m.querySelectorAll('button[data-mode]').forEach(function(b){
     b.setAttribute('aria-checked',b.getAttribute('data-mode')===cur?'true':'false');
   });
+  updateSortDirBtns();
   m.classList.add('open');
-  if(m.querySelector('i[data-lucide]'))icons();
+  if(window.lucide)lucide.createIcons();
   var r=btn.getBoundingClientRect(),mw=m.offsetWidth,mh=m.offsetHeight;
-  var left=Math.max(8,Math.min(r.left,window.innerWidth-mw-8));
+  var left=Math.max(8,Math.min(r.right-mw,window.innerWidth-mw-8));
   var top=r.bottom+6;
   if(top+mh>window.innerHeight-8)top=Math.max(8,r.top-mh-6);
   m.style.left=left+'px';m.style.top=top+'px';
 }
-async function setSortMode(mode,enter){
+async function saveSortCfg(body){
+  try{
+    var r=await api('/api/config',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});
+    var j=await r.json();
+    if(!j.ok){toast(j.error||'保存失败');return false;}
+    return true;
+  }catch(e){toast('网络错误');return false;}
+}
+async function setSortMode(mode){
   closeSortMenu();
   if(!AUTH){showLogin();return;}
   if(SORT_MODES.indexOf(mode)<0)return;
   if(mode!==sortMode()){
-    try{
-      var r=await api('/api/config',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({sort_mode:mode})});
-      var j=await r.json();
-      if(!j.ok){toast(j.error||'保存失败');return;}
-    }catch(e){toast('网络错误');return;}
+    if(!await saveSortCfg({sort_mode:mode}))return;
     if(CFG)CFG.sort_mode=mode;
   }
-  REORDER=(mode==='custom'&&!!enter);
+  REORDER=false;
   if(DATA)render();
   toast('排序方式：'+SORT_LABEL[mode]);
+}
+async function toggleSortDir(mode){
+  var next={};
+  if(mode==='added')next.added=sortDir('added')==='desc'?'asc':'desc';
+  else if(mode==='status')next.status=sortDir('status')==='online'?'offline':'online';
+  else if(mode==='name')next.name=sortDir('name')==='desc'?'asc':'desc';
+  if(!await saveSortCfg({sort_dir:next,sort_mode:mode}))return;
+  if(CFG){CFG.sort_dir=Object.assign({},CFG.sort_dir||{},next);CFG.sort_mode=mode;}
+  REORDER=false;
+  updateSortDirBtns();
+  if(window.lucide)lucide.createIcons();
+  if(DATA)render();
+  toast(SORT_LABEL[mode]+'：'+(mode==='status'?(next.status==='online'?'在线在前':'离线在前'):(next[mode]==='desc'?'降序':'升序')));
+}
+async function enterReorder(){
+  closeSortMenu();
+  if(!AUTH){showLogin();return;}
+  if(sortMode()!=='custom'){
+    if(!await saveSortCfg({sort_mode:'custom'}))return;
+    if(CFG)CFG.sort_mode='custom';
+  }
+  REORDER=true;if(DATA)render();
+  toast('拖动卡片调整顺序，或点 ⬆ 置顶');
 }
 function exitReorder(){REORDER=false;if(DATA)render();toast('顺序已保存');}
 async function pinDevice(token){

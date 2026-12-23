@@ -292,11 +292,11 @@ button:focus{outline:none}
 button:focus-visible{outline:2px solid var(--blue);outline-offset:2px}
 .cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,420px));gap:10px;flex:1;min-height:0;grid-auto-rows:276px;align-content:start;overflow-y:auto;padding-right:2px;justify-content:start;width:100%}
 .cards[data-timeline="both"]{grid-auto-rows:312px}
-.card{position:relative;background:var(--card);border-radius:12px;padding:11px 13px;display:flex;flex-direction:column;min-height:0;overflow:hidden}
+.card{position:relative;isolation:isolate;background:var(--card);border-radius:12px;padding:11px 13px;display:flex;flex-direction:column;min-height:0;overflow:hidden}
 .card-head{display:flex;justify-content:space-between;align-items:center;gap:6px}
 .card-name{font-size:15px;font-weight:700;line-height:1.3;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;cursor:pointer;flex:0 1 auto;min-width:0}
 .card-name:hover{opacity:.8}
-.timeline{position:relative;height:12px;border-radius:4px;overflow:hidden;background:var(--line);margin-top:8px;flex-shrink:0}
+.timeline{position:relative;isolation:isolate;height:12px;border-radius:4px;overflow:hidden;background:var(--line);margin-top:8px;flex-shrink:0}
 .tl-seg{position:absolute;top:0;bottom:0;min-width:1px}
 .tl-seg.up{background:var(--tl-up)}
 .tl-seg.down{background:var(--tl-down)}

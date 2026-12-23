@@ -961,9 +961,9 @@ function renderTimeline(evs,span,label,nowKind,base){
     var tip=fmtStamp(g.s)+' - '+fmtStamp(g.e)+(inferred?'（无历史记录，按当前状态显示）':'')+(dur<1?'（瞬时）':'');
     // 按真实时间占比绝对定位；min-width:1px 时由后画的下一段覆盖多出的 1px，不推挤后续段、不溢出
     var left=((g.s-start)/total*100).toFixed(5);
-    var st=idx===segs.length-1
+    var st='z-index:'+(segs.length-idx)+';'+(idx===segs.length-1
       ? 'left:min('+left+'%,calc(100% - 1px));right:0'
-      : 'left:'+left+'%;width:'+(dur/total*100).toFixed(5)+'%';
+      : 'left:'+left+'%;width:'+(dur/total*100).toFixed(5)+'%');
     return '<span class="tl-seg '+(k||'unknown')+(inferred?' inferred':'')+'" style="'+st+'" data-tip="'+tip+'" data-tip-tap="1"></span>';
   }).join('')+'</div><div class="tl-legend"><span>'+label+'前</span><span>现在</span></div>';
 }
@@ -1650,9 +1650,21 @@ function applyTheme(t){
 }
 if(window.matchMedia){var _mq=window.matchMedia('(prefers-color-scheme: dark)');var _onMq=function(){if((localStorage.getItem('pd_theme')||'system')==='system')applyTheme('system');else if(window.PDS)PDS.apply();};if(_mq.addEventListener)_mq.addEventListener('change',_onMq);else if(_mq.addListener)_mq.addListener(_onMq);}
 function setTheme(t){applyTheme(t);}
-var HIST={token:'',all:[],ym:'',selDay:''};
+var HIST={token:'',all:[],wk:'',selDay:''};
 function histKey(ts){var d=new Date(ts*1000);return d.getFullYear()+'/'+String(d.getMonth()+1).padStart(2,'0')+'/'+String(d.getDate()).padStart(2,'0');}
-function histMonKey(ts){var d=new Date(ts*1000);return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0');}
+function histWeekKey(ts){
+  var d=new Date(ts*1000);d.setHours(0,0,0,0);
+  d.setDate(d.getDate()-((d.getDay()+6)%7)); // 周一为一周起点
+  return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+}
+function histWeekDays(wk){
+  var [y,m,d]=wk.split('-').map(Number),first=new Date(y,m-1,d),out=[];
+  for(var i=0;i<7;i++){
+    var dt=new Date(first.getFullYear(),first.getMonth(),first.getDate()+i);
+    out.push(dt.getFullYear()+'/'+String(dt.getMonth()+1).padStart(2,'0')+'/'+String(dt.getDate()).padStart(2,'0'));
+  }
+  return out;
+}
 async function openHistory(token){
   if(!AUTH||!DATA){showLogin();return;}
   HIST.token=token;HIST.all=[];HIST.selDay='';
@@ -1661,36 +1673,38 @@ async function openHistory(token){
   try{
     var r=await api('/api/events?token2='+encodeURIComponent(token));
     HIST.all=await r.json();
-    if(HIST.all.length) HIST.ym=histMonKey(HIST.all[HIST.all.length-1].ts);
-    else HIST.ym=histMonKey(Date.now()/1000);
-  }catch(e){HIST.ym=histMonKey(Date.now()/1000);}
+  }catch(e){HIST.all=[];}
+  var now=Date.now()/1000, curWk=histWeekKey(now);
+  // 默认本周；若本周无动态但有历史，定位到最近一次动态所在周
+  var inCur=HIST.all.some(function(e){return histWeekKey(e.ts)===curWk;});
+  HIST.wk=(!inCur&&HIST.all.length)?histWeekKey(HIST.all[HIST.all.length-1].ts):curWk;
   renderHistory();
   openModal('histOverlay');
 }
 function renderHistory(){
   var all=HIST.all;
   var days={}; all.forEach(function(e){var k=histKey(e.ts);(days[k]=days[k]||[]).push(e);});
-  var [yy,mm]=HIST.ym.split('-').map(Number);
-  var first=new Date(yy,mm-1,1);var last=new Date(yy,mm,0);
-  var startDow=first.getDay();var dim=last.getDate();
-  var hasMonth=all.some(function(e){return histMonKey(e.ts)===HIST.ym;});
+  var wkDays=histWeekDays(HIST.wk);
+  var hasWeek=wkDays.some(function(k){return !!days[k];});
+  // 默认选本周最近一天有动态的记录：在写列表前算好，避免重写列表导致闪烁
+  if(hasWeek&&!HIST.selDay){
+    for(var di=wkDays.length-1;di>=0;di--){if(days[wkDays[di]]){HIST.selDay=wkDays[di];break;}}
+  }
   var cells='<div class="cal-grid">';
-  ['日','一','二','三','四','五','六'].forEach(function(w){cells+='<div class="cal-dow">'+w+'</div>';});
-  for(var i=0;i<startDow;i++)cells+='<div></div>';
-  for(var d=1;d<=dim;d++){
-    var k=yy+'/'+String(mm).padStart(2,'0')+'/'+String(d).padStart(2,'0');
-    var has=!!days[k];
-    cells+='<button class="cal-day'+(has?' has':'')+(k===HIST.selDay?' sel':'')+'"'+(has?' onclick="selHistDay(\''+k+'\')"':' disabled')+' aria-label="'+yy+'年'+mm+'月'+d+'日'+(has?'，有动态':'，无动态')+'"'+(k===HIST.selDay?' aria-pressed="true"':'')+'>'+d+'</button>';
-  }
+  ['一','二','三','四','五','六','日'].forEach(function(w){cells+='<div class="cal-dow">'+w+'</div>';});
+  wkDays.forEach(function(k){
+    var has=!!days[k], dd=parseInt(k.slice(8),10);
+    var parts=k.split('/'),aria=parts[0]+'年'+(+parts[1])+'月'+dd+'日';
+    cells+='<button class="cal-day'+(has?' has':'')+(k===HIST.selDay?' sel':'')+'"'+(has?' onclick="selHistDay(\''+k+'\')"':' disabled')+' aria-label="'+aria+(has?'，有动态':'，无动态')+'"'+(k===HIST.selDay?' aria-pressed="true"':'')+'>'+dd+'</button>';
+  });
   cells+='</div>';
-  var months=histMonths(),mi=months.indexOf(HIST.ym);
-  var canPrev=mi>0,canNext=mi>=0&&mi<months.length-1;
-  // 默认选本月最近一天：必须在写列表前算好，避免递归 renderHistory 导致列表被写两次而闪烁
-  if(hasMonth&&!HIST.selDay){
-    var ms=all.filter(function(e){return histMonKey(e.ts)===HIST.ym;});
-    if(ms.length)HIST.selDay=histKey(ms[ms.length-1].ts);
-  }
-  $('#histCal').innerHTML='<div class="cal-month"><button class="cal-nav" onclick="histMonth(-1)" aria-label="更早的动态" title="更早的动态" '+(canPrev?'':'disabled')+'>‹</button><span>'+yy+'年'+mm+'月</span><button class="cal-nav" onclick="histMonth(1)" aria-label="更新的动态" title="更新的动态" '+(canNext?'':'disabled')+'>›</button></div>'+cells;
+  var [wy,wm,wd]=HIST.wk.split('-').map(Number);
+  var startDt=new Date(wy,wm-1,wd),endDt=new Date(wy,wm-1,wd+6);
+  var f=function(dt){return (dt.getFullYear()!==startDt.getFullYear()?dt.getFullYear()+'/':'')+(dt.getMonth()+1)+'月'+dt.getDate()+'日';};
+  var title=f(startDt)+' - '+f(endDt);
+  var curWk=histWeekKey(Date.now()/1000);
+  var canNext=HIST.wk<curWk;
+  $('#histCal').innerHTML='<div class="cal-month"><button class="cal-nav" onclick="histWeek(-1)" aria-label="上一周" title="上一周">‹</button><span>'+title+'</span><button class="cal-nav" onclick="histWeek(1)" aria-label="下一周" title="下一周" '+(canNext?'':'disabled')+'>›</button></div>'+cells;
   var list=$('#histList');
   if(HIST.selDay&&days[HIST.selDay]){
     var evs=days[HIST.selDay].slice().reverse();
@@ -1703,15 +1717,11 @@ function renderHistory(){
   }
   icons();
 }
-function histMonths(){
-  var s={};HIST.all.forEach(function(e){s[histMonKey(e.ts)]=1;});
-  return Object.keys(s).sort();
-}
-function histMonth(delta){
-  var months=histMonths(),i=months.indexOf(HIST.ym);
-  if(i<0)return;
-  var j=i+delta;if(j<0||j>=months.length)return;
-  HIST.ym=months[j];HIST.selDay='';
+function histWeek(delta){
+  var [y,m,d]=HIST.wk.split('-').map(Number);
+  var next=new Date(y,m-1,d+delta*7);
+  HIST.wk=next.getFullYear()+'-'+String(next.getMonth()+1).padStart(2,'0')+'-'+String(next.getDate()).padStart(2,'0');
+  HIST.selDay='';
   renderHistory();
 }
 function selHistDay(k){HIST.selDay=k;renderHistory();}

@@ -647,7 +647,6 @@ svg.lucide{width:15px;height:15px;stroke-width:2}
   .hist-list{width:100%}
   .about-grid{grid-template-columns:1fr}
   .popconfirm{width:min(280px,calc(100vw - 24px))}
-  .refresh-top{display:none}
   .top .theme-switch{display:none}
   .set-row .seg{width:100%;flex-basis:100%}
   .sNew-wrap{flex:1 1 100%;width:100%;gap:10px}
@@ -729,7 +728,7 @@ svg.lucide{width:15px;height:15px;stroke-width:2}
     <button class="theme-opt" data-theme-opt="dark" onclick="setTheme('dark')" data-tip="深色" aria-label="深色"><i data-lucide="moon"></i></button>
   </div>
     <button class="iconbtn sort-top" id="sortTopBtn" onclick="openSortMenu(this)" data-tip="排序方式" aria-label="排序方式" aria-haspopup="menu"><i data-lucide="arrow-up-down"></i></button>
-    <button class="iconbtn refresh-top" onclick="manualCheck()" data-tip="立即检查" aria-label="立即检查"><i data-lucide="refresh-cw"></i></button>
+    <button class="iconbtn refresh-top" onclick="location.reload()" data-tip="刷新" aria-label="刷新"><i data-lucide="refresh-cw"></i></button>
     <button class="iconbtn" onclick="openSettings()" data-tip="设置" aria-label="设置" aria-haspopup="dialog"><i data-lucide="settings"></i></button>
     
     </div>

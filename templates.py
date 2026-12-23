@@ -303,6 +303,7 @@ body.locked .tip-float,body.locked .popconfirm,body.locked .toast{display:none}
 .btn:disabled{opacity:.45;cursor:not-allowed;pointer-events:none}
 .btn.danger{background:var(--red)}
 .btn.danger-soft{background:var(--red-bg);color:var(--red)}
+.btn.success{background:var(--green-bg);color:var(--green)}
 .btn.sm{padding:6px 11px;font-size:12px}
 button:focus{outline:none}
 button:focus-visible{outline:2px solid var(--blue);outline-offset:2px}
@@ -2203,15 +2204,15 @@ async function showSec(sec){
     delete SET_VALUES.aName;
     }else if(sec==='security'){
     p.innerHTML='<p class="hint">管理令牌用于访问控制面板与所有设置接口。</p>'+
-      '<div class="set-group"><div class="sg-title">管理令牌</div>'+
-      '<div class="set-row nowrap no-line"><div><div class="k">重置令牌</div><div class="d">自动生成 24 位随机字符串，旧令牌立即失效</div></div><button class="btn danger sm" onclick="resetToken()">重置令牌</button></div>'+
+      '<div class="set-group" id="sTokenGroup"><div class="sg-title" id="sTokenTitle">'+(NEW_TOKEN?'新令牌待保存':'管理令牌')+'</div>'+
+      '<div class="set-row nowrap no-line" id="sResetRow"'+(NEW_TOKEN?' style="display:none"':'')+'><div><div class="k">重置令牌</div><div class="d">自动生成 24 位随机字符串，旧令牌立即失效</div></div><button type="button" class="btn danger sm" id="sResetBtn" onclick="resetToken()">重置令牌</button></div>'+
       '<div id="sNewResult" style="display:none;margin-top:10px;padding:12px;border:1px solid var(--red);border-radius:10px;background:var(--red-bg)">'+
         '<div style="font-size:13px;font-weight:600;color:var(--red);margin-bottom:4px">新令牌已生效，请立即复制保存</div>'+
         '<div style="font-size:11.5px;color:var(--sub);margin-bottom:8px">当前登录已自动切换为新令牌，不会踢出。请先点「复制新令牌」，确认已保存后再点「前往登录页」或「退出登录」。离开或刷新后此令牌不再显示，但仍可在服务端 config.json 中找到。</div>'+
         '<div style="font-family:ui-monospace,Consolas,Menlo,monospace;font-size:13px;word-break:break-all;user-select:all;background:var(--card);border:1px solid var(--line);border-radius:7px;padding:8px 10px" id="sNewToken"></div>'+
         '<div style="display:flex;gap:8px;margin-top:10px;flex-wrap:wrap">'+
           '<button type="button" class="btn sm" id="sCopyBtn" onclick="copyNewToken()">复制新令牌</button>'+
-          '<button type="button" class="btn danger-soft sm" id="sGotoLoginBtn" onclick="logout()" disabled>前往登录页</button>'+
+          '<button type="button" class="btn success sm" id="sGotoLoginBtn" onclick="logout()" disabled>前往登录页</button>'+
           '<button type="button" class="btn ghost sm" id="sManualBtn" onclick="manualTokenSaved()" style="display:none">我已手动保存</button>'+
         '</div>'+
       '</div>'+
@@ -2331,10 +2332,13 @@ async function clearEvents(){
 var NEW_TOKEN='',NEW_TOKEN_COPIED=false;
 function syncTokenGate(){
   var ready=!NEW_TOKEN||NEW_TOKEN_COPIED;
-  var cb=$('#sCopyBtn'),gl=$('#sGotoLoginBtn'),lo=$('#sLogoutBtn');
+  var cb=$('#sCopyBtn'),gl=$('#sGotoLoginBtn'),lo=$('#sLogoutBtn'),rb=$('#sResetBtn'),row=$('#sResetRow'),title=$('#sTokenTitle');
   if(cb){cb.disabled=NEW_TOKEN_COPIED;cb.textContent=NEW_TOKEN_COPIED?'已复制':'复制新令牌';}
   if(gl)gl.disabled=!ready;
   if(lo)lo.disabled=!ready;
+  if(row)row.style.display=NEW_TOKEN?'none':'';
+  if(rb)rb.disabled=!!NEW_TOKEN;
+  if(title)title.textContent=NEW_TOKEN?'新令牌待保存':'管理令牌';
 }
 function genRandomToken(n){
   var chars='0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz';
@@ -2345,6 +2349,7 @@ function genRandomToken(n){
   return out;
 }
 async function resetToken(){
+  if(NEW_TOKEN){toast('请先完成当前新令牌的保存');return;}
   var n=genRandomToken(24);
   if(!await askConfirm('重置管理令牌','将生成新的 24 位随机令牌，旧令牌立即失效。新令牌生成后会显示一次，请务必复制保存。','确认重置',{cancelText:'取消',danger:true}))return;
   var r=await api('/api/change-token',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({new_token:n})});

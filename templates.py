@@ -176,7 +176,10 @@ function tagStyle(t){
 function nativeMode(sc){return sc.preset?'system':(lum(sc.bg)<0.5?'dark':'light');}
 function setScheme(id){
   var sc=byId(id),p=readPair(),nm=nativeMode(sc);
-  if(sc.preset){p[mode()]=sc.id;}
+  if(sc.preset){
+    // 季节色自带 light/dark 两套变量：两种模式都指向它，避免切模式时「受上一个主题影响」
+    p.light=sc.id;p.dark=sc.id;
+  }
   else{
     p[nm]=sc.id;
     var sib=SIB[sc.id];if(sib)p[nm==='dark'?'light':'dark']=sib;
@@ -1591,8 +1594,9 @@ function schemePicker(){
   return '<div class="scheme-grid">'+PDS.SCHEMES.map(function(s){
     // 每张卡片用自己的原生背景/文字色渲染，深色方案就是深色卡片、浅色方案就是浅色卡片
     var nat=PDS.native(s), nv=PDS.nativeVars(s);
-    // preset 主题（季节色）没有 pal，从其浅色变量里取几个代表色
-    var palette=s.pal||[s.preset.light.ink,s.preset.light.red,s.preset.light.green,s.preset.light.blue,s.preset.light.orange,s.preset.light.card];
+    // 色块展示该主题实际会用到的颜色：背景、卡片、以及在线/主色/离线/警告色。
+    // preset 主题用其浅色变量，这样「夏日森林绿」一眼就能看出是绿色系。
+    var v=nv, palette=[v.bg,v.card,v.green,v.blue,v.red,v.orange,v.ink];
     var sw=palette.map(function(c){return '<i style="background:'+c+'"></i>';}).join('');
     var on=(s.id===cur);
     return '<button type="button" class="scheme-item'+(on?' on':'')+'" data-scheme-id="'+s.id+'" data-tone="'+nat+'" aria-pressed="'+(on?'true':'false')+'" style="background:'+nv.bg+';color:'+nv.ink+';--ck:'+nv.blue+'" onclick="setScheme(\''+s.id+'\')"><span class="scheme-sw" aria-hidden="true">'+sw+'</span><span class="scheme-name"><span class="scheme-title">'+s.name+'</span><i data-lucide="check" class="ck" aria-hidden="true"></i></span></button>';

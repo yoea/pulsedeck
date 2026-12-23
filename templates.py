@@ -45,8 +45,8 @@ var SCHEMES=[
 {id:"solarized-dark",name:"Solarized Dark",bg:"#002B36",fg:"#839496",pal:["#002B36","#DC322F","#859900","#B58900","#268BD2","#D33682","#2AA198","#EEE8D5","#073642","#CB4B16","#586E75","#657B83","#839496","#6C71C4","#93A1A1","#FDF6E3"]},
 {id:"vscode-dark-modern",name:"VSCode Dark Modern",bg:"#1F1F1F",fg:"#CCCCCC",pal:["#000000","#CD3131","#0DBC79","#E5E510","#2472C8","#BC3FBC","#11A8CD","#E5E5E5","#666666","#F14C4C","#23D18B","#F5F543","#3B8EEA","#D670D6","#29B8DB","#E5E5E5"]},
 {id:"vintage",name:"Vintage",bg:"#000000",fg:"#C0C0C0",pal:["#000000","#800000","#008000","#808000","#000080","#800080","#008080","#C0C0C0","#808080","#FF0000","#00FF00","#FFFF00","#0000FF","#FF00FF","#00FFFF","#FFFFFF"]},
-{id:"amber-dusk",name:"琥珀暮橙",preset:{light:{"bg":"#fdf3e7","card":"#fffaf2","ink":"#3d2410","sub":"#8a6a48","line":"#ecd9bf","blue":"#c2410c","green":"#4d7c0f","red":"#b91c1c","orange":"#ea580c","tlUp":"#0f9d6e","tlDown":"#e11d48","greenBg":"rgba(77,124,15,.11)","redBg":"rgba(185,28,28,.10)","orangeBg":"rgba(234,88,12,.12)","blueBg":"rgba(194,65,12,.10)","onAccent":"#ffffff","hatch":"rgba(0,0,0,.16)"},dark:{"bg":"#241609","card":"#332313","ink":"#fcebd6","sub":"#b89371","line":"#4a3220","blue":"#fb923c","green":"#a3e635","red":"#f87171","orange":"#fbbf24","tlUp":"#34d399","tlDown":"#fb7185","greenBg":"rgba(163,230,53,.15)","redBg":"rgba(248,113,113,.15)","orangeBg":"rgba(251,191,36,.15)","blueBg":"rgba(251,146,60,.16)","onAccent":"#1a0e04","hatch":"rgba(255,255,255,.34)"}}},
-{id:"violet-dawn",name:"紫罗兰晨曦",preset:{light:{"bg":"#f5f0fc","card":"#ffffff","ink":"#2e1c47","sub":"#7a6990","line":"#e2d8f0","blue":"#6d28d9","green":"#0f766e","red":"#be123c","orange":"#c2410c","tlUp":"#0f9d6e","tlDown":"#e11d48","greenBg":"rgba(15,118,110,.11)","redBg":"rgba(190,18,60,.10)","orangeBg":"rgba(194,65,12,.11)","blueBg":"rgba(109,40,217,.10)","onAccent":"#ffffff","hatch":"rgba(0,0,0,.16)"},dark:{"bg":"#180f28","card":"#251a38","ink":"#f0e6ff","sub":"#a492c0","line":"#3a2b52","blue":"#c084fc","green":"#4ade80","red":"#fb7185","orange":"#fbbf24","tlUp":"#34d399","tlDown":"#fb7185","greenBg":"rgba(74,222,128,.15)","redBg":"rgba(251,113,133,.15)","orangeBg":"rgba(251,191,36,.15)","blueBg":"rgba(192,132,252,.16)","onAccent":"#160b24","hatch":"rgba(255,255,255,.34)"}}},
+{id:"amber-dusk",name:"琥珀暮橙",preset:{light:{"bg":"#fdf3e7","card":"#fffaf2","ink":"#3d2410","sub":"#8a6a48","line":"#ecd9bf","blue":"#c2410c","green":"#4d7c0f","red":"#b91c1c","orange":"#ea580c","tlUp":"#14b8a6","tlDown":"#f43f5e","greenBg":"rgba(77,124,15,.11)","redBg":"rgba(185,28,28,.10)","orangeBg":"rgba(234,88,12,.12)","blueBg":"rgba(194,65,12,.10)","onAccent":"#ffffff","hatch":"rgba(0,0,0,.16)"},dark:{"bg":"#241609","card":"#332313","ink":"#fcebd6","sub":"#b89371","line":"#4a3220","blue":"#fb923c","green":"#a3e635","red":"#f87171","orange":"#fbbf24","tlUp":"#2dd4bf","tlDown":"#fb7185","greenBg":"rgba(163,230,53,.15)","redBg":"rgba(248,113,113,.15)","orangeBg":"rgba(251,191,36,.15)","blueBg":"rgba(251,146,60,.16)","onAccent":"#1a0e04","hatch":"rgba(255,255,255,.34)"}}},
+{id:"violet-dawn",name:"紫罗兰晨曦",preset:{light:{"bg":"#f5f0fc","card":"#ffffff","ink":"#2e1c47","sub":"#7a6990","line":"#e2d8f0","blue":"#6d28d9","green":"#0f766e","red":"#be123c","orange":"#c2410c","tlUp":"#0d9488","tlDown":"#c026d3","greenBg":"rgba(15,118,110,.11)","redBg":"rgba(190,18,60,.10)","orangeBg":"rgba(194,65,12,.11)","blueBg":"rgba(109,40,217,.10)","onAccent":"#ffffff","hatch":"rgba(0,0,0,.16)"},dark:{"bg":"#180f28","card":"#251a38","ink":"#f0e6ff","sub":"#a492c0","line":"#3a2b52","blue":"#c084fc","green":"#4ade80","red":"#fb7185","orange":"#fbbf24","tlUp":"#4ade80","tlDown":"#f0abfc","greenBg":"rgba(74,222,128,.15)","redBg":"rgba(251,113,133,.15)","orangeBg":"rgba(251,191,36,.15)","blueBg":"rgba(192,132,252,.16)","onAccent":"#160b24","hatch":"rgba(255,255,255,.34)"}}},
 ];
 function h2r(h){h=h.replace('#','');if(h.length===3)h=h[0]+h[0]+h[1]+h[1]+h[2]+h[2];return [parseInt(h.substr(0,2),16),parseInt(h.substr(2,2),16),parseInt(h.substr(4,2),16)];}
 function r2h(r){return '#'+r.map(function(v){v=Math.max(0,Math.min(255,Math.round(v)));var t=v.toString(16);return t.length<2?'0'+t:t;}).join('');}
@@ -56,6 +56,23 @@ function mix(a,b,t){var A=h2r(a),B=h2r(b);return r2h([A[0]+(B[0]-A[0])*t,A[1]+(B
 function rgba(c,a){var r=h2r(c);return 'rgba('+r[0]+','+r[1]+','+r[2]+','+a+')';}
 function best(a,b,bg){return cr(a,bg)>=cr(b,bg)?a:b;}
 function pick(a,b,bg){return cr(a,bg)>=3?a:b;}
+/* 保留色相与饱和度，把亮度提到目标值：让时间线颜色既跟着主题走，又足够醒目。
+   深色底用较高亮度，浅色底用较低但仍有对比的亮度。 */
+function hueLift(hex,targetL){
+  var r=h2r(hex).map(function(v){return v/255;});
+  var mx=Math.max.apply(null,r),mn=Math.min.apply(null,r),d=mx-mn,h=0,s=0,l=(mx+mn)/2;
+  if(d>0.0001){
+    s=d/(1-Math.abs(2*l-1));
+    if(mx===r[0])h=((r[1]-r[2])/d)%6; else if(mx===r[1])h=(r[2]-r[0])/d+2; else h=(r[0]-r[1])/d+4;
+    h=(h*60+360)%360;
+  }
+  l=targetL;
+  var c=(1-Math.abs(2*l-1))*s, x=c*(1-Math.abs((h/60)%2-1)), m=l-c/2;
+  var q=[];
+  if(h<60)q=[c,x,0]; else if(h<120)q=[x,c,0]; else if(h<180)q=[0,c,x];
+  else if(h<240)q=[0,x,c]; else if(h<300)q=[x,0,c]; else q=[c,0,x];
+  return r2h(q.map(function(v){return Math.round((v+m)*255);}));
+}
 function mode(){var t=null;try{t=localStorage.getItem('pd_theme');}catch(e){}
   if(t==='light'||t==='dark')return t;
   return (window.matchMedia&&window.matchMedia('(prefers-color-scheme: dark)').matches)?'dark':'light';}
@@ -70,8 +87,10 @@ function vars(sc,m){
   var sub=mix(ink,bg,0.45),line=mix(bg,ink,0.16);
   var blue=pick(p[4],p[12],card),green=pick(p[2],p[10],card),red=pick(p[1],p[9],card),orange=pick(p[3],p[11],card);
   // 时间线的在线/离线色不用主题的 green/red：终端配色的红绿在深底上常被压暗，
-  // 两种状态看起来几乎一样。改成固定的高对比色，保证任何主题下一眼能分清。
-  var tlUp=dark?'#34d399':'#0f9d6e', tlDown=dark?'#fb7185':'#e11d48';
+  // 时间线颜色跟着主题走：取主题调色板里的绿/红原始色（不经过 pick 压暗），
+  // 只把亮度提到固定值，既保留各主题的色彩差异，又保证在线/离线两色醒目可分。
+  var tlL=dark?0.62:0.42;
+  var tlUp=hueLift(p[2],tlL), tlDown=hueLift(p[1],tlL);
   return {bg:bg,card:card,ink:ink,sub:sub,line:line,blue:blue,green:green,red:red,orange:orange,
     tlUp:tlUp,tlDown:tlDown,
     greenBg:rgba(green,dark?0.16:0.13),redBg:rgba(red,dark?0.16:0.12),orangeBg:rgba(orange,dark?0.16:0.14),blueBg:rgba(blue,dark?0.16:0.11),
@@ -1174,7 +1193,9 @@ function render(){
   document.querySelectorAll('#cards .tags').forEach(function(el){var tk=el.getAttribute('data-token');if(tk&&el.scrollLeft)keepTags[tk]=el.scrollLeft;});
   var devs=sortedDevices(DATA.devices).filter(function(d){return !d.hidden;});
   var up=devs.filter(function(d){return statusOf(d)==='up';}).length;
-  var down=devs.filter(function(d){return['down','late'].indexOf(statusOf(d))>=0;}).length;
+  // 「未上报」也算离线：设备从未说话，本质上就是不在线。
+  // 卡片徽标仍单独显示「未上报」，只是统计归入离线，避免设备总数与在线+离线对不上。
+  var down=devs.filter(function(d){return['down','late','new'].indexOf(statusOf(d))>=0;}).length;
   $('#stats').innerHTML='<div class="stat"><span class="num" style="color:var(--blue)">'+devs.length+'</span><span class="lbl">设备</span></div><div class="stat"><span class="num" style="color:var(--green)">'+up+'</span><span class="lbl">在线</span></div><div class="stat"><span class="num" style="color:var(--red)">'+down+'</span><span class="lbl">离线</span></div>';
   var v=(CFG&&CFG.version)?CFG.version:'?';
   $('#foot').innerHTML='© 2026 PulseDeck · v'+v;

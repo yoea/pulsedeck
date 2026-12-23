@@ -1,5 +1,8 @@
 ## 本次更新
 
+- 修复顶部统计：从未上报的设备现在计入「离线」，设备总数 = 在线 + 离线（原来「未上报」既不算在线也不算离线，数字对不上）
+- 状态时间线颜色改为跟随各主题：取主题调色板里的在线/离线色并提亮到醒目亮度，不同主题的时间线颜色不同；同时保证在线/离线两色色相拉开、状态可辨。原先统一成固定色导致所有主题看起来一样
+- 琥珀暮橙、紫罗兰晨曦两个主题各用自己色系的时间线颜色
 - 配色方案定为 9 套：保留原有英文配色中的 7 套（默认（Apple）/ Dark+ / Dimidium / One Half Dark / Solarized Dark / VSCode Dark Modern / Vintage，名称与定义不变），新增琥珀暮橙、紫罗兰晨曦 2 套（各自带深浅两色）
 - 状态时间线的在线/离线色改为固定高对比色（深色模式青绿 #34d399 / 粉红 #fb7185，浅色模式绿 #0f9d6e / 红 #e11d48），不再跟随各配色的红绿——原来终端配色的红绿在深底上太接近，两种状态难分辨
 - 恢复今天修改配色方案之前的完整 17 套英文配色（默认（Apple）/ CGA / Campbell / Campbell Powershell / Dark+ / Dimidium / IBM 5153 / One Half Dark / One Half Light / Ottosson / Solarized Dark / Solarized Light / Tango Dark / Tango Light / VSCode Dark Modern / VSCode Light Modern / Vintage），名称与定义不变

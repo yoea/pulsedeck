@@ -1588,7 +1588,27 @@ function tagDrop(e,i){
 }
 function moveTag(from,to){
   if(to<0||to>=SEL_TAGS.length)return;
-  var t=SEL_TAGS.splice(from,1)[0];SEL_TAGS.splice(to,0,t);renderTags();
+  var t=SEL_TAGS.splice(from,1)[0];SEL_TAGS.splice(to,0,t);renderTags();persistTags();
+}
+var TAG_SAVE_Q=Promise.resolve();
+function persistTags(){
+  var d=DATA&&DATA.devices?DATA.devices.find(function(x){return x.token===EDIT_TOKEN;}):null;
+  if(!d||!AUTH)return;
+  var pe=$('#ePeriod'),gr=$('#eGrace');
+  var p=pe&&parseInt(pe.value,10)>=10?parseInt(pe.value,10):d.period;
+  var g=gr&&parseInt(gr.value,10)>=0?parseInt(gr.value,10):d.grace;
+  TAG_SAVE_Q=TAG_SAVE_Q.catch(function(){}).then(async function(){
+    var snap=SEL_TAGS.slice();
+    var r=await api('/api/settings',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({token:EDIT_TOKEN,period:p,grace:g,tags:snap})});
+    var j=await r.json();
+    if(!j.ok)throw new Error(j.error||'保存失败');
+    d.tags=snap;d.period=p;d.grace=g;
+    if(typeof render==='function')render();
+  }).catch(function(e){
+    SEL_TAGS=(d.tags||[]).slice();
+    renderTags();renderHeartbeatScript();
+    toast('标签保存失败：'+(e.message||'网络错误'));
+  });
 }
 function toggleTag(t){
   var i=SEL_TAGS.indexOf(t);
@@ -1598,7 +1618,7 @@ function toggleTag(t){
     if(SEL_TAGS.length>=10){toast('最多 10 个标签');return;}
     SEL_TAGS.push(t);
   }
-  renderTags();renderHeartbeatScript();
+  renderTags();renderHeartbeatScript();persistTags();
 }
 const BARK_SOUNDS=['mute','silence','alarm','anticipate','bell','birdsong','bloom','calypso','chime','choo','descent','electronic','fanfare','glass','gotosleep','healthnotification','horn','ladder','mailsent','minuet','multiwayinvitation','newmail','newsflash','noir','paymentsuccess','shake','sherwoodforest','spell','suspense','telegraph','tiptoes','typewriters','update'];
 function soundOptions(){var cur=(CFG&&CFG.bark_sound)||'';return '<option value=""'+(cur?'':' selected')+'>跟随 App 默认</option>'+BARK_SOUNDS.map(function(s){return '<option value="'+s+'"'+(cur===s?' selected':'')+'>'+s+'</option>';}).join('');}

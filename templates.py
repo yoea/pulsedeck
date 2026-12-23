@@ -411,9 +411,12 @@ button:focus-visible{outline:2px solid var(--blue);outline-offset:2px}
 .seg-opt svg{width:14px;height:14px;flex-shrink:0}
 .seg-opt.on{background:var(--blue);color:var(--on-accent)}
 .foot{flex-shrink:0;text-align:center;font-size:11px;color:var(--label-3,var(--sub));opacity:.6;padding:6px 0 2px}
-.overlay{position:fixed;inset:0;background:rgba(0,0,0,.4);backdrop-filter:blur(12px);display:flex;align-items:center;justify-content:center;padding:20px;opacity:0;visibility:hidden;transition:opacity .18s,visibility .18s;z-index:10}
+.overlay{position:fixed;inset:0;background:rgba(0,0,0,.4);backdrop-filter:blur(12px);display:flex;align-items:center;justify-content:center;padding:20px;opacity:0;visibility:hidden;transition:opacity .18s,visibility .18s;z-index:10;overscroll-behavior:contain}
 .overlay.open{opacity:1;visibility:visible}
-.modal{background:var(--card);border-radius:16px;padding:20px 22px;width:100%;max-width:480px;max-height:88vh;overflow:auto;transform:scale(.96);transition:transform .2s cubic-bezier(.2,.8,.2,1)}
+html.modal-open,html.modal-open body{overflow:hidden;touch-action:none}
+html.modal-open .overlay.open{touch-action:none}
+html.modal-open .overlay.open .modal{touch-action:auto}
+.modal{background:var(--card);border-radius:16px;padding:20px 22px;width:100%;max-width:480px;max-height:88vh;overflow:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;transform:scale(.96);transition:transform .2s cubic-bezier(.2,.8,.2,1)}
 .overlay.open .modal{transform:scale(1)}
 .modal.login-modal{position:relative;overflow-x:hidden}
 .modal h2{font-size:18px;font-weight:700;margin:0 0 3px}
@@ -568,7 +571,7 @@ button:focus-visible{outline:2px solid var(--blue);outline-offset:2px}
 .scheme-title{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .scheme-name .ck{width:14px;height:14px;color:var(--ck,var(--blue));opacity:0;flex-shrink:0}
 .scheme-item.on .scheme-name .ck{opacity:1}
-.set-group .set-row:last-child{border-bottom:0}
+.set-group .set-row:last-child,.set-row.no-line{border-bottom:0}
 .repo-link{display:inline-flex;align-items:center;justify-content:center;width:36px;height:36px;border-radius:9px;background:var(--bg);color:var(--ink);position:relative;margin-top:16px}
 .repo-link:hover{opacity:.75}
 .repo-link svg{width:20px;height:20px}
@@ -1336,6 +1339,7 @@ function syncSortMenuCheck(){
 function openSortMenu(btn){
   if(!AUTH){showLogin();return;}
   hideTip();
+  var m=$('#sortMenu');
   syncSortMenuCheck();
   updateSortDirBtns();
   m.classList.add('open');
@@ -1544,13 +1548,14 @@ document.addEventListener('click',function(e){
 });
 window.addEventListener('scroll',closeSortMenu,true);
 window.addEventListener('resize',closeSortMenu);
-function openModal(id,noFocus){if(!AUTH&&id!=='loginOverlay'){showLogin();return;}hideTip();var el=$('#'+id);var m=el&&el.querySelector('.modal');if(m)m.scrollTop=0;var pane=el&&el.querySelector('#setPane');if(pane)pane.scrollTop=0;el.classList.add('open');icons();if(noFocus||TOUCH_UI)return;var f=el.querySelector('input:not([readonly]):not([type=hidden]),textarea,select')||el.querySelector('button:not([aria-label="关闭"])');if(f)setTimeout(function(){try{f.focus({preventScroll:true});}catch(e){try{f.focus();}catch(e2){}}},50);}
-function hideModal(id){$('#'+id).classList.remove('open');}
+function syncModalLock(){document.documentElement.classList.toggle('modal-open',!!document.querySelector('.overlay.open'));}
+function openModal(id,noFocus){if(!AUTH&&id!=='loginOverlay'){showLogin();return;}hideTip();var el=$('#'+id);var m=el&&el.querySelector('.modal');if(m)m.scrollTop=0;var pane=el&&el.querySelector('#setPane');if(pane)pane.scrollTop=0;el.classList.add('open');syncModalLock();icons();if(noFocus||TOUCH_UI)return;var f=el.querySelector('input:not([readonly]):not([type=hidden]),textarea,select')||el.querySelector('button:not([aria-label="关闭"])');if(f)setTimeout(function(){try{f.focus({preventScroll:true});}catch(e){try{f.focus();}catch(e2){}}},50);}
+function hideModal(id){$('#'+id).classList.remove('open');syncModalLock();}
 function closeEdit(){hideModal('editOverlay');}
 function closeModal(id){
   if(id==='loginOverlay')return;
   if(id==='setOverlay'&&SET_DIRTY){(function(){discardConfirm(function(){SET_DIRTY=false;closeModal('setOverlay');});})();return;}
-  $('#'+id).classList.remove('open');
+  $('#'+id).classList.remove('open');syncModalLock();
   if(id==='confirmOverlay'&&_confirmResolve){_confirmResolve(false);_confirmResolve=null;}
 }
 var _downOnOverlay=null;
@@ -2190,10 +2195,10 @@ async function showSec(sec){
     }else if(sec==='security'){
     p.innerHTML='<p class="hint">管理令牌用于访问控制面板与所有设置接口。</p>'+
       '<div class="set-group"><div class="sg-title">管理令牌</div>'+
-      '<div class="set-row nowrap"><div><div class="k">重置令牌</div><div class="d">自动生成 24 位随机字符串，旧令牌立即失效</div></div><button class="btn danger sm" onclick="resetToken()">重置令牌</button></div>'+
+      '<div class="set-row nowrap no-line"><div><div class="k">重置令牌</div><div class="d">自动生成 24 位随机字符串，旧令牌立即失效</div></div><button class="btn danger sm" onclick="resetToken()">重置令牌</button></div>'+
       '<div id="sNewResult" style="display:none;margin-top:10px;padding:12px;border:1px solid var(--red);border-radius:10px;background:var(--red-bg)">'+
         '<div style="font-size:13px;font-weight:600;color:var(--red);margin-bottom:4px">新令牌已生效，请立即复制保存</div>'+
-        '<div style="font-size:11.5px;color:var(--sub);margin-bottom:8px">复制后不会自动退出登录，请确认已保存再手动点下方「我已保存，退出登录」。离开或刷新后此令牌不再显示，但仍可在服务端 config.json 中找到。</div>'+
+        '<div style="font-size:11.5px;color:var(--sub);margin-bottom:8px">当前登录已自动切换为新令牌，不会踢出。复制后请确认已保存，再手动点下方「我已保存，退出登录」。离开或刷新后此令牌不再显示，但仍可在服务端 config.json 中找到。</div>'+
         '<div style="font-family:ui-monospace,Consolas,Menlo,monospace;font-size:13px;word-break:break-all;user-select:all;background:var(--card);border:1px solid var(--line);border-radius:7px;padding:8px 10px" id="sNewToken"></div>'+
         '<div style="display:flex;gap:8px;margin-top:10px;flex-wrap:wrap">'+
           '<button class="btn sm" id="sCopyBtn" onclick="copyNewToken()">复制新令牌</button>'+
@@ -2327,6 +2332,8 @@ async function resetToken(){
   var r=await api('/api/change-token',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({new_token:n})});
   var j=await r.json();
   if(!j.ok){$('#sErr').textContent=j.error||'重置失败';return;}
+  AUTH=n;
+  localStorage.setItem('pd_token',n);
   NEW_TOKEN=n;
   $('#sErr').textContent='';
   $('#sNewToken').textContent=n;
@@ -2368,7 +2375,7 @@ function showLogin(){
   var st=$('#stats');if(st)st.innerHTML='';
   document.body.classList.add('locked');
   var app=$('.app');if(app)app.inert=true;
-  $('#loginOverlay').classList.add('open');
+  $('#loginOverlay').classList.add('open');syncModalLock();
   $('#loginToken').value=''; $('#loginErr').textContent='';
   if(!TOUCH_UI)setTimeout(function(){try{$('#loginToken').focus();}catch(e){}},50);
 }
@@ -2383,7 +2390,7 @@ async function doLogin(){
     DATA=await r.json();
     document.body.classList.remove('locked');
     var app=$('.app');if(app)app.inert=false;
-    $('#loginOverlay').classList.remove('open');
+    $('#loginOverlay').classList.remove('open');syncModalLock();
     render();
     await boot();
   }catch(e){AUTH='';$('#loginErr').textContent='网络错误';}

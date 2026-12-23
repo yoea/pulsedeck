@@ -263,13 +263,13 @@ h1{font-size:24px;font-weight:700;letter-spacing:-.02em;margin:0}
 .name-err{font-size:11px;color:var(--red);margin-top:4px;min-height:0}
 .created-at{font-size:10px;color:var(--sub);margin-top:4px;line-height:1.4}
 .dev-id{font-family:ui-monospace,Consolas,Menlo,monospace;font-size:10px;letter-spacing:.2px}
-.inline-field{display:flex;align-items:center;gap:8px;padding:6px 0;border-bottom:1px solid var(--line);cursor:text;font-size:13px;min-height:28px}
+.inline-field{display:flex;align-items:center;gap:8px;padding:6px 0;border-bottom:1px solid var(--line);cursor:text;font-size:12.5px;min-height:28px}
 .inline-field span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .inline-field span.empty{color:var(--sub)}
 .inline-field svg{width:12px;height:12px;color:var(--sub);flex:0 0 auto;opacity:.6}
 .inline-field:hover{border-bottom-color:var(--blue)}
 .inline-field:hover svg{opacity:1;color:var(--blue)}
-.inline-edit input{font-size:13px}
+.modal .inline-edit input{font-size:12.5px}
 .twocol{display:flex;gap:10px;align-items:flex-start}
 .twocol>div{flex:1;min-width:0}
 .twocol .lhint{font-size:11px;color:var(--sub);margin-top:3px;line-height:1.35}
@@ -333,6 +333,7 @@ button:focus-visible{outline:2px solid var(--blue);outline-offset:2px}
 /* 悬停或键盘聚焦时恢复正常，方便细读历史动态 */
 .card[data-st="down"]:hover,.card[data-st="down"]:focus-within{--dim:1}
 .card[data-st="down"]:hover .timeline,.card[data-st="down"]:focus-within .timeline{filter:none}
+.tags::-webkit-scrollbar,.url-text::-webkit-scrollbar{display:none}
 .tags{display:flex;flex-wrap:nowrap;gap:4px;margin-top:7px;padding-bottom:2px;overflow-x:auto;overflow-y:hidden;line-height:1.5;scrollbar-width:none;-ms-overflow-style:none;overscroll-behavior-x:contain;-webkit-overflow-scrolling:touch}
 .tags::-webkit-scrollbar{display:none}
 .tags .tag{flex:0 0 auto}
@@ -413,7 +414,7 @@ button:focus-visible{outline:2px solid var(--blue);outline-offset:2px}
 .modal select{width:100%;padding:8px 10px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink);font:inherit;font-size:12.5px;outline:none}
 .set-pane select{padding:7px 9px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink);font:inherit;font-size:12.5px}
 .modal textarea{width:100%;padding:8px 10px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink);font:inherit;font-size:12.5px;resize:vertical}
-.url-text{flex:1;min-width:0;font-family:ui-monospace,Consolas,Menlo,monospace;font-size:10.5px;color:var(--sub);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;user-select:all}
+.url-text{flex:1;min-width:0;font-family:ui-monospace,Consolas,Menlo,monospace;font-size:12.5px;color:var(--sub);white-space:nowrap;overflow-x:auto;overflow-y:hidden;scrollbar-width:none;-ms-overflow-style:none;-webkit-overflow-scrolling:touch;user-select:text}
 .modal .actions{display:flex;justify-content:flex-end;gap:8px;margin-top:14px;flex-wrap:wrap}
 .urlrow{display:flex;gap:5px;align-items:center;margin-top:4px}
 .linkbox{flex:1;background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:8px 10px;font:12px/1.5 ui-monospace,Consolas,monospace;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;user-select:all;cursor:pointer}
@@ -620,6 +621,7 @@ svg.lucide{width:15px;height:15px;stroke-width:2}
   .modal{padding:16px;max-height:min(560px,90vh);max-height:min(560px,90dvh);font-size:15px}
   .settings-modal{padding:0}
   .modal input,.modal textarea,.modal select,.set-pane select,.set-pane input{font-size:16px}
+  .modal .inline-edit input,.inline-field,.url-text{font-size:16px}
   .modal .actions{gap:8px}
   .settings-modal{height:min(560px,90vh);height:min(560px,90dvh)}
   .set-body{flex-direction:column}

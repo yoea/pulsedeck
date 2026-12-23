@@ -264,7 +264,7 @@ h1{font-size:24px;font-weight:700;letter-spacing:-.02em;margin:0}
 .created-at{font-size:10px;color:var(--sub);margin-top:4px;line-height:1.4}
 .dev-id{font-family:ui-monospace,Consolas,Menlo,monospace;font-size:10px;letter-spacing:.2px}
 .inline-field{display:flex;align-items:center;gap:8px;padding:6px 0;border-bottom:1px solid var(--line);cursor:text;font-size:12.5px;min-height:28px}
-.inline-field span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.inline-field span{flex:1;min-width:0;overflow-x:auto;overflow-y:hidden;white-space:nowrap;scrollbar-width:none;-ms-overflow-style:none;-webkit-overflow-scrolling:touch}
 .inline-field span.empty{color:var(--sub)}
 .inline-field svg{width:12px;height:12px;color:var(--sub);flex:0 0 auto;opacity:.6}
 .inline-field:hover{border-bottom-color:var(--blue)}
@@ -333,7 +333,7 @@ button:focus-visible{outline:2px solid var(--blue);outline-offset:2px}
 /* 悬停或键盘聚焦时恢复正常，方便细读历史动态 */
 .card[data-st="down"]:hover,.card[data-st="down"]:focus-within{--dim:1}
 .card[data-st="down"]:hover .timeline,.card[data-st="down"]:focus-within .timeline{filter:none}
-.tags::-webkit-scrollbar,.url-text::-webkit-scrollbar{display:none}
+.tags::-webkit-scrollbar,.url-text::-webkit-scrollbar,.inline-field span::-webkit-scrollbar{display:none}
 .tags{display:flex;flex-wrap:nowrap;gap:4px;margin-top:7px;padding-bottom:2px;overflow-x:auto;overflow-y:hidden;line-height:1.5;scrollbar-width:none;-ms-overflow-style:none;overscroll-behavior-x:contain;-webkit-overflow-scrolling:touch}
 .tags::-webkit-scrollbar{display:none}
 .tags .tag{flex:0 0 auto}
@@ -1474,7 +1474,7 @@ document.addEventListener('click',function(e){
 });
 window.addEventListener('scroll',closeSortMenu,true);
 window.addEventListener('resize',closeSortMenu);
-function openModal(id,noFocus){if(!AUTH&&id!=='loginOverlay'){showLogin();return;}hideTip();var el=$('#'+id);el.classList.add('open');icons();if(noFocus||TOUCH_UI)return;var f=el.querySelector('input:not([readonly]):not([type=hidden]),textarea,select')||el.querySelector('button:not([aria-label="关闭"])');if(f)setTimeout(function(){try{f.focus({preventScroll:true});}catch(e){try{f.focus();}catch(e2){}}},50);}
+function openModal(id,noFocus){if(!AUTH&&id!=='loginOverlay'){showLogin();return;}hideTip();var el=$('#'+id);var m=el&&el.querySelector('.modal');if(m)m.scrollTop=0;var pane=el&&el.querySelector('#setPane');if(pane)pane.scrollTop=0;el.classList.add('open');icons();if(noFocus||TOUCH_UI)return;var f=el.querySelector('input:not([readonly]):not([type=hidden]),textarea,select')||el.querySelector('button:not([aria-label="关闭"])');if(f)setTimeout(function(){try{f.focus({preventScroll:true});}catch(e){try{f.focus();}catch(e2){}}},50);}
 function hideModal(id){$('#'+id).classList.remove('open');}
 function editDirty(){
   var d=DATA&&DATA.devices?DATA.devices.find(function(x){return x.token===EDIT_TOKEN;}):null;
@@ -1727,7 +1727,7 @@ function beginEdit(kind){
   if(!view||!edit||!inp)return;
   view.style.display='none';edit.style.display='';
   if(kind==='desc'){onDescInput();}
-  try{inp.focus();inp.select();}catch(e){}
+  try{inp.focus();var n=inp.value.length;if(inp.setSelectionRange)inp.setSelectionRange(n,n);}catch(e){}
 }
 function endEdit(kind){
   var view=$('#'+(kind==='name'?'eNameView':'eDescView')),edit=$('#'+(kind==='name'?'eNameEdit':'eDescEdit'));

@@ -457,9 +457,12 @@ button:focus-visible{outline:2px solid var(--blue);outline-offset:2px}
 .hist-head{padding:16px 16px 12px;border-bottom:1px solid var(--line);display:flex;align-items:center;justify-content:space-between}
 .hist-head h2{font-size:18px;font-weight:700;margin:0;line-height:1.3}
 .hist-head .desc{margin:2px 0 0}
-.hist-body{display:flex;gap:16px;padding:16px 20px;overflow:auto;min-height:0}
-.hist-cal{flex:0 0 auto}
-.hist-list{flex:1;min-width:0}
+.hist-body{display:flex;gap:16px;padding:16px 20px;overflow:hidden;min-height:0;flex:1}
+.hist-cal{flex:0 0 auto;align-self:flex-start}
+/* 右侧记录独立滚动：日历保持不动，日期标题 sticky 固定在顶部。
+   高度按约 8 条记录设定，超出部分下滑查看，不再把弹窗撑大。 */
+.hist-list{flex:1;min-width:0;min-height:0;overflow-y:auto;overscroll-behavior:contain;max-height:min(220px,42vh)}
+.hist-day-title{position:sticky;top:0;z-index:1;background:var(--card);padding:2px 0 6px;margin:0}
 .cal-month{display:flex;align-items:center;justify-content:space-between;font-size:13px;font-weight:600;margin-bottom:6px}
 .cal-nav{background:var(--bg);border:0;border-radius:6px;width:24px;height:24px;cursor:pointer;color:var(--ink);display:flex;align-items:center;justify-content:center}
 .cal-nav:disabled{opacity:.3;cursor:default}

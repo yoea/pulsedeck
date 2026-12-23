@@ -303,7 +303,9 @@ body.locked .tip-float,body.locked .popconfirm,body.locked .toast{display:none}
 .btn:disabled{opacity:.45;cursor:not-allowed;pointer-events:none}
 .btn.danger{background:var(--red)}
 .btn.danger-soft{background:var(--red-bg);color:var(--red)}
-.btn.success{background:var(--green-bg);color:var(--green)}
+.btn.success{background:var(--green);color:var(--on-accent)}
+.btn.success:disabled{background:var(--green-bg);color:var(--green);opacity:.65}
+.btn.muted{background:var(--line);color:var(--sub);opacity:1;cursor:default}
 .btn.sm{padding:6px 11px;font-size:12px}
 button:focus{outline:none}
 button:focus-visible{outline:2px solid var(--blue);outline-offset:2px}
@@ -2333,7 +2335,7 @@ var NEW_TOKEN='',NEW_TOKEN_COPIED=false;
 function syncTokenGate(){
   var ready=!NEW_TOKEN||NEW_TOKEN_COPIED;
   var cb=$('#sCopyBtn'),gl=$('#sGotoLoginBtn'),lo=$('#sLogoutBtn'),rb=$('#sResetBtn'),row=$('#sResetRow'),title=$('#sTokenTitle');
-  if(cb){cb.disabled=NEW_TOKEN_COPIED;cb.textContent=NEW_TOKEN_COPIED?'已复制':'复制新令牌';}
+  if(cb){cb.disabled=NEW_TOKEN_COPIED;cb.textContent=NEW_TOKEN_COPIED?'已复制':'复制新令牌';cb.className=NEW_TOKEN_COPIED?'btn muted sm':'btn sm';}
   if(gl)gl.disabled=!ready;
   if(lo)lo.disabled=!ready;
   if(row)row.style.display=NEW_TOKEN?'none':'';
@@ -2427,8 +2429,9 @@ async function doLogin(){
     render();
     await boot();
     // 令牌更新后主动重载一次，让 iOS Safari 重新评估登录表单并弹出「更新密码」
-    if(t!==prev&&!sessionStorage.getItem('pd_pw_reload')){
-      sessionStorage.setItem('pd_pw_reload','1');
+    // 用令牌值做标记：每次新令牌只刷一次，避免死循环，也不会因旧标记阻止后续新令牌
+    if(t!==prev&&sessionStorage.getItem('pd_pw_reloaded_token')!==t){
+      sessionStorage.setItem('pd_pw_reloaded_token',t);
       setTimeout(function(){location.reload();},300);
     }
   }catch(e){AUTH='';$('#loginErr').textContent='网络错误';}

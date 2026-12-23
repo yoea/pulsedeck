@@ -525,9 +525,12 @@ button:focus-visible{outline:2px solid var(--blue);outline-offset:2px}
 .set-pane h3{font-size:17px;font-weight:700;margin:0 0 4px}
 .set-pane .hint{font-size:13px;color:var(--label-3,var(--sub));opacity:.85;margin:0 0 18px}
 .set-row{display:flex;justify-content:space-between;align-items:center;gap:16px;padding:12px 0;border-bottom:1px solid var(--line)}
+.set-row>div:first-child{flex:1 1 0;min-width:0}
+.set-row.nowrap{flex-wrap:nowrap}
+.set-row>.btn,.set-row>.iconbtn,.set-row>.sw,.set-row>.seg{flex-shrink:0}
 .set-row .k{font-size:14px;font-weight:600}
 .set-row .k{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.set-row>div:first-child{min-width:0;flex:1 1 auto}
+.set-row>div:first-child{min-width:0;flex:1 1 0}
 .set-row .d{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .set-row .seg{flex-shrink:0}
 .set-row select,.set-row input:not([type=checkbox]){width:190px;flex:0 0 190px;max-width:190px;min-width:0}
@@ -766,14 +769,14 @@ svg.lucide{width:15px;height:15px;stroke-width:2}
   <div class="created-at" id="eCreated"></div>
   <div id="eRemoteOnly1">
   <label>上报 URL</label>
-  <div class="urlrow"><span class="url-text" id="eUrl"></span><button class="iconbtn" onclick="copyText(document.getElementById('eUrl').textContent)" data-tip="复制 URL" aria-label="复制 URL"><i data-lucide="copy"></i></button><button class="iconbtn" onclick="resetUrl()" data-tip="重设设备 ID（旧 ID 立即失效，需重新生成心跳脚本）" aria-label="重设设备 ID"><i data-lucide="refresh-cw"></i></button></div>
+  <div class="urlrow"><span class="url-text" id="eUrl"></span><button class="iconbtn" onclick="copyText(document.getElementById('eUrl').textContent)" data-tip="复制 URL" aria-label="复制 URL"><i data-lucide="copy"></i></button><button class="iconbtn danger-icon" onclick="resetUrl()" data-tip="重设设备 ID（旧 ID 立即失效，需重新生成心跳脚本）" aria-label="重设设备 ID"><i data-lucide="refresh-cw"></i></button></div>
   </div>
   <label>设备描述</label>
   <div class="inline-field" id="eDescView" onclick="beginEdit('desc')"><span id="eDescText"></span><i data-lucide="pencil" aria-hidden="true"></i></div>
   <div class="inline-edit" id="eDescEdit" style="display:none"><div class="desc-wrap"><input type="text" id="eDesc" maxlength="100" placeholder="例如：办公室文件服务器" data-enter="endEdit('desc')" oninput="onDescInput()" onblur="endEdit('desc')"><span class="desc-count" id="eDescCount">0/100</span></div></div>
   <div id="eRemoteOnly2" class="twocol">
-    <div><label for="ePeriod">Period（秒）</label><input type="number" id="ePeriod" min="10" data-enter="saveSettings(true)"><div class="lhint">期望心跳间隔</div></div>
-    <div><label for="eGrace">Grace（秒）</label><input type="number" id="eGrace" min="0" data-enter="saveSettings(true)"><div class="lhint">超过 Period+Grace 判离线</div></div>
+    <div><label for="ePeriod">Period（秒）</label><input type="number" id="ePeriod" min="10" data-enter="savePgOnBlur()" onblur="savePgOnBlur()"><div class="lhint">期望心跳间隔</div></div>
+    <div><label for="eGrace">Grace（秒）</label><input type="number" id="eGrace" min="0" data-enter="savePgOnBlur()" onblur="savePgOnBlur()"><div class="lhint">超过 Period+Grace 判离线</div></div>
   </div>
   <label id="eTagsLabel">标签 <span class="lhint" id="eTagCount">0/10</span></label>
   <div class="tagpicker" id="eTagsSel" style="margin-bottom:6px;padding-bottom:6px;border-bottom:1px solid var(--line)"></div>
@@ -791,7 +794,6 @@ svg.lucide{width:15px;height:15px;stroke-width:2}
     <button class="iconbtn danger-icon" id="eDeleteBtn" onclick="askDelete(this)" data-tip="删除设备" aria-label="删除设备"><i data-lucide="trash-2"></i></button>
     <button class="btn ghost sm" id="eHideBtn" onclick="hideLocal()" style="display:none"><i data-lucide="eye-off"></i>隐藏服务端</button>
     <span style="flex:1"></span>
-    <button class="btn" onclick="saveSettings()">保存并关闭</button>
   </div>
 </div></div>
 
@@ -1539,23 +1541,9 @@ window.addEventListener('scroll',closeSortMenu,true);
 window.addEventListener('resize',closeSortMenu);
 function openModal(id,noFocus){if(!AUTH&&id!=='loginOverlay'){showLogin();return;}hideTip();var el=$('#'+id);var m=el&&el.querySelector('.modal');if(m)m.scrollTop=0;var pane=el&&el.querySelector('#setPane');if(pane)pane.scrollTop=0;el.classList.add('open');icons();if(noFocus||TOUCH_UI)return;var f=el.querySelector('input:not([readonly]):not([type=hidden]),textarea,select')||el.querySelector('button:not([aria-label="关闭"])');if(f)setTimeout(function(){try{f.focus({preventScroll:true});}catch(e){try{f.focus();}catch(e2){}}},50);}
 function hideModal(id){$('#'+id).classList.remove('open');}
-function editDirty(){
-  var d=DATA&&DATA.devices?DATA.devices.find(function(x){return x.token===EDIT_TOKEN;}):null;
-  if(!d)return false;
-  var isLocal=!!d.is_local;
-  var p=parseInt($('#ePeriod').value),g=parseInt($('#eGrace').value);
-  return $('#eName').value.trim()!==d.name||(!isLocal&&(p!==d.period||g!==d.grace))||
-    $('#eDesc').value.trim()!==(d.description||'')||JSON.stringify(SEL_TAGS)!==JSON.stringify(d.tags||[]);
-}
-async function closeEdit(){
-  if(editDirty()){
-    if(!await askConfirm('放弃未保存的修改','当前设备信息尚未保存，关闭将丢弃这些修改。如需保留，请返回后点击「保存并关闭」。','放弃修改',{cancelText:'返回编辑',danger:true}))return;
-  }
-  hideModal('editOverlay');
-}
+function closeEdit(){hideModal('editOverlay');}
 function closeModal(id){
   if(id==='loginOverlay')return;
-  if(id==='editOverlay'&&editDirty()){closeEdit();return;}
   if(id==='setOverlay'&&SET_DIRTY){(function(){discardConfirm(function(){SET_DIRTY=false;closeModal('setOverlay');});})();return;}
   $('#'+id).classList.remove('open');
   if(id==='confirmOverlay'&&_confirmResolve){_confirmResolve(false);_confirmResolve=null;}
@@ -1825,7 +1813,11 @@ function beginEdit(kind){
 function endEdit(kind){
   var view=$('#'+(kind==='name'?'eNameView':'eDescView')),edit=$('#'+(kind==='name'?'eNameEdit':'eDescEdit'));
   if(!view||!edit||edit.style.display==='none')return;
-  if(kind==='name')saveNameOnBlur();else saveDescOnBlur();
+  if(kind==='name'){
+    onNameInput();
+    if($('#eNameErr').textContent){try{$('#eName').focus();}catch(e){}return;}
+    saveNameOnBlur();
+  }else saveDescOnBlur();
   view.style.display='';edit.style.display='none';
   syncEditView();
 }
@@ -1905,39 +1897,19 @@ function openEdit(token){
   $('#eTagSearch').value='';
   renderTags();renderHeartbeatScript();openModal('editOverlay');
 }
-async function saveSettings(keepOpen){
-  var d=DATA.devices.find(function(x){return x.token===EDIT_TOKEN;});
-  if(!d)return;
-  var isLocal=!!d.is_local;
-  var p=parseInt($('#ePeriod').value),g=parseInt($('#eGrace').value);
-  if(!isLocal && (!(p>=10)||!(g>=0))){$('#eErr').textContent='period 至少 10，grace 不能为负';return;}
-  if(SEL_TAGS.length>10){$('#eErr').textContent='最多 10 个标签';return;}
-  var nm=$('#eName').value.trim();
-  if(!/^[A-Za-z0-9_-]{1,20}$/.test(nm)){$('#eErr').textContent='不支持此字符或格式，仅允许字母、数字、下划线、连字符（1-20 位）';return;}
-  var desc=$('#eDesc').value.trim();
-  var nameChanged=(nm!==d.name);
-  var tagsChanged=JSON.stringify(SEL_TAGS)!==JSON.stringify(d.tags||[]);
-  var changed=(nameChanged||(!isLocal&&(p!==d.period||g!==d.grace))||desc!==(d.description||'')||tagsChanged);
-  if(!changed){
-    if(!keepOpen)hideModal('editOverlay');
-    toast('没有进行任何更改');return;
-  }
-  // 改名已由输入框失焦时自动保存，这里不再拦截确认。
-  // 若用户改了名字后直接按回车点保存，blur 会先触发；此处保留兜底，但不会重复调用（nm===d.name 时跳过）。
+async function savePgOnBlur(){
+  var d=DATA&&DATA.devices?DATA.devices.find(function(x){return x.token===EDIT_TOKEN;}):null;
+  if(!d||d.is_local||!AUTH)return;
+  var p=parseInt($('#ePeriod').value,10),g=parseInt($('#eGrace').value,10);
+  if(!(p>=10)||!(g>=0)){$('#eErr').textContent='Period 至少 10，Grace 不能为负';return;}
+  if(p===d.period&&g===d.grace){$('#eErr').textContent='';return;}
   try{
     var r=await api('/api/settings',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({token:EDIT_TOKEN,period:p,grace:g,tags:SEL_TAGS})});
     var j=await r.json();
-    if(!j.ok){$('#eErr').textContent=j.error||('失败 '+r.status);return;}
-    if(nameChanged){
-      var r2=await api('/api/rename',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({token:EDIT_TOKEN,name:nm})});
-      var j2=await r2.json();
-      if(!j2.ok){$('#eErr').textContent=j2.error||'改名失败';return;}
-    }
-    if(desc!==(d.description||'')){
-      var r3=await api('/api/description',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({token:EDIT_TOKEN,description:desc})});
-      var j3=await r3.json();if(!j3.ok){$('#eErr').textContent=j3.error||'描述保存失败';return;}
-    }
-    if(!keepOpen)hideModal('editOverlay');toast('已保存');await load();
+    if(!j.ok){$('#eErr').textContent=j.error||'保存失败';return;}
+    d.period=p;d.grace=g;$('#eErr').textContent='';
+    renderHeartbeatScript();
+    toast('已保存');
   }catch(e){$('#eErr').textContent='网络错误';}
 }
 function renderHeartbeatScriptSoon(){setTimeout(renderHeartbeatScript,60);}
@@ -2214,10 +2186,10 @@ async function showSec(sec){
     p.innerHTML='<p class="hint">管理令牌用于访问控制面板与所有设置接口。</p>'+
       '<div class="set-group"><div class="sg-title">管理令牌</div>'+
       '<div class="set-row"><div><div class="k">当前令牌</div><div class="d">访问凭据，修改后需用新令牌重新登录</div></div><span class="tok-mask" aria-label="已设置管理令牌">'+tokMask()+'</span></div>'+
-      '<div class="set-row"><div><div class="k">重置令牌</div><div class="d">自动生成 24 位随机字符串，旧令牌立即失效</div></div><button class="btn danger sm" onclick="resetToken()">重置令牌</button></div>'+
+      '<div class="set-row nowrap"><div><div class="k">重置令牌</div><div class="d">自动生成 24 位随机字符串，旧令牌立即失效</div></div><button class="btn danger sm" onclick="resetToken()">重置令牌</button></div>'+
       '<div id="sNewResult" style="display:none;margin-top:10px;padding:12px;border:1px solid var(--red);border-radius:10px;background:var(--red-bg)">'+
         '<div style="font-size:13px;font-weight:600;color:var(--red);margin-bottom:4px">新令牌已生效，请立即复制保存</div>'+
-        '<div style="font-size:11.5px;color:var(--sub);margin-bottom:8px">此令牌只在这里显示一次，离开或刷新后无法再查看。</div>'+
+        '<div style="font-size:11.5px;color:var(--sub);margin-bottom:8px">复制后不会自动退出登录，请确认已保存再手动点下方「我已保存，退出登录」。离开或刷新后此令牌不再显示，但仍可在服务端 config.json 中找到。</div>'+
         '<div style="font-family:ui-monospace,Consolas,Menlo,monospace;font-size:13px;word-break:break-all;user-select:all;background:var(--card);border:1px solid var(--line);border-radius:7px;padding:8px 10px" id="sNewToken"></div>'+
         '<div style="display:flex;gap:8px;margin-top:10px;flex-wrap:wrap">'+
           '<button class="btn sm" id="sCopyBtn" onclick="copyNewToken()">复制新令牌</button>'+
@@ -2227,7 +2199,7 @@ async function showSec(sec){
       '<div class="err" id="sErr"></div>'+
       '</div>'+
       '<div class="set-group"><div class="sg-title">会话</div>'+
-      '<div class="set-row"><div><div class="k">退出登录</div><div class="d">清除本机令牌，下次需重新输入</div></div><button class="btn danger-soft sm" onclick="logout()">退出登录</button></div></div>';
+      '<div class="set-row nowrap"><div><div class="k">退出登录</div><div class="d">清除本机令牌，下次需重新输入</div></div><button class="btn danger-soft sm" onclick="logout()">退出登录</button></div></div>';
   }else if(sec==='about'){
     var repo=(CFG.repo_url||'').replace(/"/g,'&quot;');
     p.innerHTML=

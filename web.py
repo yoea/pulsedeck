@@ -190,7 +190,7 @@ class Handler(BaseHTTPRequestHandler):
                 "bark_volume": self.cfg.get("bark_volume", 5),
                 "bark_call": self.cfg.get("bark_call", ""),
                 "tag_library": self.store.all_tags(),
-                "sort_mode": self.cfg.get("sort_mode", "default"),
+                "sort_mode": self.cfg.get("sort_mode") if self.cfg.get("sort_mode") in ("added", "status", "name", "custom") else "added",
                 "card_fold": self.cfg.get("card_fold", "expanded"),
             })
         elif path == "/health":
@@ -344,7 +344,7 @@ class Handler(BaseHTTPRequestHandler):
                 self.cfg["repo_url"] = ru
             if "sort_mode" in body:
                 sm = body["sort_mode"]
-                if sm not in ("default", "status", "name", "nameDesc", "recent", "added", "custom"):
+                if sm not in ("added", "status", "name", "custom"):
                     self._json(400, {"ok": False, "error": "排序方式无效"})
                     return
                 self.cfg["sort_mode"] = sm

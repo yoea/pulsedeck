@@ -552,7 +552,6 @@ button:focus-visible{outline:2px solid var(--blue);outline-offset:2px}
 .add-success-actions{display:flex;gap:8px;flex-wrap:wrap}
 .add-success-actions .btn{margin-top:0}
 .set-group .add-form .set-row:last-of-type{border-bottom:1px solid var(--line)}
-.tok-mask{font-size:15px;letter-spacing:2px;color:var(--sub);user-select:none;white-space:nowrap;flex-shrink:0}
 .path-val{text-align:right;background:transparent;border:0;padding:2px 4px;border-radius:6px;cursor:pointer;color:inherit;font:11px ui-monospace,Consolas,monospace;color:var(--sub);white-space:nowrap;min-width:0;max-width:100%;overflow-x:auto;overflow-y:hidden;scrollbar-width:none;-ms-overflow-style:none;-webkit-overflow-scrolling:touch}
 .path-val::-webkit-scrollbar{display:none}
 .set-group{border:1px solid var(--line);border-radius:12px;padding:12px 16px;margin-bottom:14px}
@@ -953,7 +952,6 @@ function baseUrl(){return (CFG&&CFG.base_url)?CFG.base_url.replace(/\/$/,''):loc
 function reportUrl(d){return baseUrl()+'/ping/'+d.token;}
 function copyText(t){if(navigator.clipboard){navigator.clipboard.writeText(t).then(function(){toast('复制成功');},function(){fallbackCopy(t);});}else fallbackCopy(t);}
 function fallbackCopy(t){var a=document.createElement('textarea');a.value=t;document.body.appendChild(a);a.select();try{document.execCommand('copy');toast('复制成功');}catch(e){toast('复制失败，请手动选择');}document.body.removeChild(a);}
-function tokMask(){var n=(AUTH||'').length;return new Array(Math.max(12,Math.min(20,n||12))+1).join('•');}
 function renderTimeline(evs,span,label,nowKind,base){
   var now=Date.now()/1000, start=now-span;
   var bts=(base&&base.ts&&base.ts<=now)?base.ts:null, bkind=(base&&base.kind)?base.kind:null;
@@ -1326,13 +1324,18 @@ function updateSortDirBtns(){
   setIcon('dirStatus',sortDir('status')==='online'?'circle-check':'circle-x',sortDir('status')==='online'?'在线在前（点击改离线在前）':'离线在前（点击改在线在前）');
   setIcon('dirName',sortDir('name')==='desc'?'arrow-up-a-z':'arrow-down-a-z',sortDir('name')==='desc'?'Z→A（点击改 A→Z）':'A→Z（点击改 Z→A）');
 }
-function openSortMenu(btn){
-  if(!AUTH){showLogin();return;}
-  hideTip();
-  var m=$('#sortMenu'),cur=sortMode();
+function syncSortMenuCheck(){
+  var m=$('#sortMenu');if(!m)return;
+  var cur=sortMode();
   m.querySelectorAll('button[data-mode]').forEach(function(b){
     b.setAttribute('aria-checked',b.getAttribute('data-mode')===cur?'true':'false');
   });
+  updateSortBar();
+}
+function openSortMenu(btn){
+  if(!AUTH){showLogin();return;}
+  hideTip();
+  syncSortMenuCheck();
   updateSortDirBtns();
   m.classList.add('open');
   if(window.lucide)lucide.createIcons();
@@ -1382,6 +1385,7 @@ async function enterReorder(){
     if(!await saveSortCfg({sort_mode:'custom'}))return;
     if(CFG)CFG.sort_mode='custom';
   }
+  syncSortMenuCheck();
   REORDER=true;if(DATA)render();
   toast('拖动卡片调整顺序，或点 ⬆ 置顶');
 }
@@ -2185,7 +2189,6 @@ async function showSec(sec){
     }else if(sec==='security'){
     p.innerHTML='<p class="hint">管理令牌用于访问控制面板与所有设置接口。</p>'+
       '<div class="set-group"><div class="sg-title">管理令牌</div>'+
-      '<div class="set-row"><div><div class="k">当前令牌</div><div class="d">访问凭据，修改后需用新令牌重新登录</div></div><span class="tok-mask" aria-label="已设置管理令牌">'+tokMask()+'</span></div>'+
       '<div class="set-row nowrap"><div><div class="k">重置令牌</div><div class="d">自动生成 24 位随机字符串，旧令牌立即失效</div></div><button class="btn danger sm" onclick="resetToken()">重置令牌</button></div>'+
       '<div id="sNewResult" style="display:none;margin-top:10px;padding:12px;border:1px solid var(--red);border-radius:10px;background:var(--red-bg)">'+
         '<div style="font-size:13px;font-weight:600;color:var(--red);margin-bottom:4px">新令牌已生效，请立即复制保存</div>'+

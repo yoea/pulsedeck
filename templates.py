@@ -261,7 +261,18 @@ h1{font-size:24px;font-weight:700;letter-spacing:-.02em;margin:0}
 .desc-count.over{color:var(--red);font-weight:700;animation:blink .4s 3}
 @keyframes blink{50%{opacity:.25}}
 .name-err{font-size:11px;color:var(--red);margin-top:4px;min-height:0}
-.created-at{font-size:11px;color:var(--sub);margin-top:4px}
+.created-at{font-size:10px;color:var(--sub);margin-top:4px;line-height:1.4}
+.dev-id{font-family:ui-monospace,Consolas,Menlo,monospace;font-size:10px;letter-spacing:.2px}
+.inline-field{display:flex;align-items:center;gap:8px;padding:6px 0;border-bottom:1px solid var(--line);cursor:text;font-size:13px;min-height:28px}
+.inline-field span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.inline-field span.empty{color:var(--sub)}
+.inline-field svg{width:12px;height:12px;color:var(--sub);flex:0 0 auto;opacity:.6}
+.inline-field:hover{border-bottom-color:var(--blue)}
+.inline-field:hover svg{opacity:1;color:var(--blue)}
+.inline-edit input{font-size:13px}
+.twocol{display:flex;gap:10px;align-items:flex-start}
+.twocol>div{flex:1;min-width:0}
+.twocol .lhint{font-size:11px;color:var(--sub);margin-top:3px;line-height:1.35}
 .confirm-modal{max-width:400px}
 .login-overlay{z-index:40}
 .login-modal{max-width:360px}
@@ -431,27 +442,14 @@ button:focus-visible{outline:2px solid var(--blue);outline-offset:2px}
 .sw input:checked + .sw-track{background:var(--blue)}
 .sw input:checked + .sw-track .sw-thumb{left:18px}
 .lhint{font-size:10.5px;color:var(--sub);opacity:.75;font-weight:400;margin-left:6px}
-.hb-wrap{display:none}
-@media(min-width:641px){.hb-wrap{display:block}}
+.hb-wrap{display:block}
 .hb-box{margin-top:12px;border:1px solid var(--line);border-radius:12px;background:var(--bg);overflow:hidden}
-.hb-head{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 12px;cursor:pointer;user-select:none;-webkit-tap-highlight-color:transparent}
-.hb-head:hover{background:var(--card)}
-.hb-head:focus-visible{outline:2px solid var(--blue);outline-offset:-2px}
-.hb-title{font-size:13px;font-weight:700}
+.hb-head{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:8px 10px 8px 12px}
+.hb-title{font-size:12.5px;font-weight:600;color:var(--ink)}
 .hb-right{display:inline-flex;align-items:center;gap:6px;flex-shrink:0}
-.hb-sub{font-size:11.5px;color:var(--sub)}
-.hb-arrow{width:15px;height:15px;color:var(--sub);transition:transform .15s}
-.hb-box.collapsed .hb-arrow{transform:rotate(180deg)}
-.hb-box.collapsed .hb-body{display:none}
 .hb-body{padding:0 12px 12px}
-.hb-desc{font-size:12px;color:var(--sub);margin:2px 0 8px;line-height:1.5}
-.hb-osrow{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:8px}
-.hb-osrow label{font-size:12.5px;color:var(--sub)}
-.hb-osrow select{flex:0 0 auto;width:auto;min-width:150px;font-size:12.5px;padding:6px 8px}
-.hb-code{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:10px;margin:0;font:11.5px/1.55 ui-monospace,Consolas,Menlo,monospace;white-space:pre;overflow-x:auto;max-height:240px;overflow-y:auto;color:var(--ink)}
-.hb-actions{display:flex;gap:8px;justify-content:flex-end;margin-top:8px}
-.hb-actions .btn{display:inline-flex;align-items:center;gap:5px;margin-top:0}
-.hb-actions .btn svg{width:14px;height:14px}
+.hb-desc{font-size:11.5px;color:var(--sub);margin:8px 0 0;line-height:1.55;white-space:normal;word-break:break-word}
+.hb-code{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:10px;margin:0;font:11.5px/1.55 ui-monospace,Consolas,Menlo,monospace;white-space:pre;overflow-x:auto;max-height:180px;overflow-y:auto;color:var(--ink)}
 .req{color:var(--red);font-weight:700}
 .hist-modal{max-width:620px;padding:0;display:flex;flex-direction:column;max-height:80vh}
 .hist-head{padding:16px 16px 12px;border-bottom:1px solid var(--line);display:flex;align-items:center;justify-content:space-between}
@@ -745,38 +743,35 @@ svg.lucide{width:15px;height:15px;stroke-width:2}
 </div>
 
 <div class="overlay" id="editOverlay" role="presentation"><div class="modal" role="dialog" aria-modal="true" aria-labelledby="editTitle">
-  <div class="modal-head"><div><h2 id="editTitle">编辑设备信息</h2><p class="desc" id="editName"></p></div><button class="iconbtn" onclick="closeModal('editOverlay')" data-tip="关闭" aria-label="关闭"><i data-lucide="x"></i></button></div>
-  <label for="eName">设备名称</label><input type="text" id="eName" maxlength="20" data-enter="saveSettings(true)" oninput="onNameInput()" onblur="saveNameOnBlur()">
-  <div class="name-err" id="eNameErr"></div>
+  <div class="modal-head"><div><h2 id="editTitle">设备信息</h2><p class="desc" id="editName"></p></div><button class="iconbtn" onclick="closeModal('editOverlay')" data-tip="关闭" aria-label="关闭"><i data-lucide="x"></i></button></div>
+  <label>设备名称</label>
+  <div class="inline-field" id="eNameView" onclick="beginEdit('name')"><span id="eNameText"></span><i data-lucide="pencil" aria-hidden="true"></i></div>
+  <div class="inline-edit" id="eNameEdit" style="display:none"><input type="text" id="eName" maxlength="20" data-enter="endEdit('name')" oninput="onNameInput()" onblur="endEdit('name')"><div class="name-err" id="eNameErr"></div></div>
   <div class="created-at" id="eCreated"></div>
   <div id="eRemoteOnly1">
   <label for="eUrl">上报 URL</label>
-  <div class="urlrow"><input type="text" id="eUrl" readonly onfocus="this.select()" onclick="this.select()"><button class="iconbtn" onclick="copyText(document.getElementById('eUrl').value)" data-tip="复制" aria-label="复制"><i data-lucide="copy"></i></button><button class="iconbtn" onclick="resetUrl()" data-tip="重设" aria-label="重设"><i data-lucide="refresh-cw"></i></button></div>
+  <div class="urlrow"><input type="text" id="eUrl" readonly onfocus="this.select()" onclick="this.select()"><button class="iconbtn" onclick="copyText(document.getElementById('eUrl').value)" data-tip="复制 URL" aria-label="复制 URL"><i data-lucide="copy"></i></button><button class="iconbtn" onclick="resetUrl()" data-tip="重设设备 ID（旧 ID 立即失效，需重新生成心跳脚本）" aria-label="重设设备 ID"><i data-lucide="refresh-cw"></i></button></div>
   </div>
-  <label for="eDesc">设备描述</label>
-  <div class="desc-wrap"><input type="text" id="eDesc" maxlength="100" placeholder="例如：办公室文件服务器" data-enter="saveSettings(true)" oninput="onDescInput()" onblur="saveDescOnBlur()"><span class="desc-count" id="eDescCount">0/100</span></div>
-  <div id="eRemoteOnly2">
-  <label for="ePeriod">Period（秒）<span class="lhint">期望心跳间隔</span></label><input type="number" id="ePeriod" min="10" data-enter="saveSettings(true)">
-  <label for="eGrace">Grace（秒）<span class="lhint">宽限期，超过 Period+Grace 判离线</span></label><input type="number" id="eGrace" min="0" data-enter="saveSettings(true)">
+  <label>设备描述</label>
+  <div class="inline-field" id="eDescView" onclick="beginEdit('desc')"><span id="eDescText"></span><i data-lucide="pencil" aria-hidden="true"></i></div>
+  <div class="inline-edit" id="eDescEdit" style="display:none"><div class="desc-wrap"><input type="text" id="eDesc" maxlength="100" placeholder="例如：办公室文件服务器" data-enter="endEdit('desc')" oninput="onDescInput()" onblur="endEdit('desc')"><span class="desc-count" id="eDescCount">0/100</span></div></div>
+  <div id="eRemoteOnly2" class="twocol">
+    <div><label for="ePeriod">Period（秒）</label><input type="number" id="ePeriod" min="10" data-enter="saveSettings(true)"><div class="lhint">期望心跳间隔</div></div>
+    <div><label for="eGrace">Grace（秒）</label><input type="number" id="eGrace" min="0" data-enter="saveSettings(true)"><div class="lhint">超过 Period+Grace 判离线</div></div>
   </div>
   <label id="eTagsLabel">标签 <span class="lhint" id="eTagCount">0/10</span></label>
   <div class="tagpicker" id="eTagsSel" style="margin-bottom:6px;padding-bottom:6px;border-bottom:1px solid var(--line)"></div>
   <div class="tagsearch"><input type="text" id="eTagSearch" placeholder="输入文字检索标签，按 Tab 填充" oninput="onTagSearch()" onkeydown="onTagSearchKey(event)" autocomplete="off" spellcheck="false"><span class="tag-hint" id="eTagHint" aria-live="polite"></span></div>
   <div class="tagpicker" id="eTags"></div>
   <div id="eRemoteOnly3" class="hb-wrap">
-  <div class="hb-box collapsed" id="eHbBox">
-    <div class="hb-head" onclick="toggleHbBox()" role="button" tabindex="0" aria-expanded="false" aria-controls="eHbBody" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();toggleHbBox();}">
-      <span class="hb-title">自动生成心跳任务</span>
-      <span class="hb-right"><span class="hb-sub" id="eHbSub">点击展开</span><i data-lucide="chevron-up" class="hb-arrow" aria-hidden="true"></i></span>
+  <div class="hb-box" id="eHbBox">
+    <div class="hb-head">
+      <span class="hb-title" id="eHbTitle">心跳任务脚本</span>
+      <span class="hb-right"><button class="iconbtn" type="button" onclick="copyHeartbeatScript()" data-tip="复制脚本" aria-label="复制脚本"><i data-lucide="copy"></i></button></span>
     </div>
     <div class="hb-body" id="eHbBody">
-      <div class="hb-desc" id="eHbDesc"></div>
-      <div class="hb-osrow"><label for="eHbOs">操作系统</label><select id="eHbOs" onchange="renderHeartbeatScript()"></select></div>
       <pre class="hb-code" id="eHbCode" tabindex="0"></pre>
-      <div class="hb-actions">
-        <button class="btn sm" type="button" onclick="copyHeartbeatScript()"><i data-lucide="copy" aria-hidden="true"></i><span>复制脚本</span></button>
-        <button class="btn ghost sm" type="button" onclick="downloadHeartbeatScript()"><i data-lucide="download" aria-hidden="true"></i><span>下载脚本</span></button>
-      </div>
+      <div class="hb-desc" id="eHbDesc"></div>
     </div>
   </div>
   </div>
@@ -1136,54 +1131,32 @@ function hbScript(os,url,period,grace,name){
     '# 删除任务：  crontab -l | grep -vF \''+url+'\' | crontab -; pkill -f pulsedeck-'+name+'.lock'
   ].join('\n');
 }
+var HB_TYPE={windows:'Windows PowerShell 脚本',linux:'Linux cron 定时任务',macos:'macOS launchd 脚本'};
 function hbDesc(os,period){
   var p=Math.max(10,parseInt(period,10)||60);
-  if(os==='windows')return '复制到 PowerShell 执行即可，任务会每 '+p+' 秒上报一次心跳。';
-  if(os==='macos')return '复制到终端执行即可，任务会每 '+p+' 秒上报一次心跳（登录后自动启动）。';
-  if(p%60===0)return '复制到终端执行即可，任务会每 '+p+' 秒上报一次心跳。';
-  return '复制到终端执行即可，任务会每 '+p+' 秒上报一次心跳（由 flock 单实例循环实现，重复执行不会叠加进程）。';
-}
-function toggleHbBox(force){
-  var box=$('#eHbBox');if(!box)return;
-  // force 表示「是否展开」
-  var expand=(typeof force==='boolean')?force:box.classList.contains('collapsed');
-  box.classList.toggle('collapsed',!expand);
-  var h=box.querySelector('.hb-head');
-  if(h)h.setAttribute('aria-expanded',expand?'true':'false');
-  var sub=$('#eHbSub');if(sub)sub.textContent=expand?'点击收起':'点击展开';
-  if(expand)renderHeartbeatScript();
+  if(os==='windows')return '点击右上角复制，在目标 Windows 设备上以管理员身份运行 PowerShell 粘贴执行；任务以 SYSTEM 运行，开机未登录也会每 '+p+' 秒自动上报，全程无黑窗。';
+  if(os==='macos')return '点击右上角复制，在目标 Mac 上打开终端粘贴执行；任务会每 '+p+' 秒自动上报，登录后自动启动。';
+  if(p%60===0)return '点击右上角复制，在目标 Linux 设备上打开终端粘贴执行；任务会每 '+p+' 秒自动上报，开机即生效，重复执行不会产生重复任务。';
+  return '点击右上角复制，在目标 Linux 设备上打开终端粘贴执行；'+p+' 秒无法用 cron 直接表达，由 flock 单实例循环实现，开机即生效，重复执行不会叠加进程。';
 }
 function renderHeartbeatScript(){
   var d=DATA&&DATA.devices?DATA.devices.find(function(x){return x.token===EDIT_TOKEN;}):null;
-  var os=$('#eHbOs')?$('#eHbOs').value:'windows';
-  // 取表单当前值：改了名称 / URL / Period / Grace 后脚本实时跟着变
+  var os=d?hbGuessOs(d):'windows';
   var url=$('#eUrl')?$('#eUrl').value:'';
-  var ne=$('#eName'),nm=(ne&&ne.value.trim())?ne.value.trim():(d?d.name:'device');
   var pe=$('#ePeriod'),gr=$('#eGrace');
   var period=pe&&parseInt(pe.value,10)>=10?parseInt(pe.value,10):(d?d.period:60);
   var grace=gr&&parseInt(gr.value,10)>=0?parseInt(gr.value,10):(d?d.grace:90);
-  // 标识统一用设备 token，与设备名解耦：改名后脚本文件名/任务名/URL 都不变
   var id=d?d.token:'device';
+  var title=$('#eHbTitle');if(title)title.textContent='心跳任务脚本 · '+(HB_TYPE[os]||os);
   var c=$('#eHbCode');if(c)c.textContent=hbScript(os,url,period,grace,id);
   var t=$('#eHbDesc');if(t)t.textContent=hbDesc(os,period);
 }
 document.addEventListener('input',function(e){
   var id=e.target&&e.target.id;
-  if(id==='eName'||id==='ePeriod'||id==='eGrace'||id==='eUrl')renderHeartbeatScript();
+  if(id==='ePeriod'||id==='eGrace'||id==='eUrl')renderHeartbeatScript();
 },true);
 function copyHeartbeatScript(){
   var c=$('#eHbCode');if(c&&c.textContent)copyText(c.textContent);
-}
-function downloadHeartbeatScript(){
-  var c=$('#eHbCode');if(!c||!c.textContent)return;
-  var os=$('#eHbOs')?$('#eHbOs').value:'windows';
-  var d=DATA&&DATA.devices?DATA.devices.find(function(x){return x.token===EDIT_TOKEN;}):null;
-  var ext=os==='windows'?'.ps1':(os==='macos'?'.sh':'.sh');
-  var a=document.createElement('a');
-  a.href='data:text/plain;charset=utf-8,'+encodeURIComponent(c.textContent);
-  a.download='pulsedeck-'+(d?d.name:'device')+ext;
-  document.body.appendChild(a);a.click();document.body.removeChild(a);
-  toast('已下载脚本');
 }
 function osIcon(t){var id=OS_ICON[t]||'os-default';
   return '<span class="os-ic" aria-hidden="true"><svg viewBox="0 0 24 24"><use href="#'+id+'"></use></svg></span>';}
@@ -1614,7 +1587,7 @@ function toggleTag(t){
     if(SEL_TAGS.length>=10){toast('最多 10 个标签');return;}
     SEL_TAGS.push(t);
   }
-  renderTags();
+  renderTags();renderHeartbeatScript();
 }
 const BARK_SOUNDS=['mute','silence','alarm','anticipate','bell','birdsong','bloom','calypso','chime','choo','descent','electronic','fanfare','glass','gotosleep','healthnotification','horn','ladder','mailsent','minuet','multiwayinvitation','newmail','newsflash','noir','paymentsuccess','shake','sherwoodforest','spell','suspense','telegraph','tiptoes','typewriters','update'];
 function soundOptions(){var cur=(CFG&&CFG.bark_sound)||'';return '<option value=""'+(cur?'':' selected')+'>跟随 App 默认</option>'+BARK_SOUNDS.map(function(s){return '<option value="'+s+'"'+(cur===s?' selected':'')+'>'+s+'</option>';}).join('');}
@@ -1732,6 +1705,26 @@ function onDescInput(){
 }
 /* 设备描述无副作用，失焦即保存，不必点「保存并关闭」。
    保存后同步 DATA，避免再次打开弹窗读到旧值，也避免脏判断误判。 */
+function syncEditView(){
+  var d=DATA&&DATA.devices?DATA.devices.find(function(x){return x.token===EDIT_TOKEN;}):null;
+  var nt=$('#eNameText');if(nt&&d){nt.textContent=d.name;nt.classList.remove('empty');}
+  var dt=$('#eDescText');if(dt&&d){var s=d.description||'';dt.textContent=s||'点击填写设备描述';dt.classList.toggle('empty',!s);}
+}
+function beginEdit(kind){
+  var view=$('#'+(kind==='name'?'eNameView':'eDescView')),edit=$('#'+(kind==='name'?'eNameEdit':'eDescEdit'));
+  var inp=$('#'+(kind==='name'?'eName':'eDesc'));
+  if(!view||!edit||!inp)return;
+  view.style.display='none';edit.style.display='';
+  if(kind==='desc'){onDescInput();}
+  try{inp.focus();inp.select();}catch(e){}
+}
+function endEdit(kind){
+  var view=$('#'+(kind==='name'?'eNameView':'eDescView')),edit=$('#'+(kind==='name'?'eNameEdit':'eDescEdit'));
+  if(!view||!edit||edit.style.display==='none')return;
+  if(kind==='name')saveNameOnBlur();else saveDescOnBlur();
+  view.style.display='';edit.style.display='none';
+  syncEditView();
+}
 async function saveDescOnBlur(){
   if(!AUTH||!EDIT_TOKEN||!DATA)return;
   var d=DATA.devices.find(function(x){return x.token===EDIT_TOKEN;});
@@ -1741,7 +1734,7 @@ async function saveDescOnBlur(){
   try{
     var r=await api('/api/description',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({token:EDIT_TOKEN,description:desc})});
     var j=await r.json();
-    if(j.ok){d.description=desc;toast('描述已保存');}
+    if(j.ok){d.description=desc;toast('描述已保存');syncEditView();}
     else toast(j.error||'描述保存失败');
   }catch(e){toast('描述保存失败：网络错误');}
 }
@@ -1765,7 +1758,7 @@ async function saveNameOnBlur(){
   try{
     var r=await api('/api/rename',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({token:EDIT_TOKEN,name:nm})});
     var j=await r.json();
-    if(j.ok){d.name=nm;toast('名称已保存');renderHeartbeatScript();}
+    if(j.ok){d.name=nm;toast('名称已保存');syncEditView();renderHeartbeatScript();}
     else $('#eNameErr').textContent=j.error||'名称保存失败';
   }catch(e){$('#eNameErr').textContent='名称保存失败：网络错误';}
 }
@@ -1791,22 +1784,22 @@ function openEdit(token){
   if(!AUTH||!DATA){showLogin();return;}
   var d=DATA.devices.find(function(x){return x.token===token;});if(!d)return;
   EDIT_TOKEN=token;SEL_TAGS=(d.tags||[]).slice();
-  $('#editName').textContent='ID: '+d.token;
+  $('#editName').innerHTML='ID: <span class="dev-id">'+d.token+'</span>';
   $('#eName').value=d.name;
-  var osSel=$('#eHbOs');
-  if(osSel){osSel.innerHTML=HB_OS_OPTS.map(function(o){return '<option value="'+o[0]+'">'+(o[0]===hbGuessOs(d)?'':'')+o[1]+'</option>';}).join('');osSel.value=hbGuessOs(d);}
+  $('#eNameView').style.display='';$('#eNameEdit').style.display='none';
+  $('#eDescView').style.display='';$('#eDescEdit').style.display='none';
+  $('#eDesc').value=d.description||'';onDescInput();syncEditView();
   var hb=$('#eRemoteOnly3');if(hb)hb.style.display=d.is_local?'none':'';
-  toggleHbBox(false);
   var ro1=$('#eRemoteOnly1'),ro2=$('#eRemoteOnly2'),del=$('#eDeleteBtn'),hb=$('#eHideBtn');
   if(ro1)ro1.style.display=d.is_local?'none':'';
   if(ro2)ro2.style.display=d.is_local?'none':'';
   if(del)del.style.display=d.is_local?'none':'';
   if(hb)hb.style.display=d.is_local?'':'none';
   $('#eCreated').textContent=d.created_at?'添加于 '+fmtTime(d.created_at):'';
-  $('#eUrl').value=reportUrl(d);$('#eDesc').value=d.description||'';onDescInput();
+  $('#eUrl').value=reportUrl(d);
   $('#ePeriod').value=d.period;$('#eGrace').value=d.grace;$('#eErr').textContent='';$('#eNameErr').textContent='';
   $('#eTagSearch').value='';
-  renderTags();openModal('editOverlay');
+  renderTags();renderHeartbeatScript();openModal('editOverlay');
 }
 async function saveSettings(keepOpen){
   var d=DATA.devices.find(function(x){return x.token===EDIT_TOKEN;});
@@ -1845,10 +1838,10 @@ async function saveSettings(keepOpen){
 }
 function renderHeartbeatScriptSoon(){setTimeout(renderHeartbeatScript,60);}
 async function resetUrl(){
-  if(!await askConfirm('重设上报 URL','重设后旧 URL 立即失效，已配置在设备上的定时任务需同步更新。确定继续？','确认重设',{danger:true}))return;
+  if(!await askConfirm('重设设备 ID','重设后设备 ID 与上报 URL 立即失效，旧心跳脚本会停止上报。必须在目标设备上重新复制执行下方心跳脚本。确定继续？','确认重设 ID',{danger:true}))return;
   var r=await api('/api/reset-token',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({token:EDIT_TOKEN})});
   var j=await r.json();
-  if(j.ok){EDIT_TOKEN=j.token;var d=DATA.devices.find(function(x){return x.token===j.token;});$('#eUrl').value=d?reportUrl(d):'';toast('已生成新 URL');renderHeartbeatScript();await load();}
+  if(j.ok){EDIT_TOKEN=j.token;var d=DATA.devices.find(function(x){return x.token===j.token;});$('#eUrl').value=d?reportUrl(d):'';$('#editName').innerHTML='ID: <span class="dev-id">'+EDIT_TOKEN+'</span>';toast('已生成新设备 ID');renderHeartbeatScript();await load();}
   else toast(j.error||'失败');
 }
 async function hideLocal(){  var r=await api('/api/hide',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({token:EDIT_TOKEN,hidden:true})});

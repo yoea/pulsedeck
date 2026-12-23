@@ -39,7 +39,7 @@ PAGE = r"""<!DOCTYPE html>
 (function(){
 var SCHEMES=[
 {id:"apple",name:"默认（Apple）",pal:["#1c1c1e","#ff3b30","#34c759","#ffcc00","#007aff","#af52de","#32ade6","#f2f2f7","#8e8e93","#ff6961","#30d158","#ffd60a","#0a84ff","#bf5af2","#64d2ff","#ffffff"],preset:{light:{bg:"#f2f2f7",card:"#ffffff",ink:"#1c1c1e",sub:"#6e6e73",line:"#e3e3e8",blue:"#007aff",green:"#34c759",red:"#ff3b30",orange:"#ff9500",tlUp:"#2ed8a0",tlDown:"#ff6f91",greenBg:"rgba(52,199,89,.12)",redBg:"rgba(255,59,48,.11)",orangeBg:"rgba(255,149,0,.13)",blueBg:"rgba(0,122,255,.10)",onAccent:"#ffffff",hatch:"rgba(0,0,0,.16)"},dark:{bg:"#181818",card:"#252526",ink:"#f5f5f7",sub:"#9d9d9d",line:"#3c3c3c",blue:"#0a84ff",green:"#30d158",red:"#ff453a",orange:"#ff9f0a",tlUp:"#3be3ae",tlDown:"#ff7d9c",greenBg:"rgba(48,209,88,.15)",redBg:"rgba(255,69,58,.15)",orangeBg:"rgba(255,159,10,.15)",blueBg:"rgba(10,132,255,.16)",onAccent:"#ffffff",hatch:"rgba(255,255,255,.34)"}}},
-{id:"dark",name:"Dark+",bg:"#1e1e1e",fg:"#cccccc",pal:["#000000","#cd3131","#0dbc79","#e5e510","#2472c8","#bc3fbc","#11a8cd","#e5e5e5","#666666","#f14c4c","#23d18b","#f5f543","#3b8eea","#d670d6","#29b8db","#e5e5e5"]},
+{id:"black",name:"Black",preset:{light:{bg:"#000000",card:"#1c1c1c",ink:"#ffffff",sub:"#a3a3a3",line:"#404040",blue:"#ffffff",green:"#ffffff",red:"#bdbdbd",orange:"#d4d4d4",tlUp:"#ffffff",tlDown:"#000000",greenBg:"rgba(255,255,255,.16)",redBg:"rgba(189,189,189,.18)",orangeBg:"rgba(212,212,212,.18)",blueBg:"rgba(255,255,255,.14)",onAccent:"#000000",hatch:"rgba(255,255,255,.45)"},dark:{bg:"#000000",card:"#1c1c1c",ink:"#ffffff",sub:"#a3a3a3",line:"#404040",blue:"#ffffff",green:"#ffffff",red:"#bdbdbd",orange:"#d4d4d4",tlUp:"#ffffff",tlDown:"#000000",greenBg:"rgba(255,255,255,.16)",redBg:"rgba(189,189,189,.18)",orangeBg:"rgba(212,212,212,.18)",blueBg:"rgba(255,255,255,.14)",onAccent:"#000000",hatch:"rgba(255,255,255,.45)"}}},
 {id:"dimidium",name:"Dimidium",bg:"#141414",fg:"#BAB7B6",pal:["#000000","#CF494C","#60B442","#DB9C11","#0575D8","#AF5ED2","#1DB6BB","#BAB7B6","#817E7E","#FF643B","#37E57B","#FCCD1A","#688DFD","#ED6FE9","#32E0FB","#DEE3E4"]},
 {id:"one-half-dark",name:"One Half Dark",bg:"#282C34",fg:"#DCDFE4",pal:["#282C34","#E06C75","#98C379","#E5C07B","#61AFEF","#C678DD","#56B6C2","#DCDFE4","#5A6374","#E06C75","#98C379","#E5C07B","#61AFEF","#C678DD","#56B6C2","#DCDFE4"]},
 {id:"solarized-dark",name:"Solarized Dark",bg:"#002B36",fg:"#839496",pal:["#002B36","#DC322F","#859900","#B58900","#268BD2","#D33682","#2AA198","#EEE8D5","#073642","#CB4B16","#586E75","#657B83","#839496","#6C71C4","#93A1A1","#FDF6E3"]},
@@ -109,6 +109,20 @@ function hslHex(h,s,l){
   return r2h([f(0)*255,f(8)*255,f(4)*255]);
 }
 function tagColors(sc,v,m){
+  if(sc&&sc.id==='black'){
+    var grades=[
+      {bg:'#000000',fg:'#ffffff',bd:'#737373'},
+      {bg:'#262626',fg:'#ffffff',bd:'#8a8a8a'},
+      {bg:'#3d3d3d',fg:'#ffffff',bd:'#a3a3a3'},
+      {bg:'#e5e5e5',fg:'#000000',bd:'#ffffff'},
+      {bg:'#bfbfbf',fg:'#000000',bd:'#e5e5e5'},
+      {bg:'#ffffff',fg:'#000000',bd:'#ffffff'}
+    ];
+    var out={};
+    TAG_HUES.forEach(function(h,i){out['h'+i]=grades[i%grades.length];});
+    out.neutral={bg:'#262626',fg:'#ffffff',bd:'#666666'};
+    return out;
+  }
   var dark=(m==='dark');
   // 饱和度/亮度：浅色模式用偏亮的底 + 深的字；深色模式反过来
   var mk=function(h){
@@ -122,10 +136,10 @@ function tagColors(sc,v,m){
   out.neutral={bg:mix(v.card,v.sub,dark?0.22:0.14),fg:v.ink,bd:mix(v.card,v.sub,dark?0.40:0.28)};
   return out;
 }
-var CUR={sc:SCHEMES[0],v:null,m:'light',tags:[],light:'apple',dark:'dark'};
+var CUR={sc:SCHEMES[0],v:null,m:'light',tags:[],light:'apple',dark:'black'};
 var SIB={};
 function readPair(){
-  var p={light:'apple',dark:'dark'},raw=null;
+  var p={light:'apple',dark:'black'},raw=null;
   try{raw=localStorage.getItem('pd_scheme_pair');}catch(e){}
   if(raw){
     try{
@@ -148,7 +162,7 @@ function readPair(){
 function savePair(p){try{localStorage.setItem('pd_scheme_pair',JSON.stringify(p));localStorage.removeItem('pd_scheme');}catch(e){}}
 function apply(){
   var m=mode(),p=readPair(),sc=byId(m==='dark'?p.dark:p.light);
-  if(!sc.preset&&nativeMode(sc)!==m)sc=byId(m==='dark'?'dark':'apple');
+  if(!sc.preset&&nativeMode(sc)!==m)sc=byId(m==='dark'?'black':'apple');
   var v=vars(sc,m),st=document.documentElement.style;
   for(var k in KEY)st.setProperty(KEY[k],v[k]);
   document.documentElement.setAttribute('data-scheme',sc.id);

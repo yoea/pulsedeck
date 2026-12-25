@@ -1894,7 +1894,7 @@ async function saveDescOnBlur(){
   try{
     var r=await api('/api/description',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({token:EDIT_TOKEN,description:desc})});
     var j=await r.json();
-    if(j.ok){d.description=desc;toast('描述已保存');syncEditView();}
+    if(j.ok){d.description=desc;toast('描述已保存');syncEditView();render();}
     else toast(j.error||'描述保存失败');
   }catch(e){toast('描述保存失败：网络错误');}
 }
@@ -1918,7 +1918,7 @@ async function saveNameOnBlur(){
   try{
     var r=await api('/api/rename',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({token:EDIT_TOKEN,name:nm})});
     var j=await r.json();
-    if(j.ok){d.name=nm;toast('名称已保存');syncEditView();renderHeartbeatScript();}
+    if(j.ok){d.name=nm;toast('名称已保存');syncEditView();renderHeartbeatScript();render();}
     else $('#eNameErr').textContent=j.error||'名称保存失败';
   }catch(e){$('#eNameErr').textContent='名称保存失败：网络错误';}
 }

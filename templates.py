@@ -183,9 +183,9 @@ var TAG_RULES=[
   ['web',['http','https','web','api','nginx','网关','frp','frps','frpc','内网穿透','vpn','wireguard'],11],
   ['city',['昆明','北京','上海','广州','深圳','杭州','成都','武汉','西安','南京','重庆','天津','苏州','长沙','郑州','青岛','大连','厦门','济南','福州','合肥'],3],
   ['place',['办公室','家','家里','公司','书房','卧室','客厅','宿舍','机房','idc','公网','内网','局域网','外网','互联网','wan','lan'],12],
-  ['cpu',['intel','amd','arm','arm64','x86','nvidia','gpu','cpu','内存','硬盘','ssd','nvme'],11],
+  ['cpu',['intel','amd','arm','arm64','x86','nvidia','gpu','cpu','amlogic','内存','硬盘','ssd','nvme'],11],
   ['perf',['高性能','低性能','中性能'],3],
-  ['form',['台式机','笔记本','小主机','服务器','主机','nas','显示器','有线','无线','wifi'],5],
+  ['form',['台式机','笔记本','小主机','服务器','主机','nas','显示器','音箱','有线网','无线网','有线','无线','wifi'],5],
   ['cloud',['腾讯云','阿里云','aws','azure','gcp','华为云','天翼云','cvm','ecs','vps','云','云主机','腾讯','阿里'],13],
   ['role',['数据库','mysql','postgresql','redis','docker','k8s','kubernetes','存储','备份','监控','下载','影音','游戏','办公','开发','测试','生产','准生产'],6]
 ];
@@ -1638,13 +1638,13 @@ document.addEventListener('keydown',function(e){
 });
 const TAG_GROUPS=[
   ['低性能','中性能','高性能'],
-  ['Windows','Linux','TencentOS','Armbian','macOS','Android'],
-  ['台式机','笔记本','服务器','小主机'],
+  ['Windows','Linux','TencentOS','Armbian','OpenWrt','macOS','Android'],
+  ['台式机','笔记本','服务器','小主机','音箱'],
   ['公网','局域网'],
   ['昆明','嘉兴','大理','办公室'],
   ['ECS','CVM'],
-  ['ARM','Intel','AMD'],
-  ['无线','有线'],
+  ['ARM','Intel','AMD','Amlogic'],
+  ['无线网','有线网'],
   ['开发机','测试机','生产机','备用机']
 ];
 function tagDisabled(t){

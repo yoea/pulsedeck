@@ -269,11 +269,13 @@ class Store:
 
     def close_open_event(self, token, end_ts, kind="down"):
         """关闭所有未结束的指定类型事件，填入时长，返回最后一条的时长（秒）。"""
+        kinds = ("up", "register") if kind == "up" else (kind,)
         conn = self._conn()
         try:
+            qs = ",".join("?" for _ in kinds)
             rows = conn.execute(
-                "SELECT id, ts FROM events WHERE token=? AND kind=? AND duration IS NULL "
-                "ORDER BY ts ASC", (token, kind)).fetchall()
+                "SELECT id, ts FROM events WHERE token=? AND kind IN (%s) AND duration IS NULL "
+                "ORDER BY ts ASC" % qs, (token,) + kinds).fetchall()
             last = None
             for row in rows:
                 dur = max(0, end_ts - row["ts"])
@@ -320,8 +322,10 @@ class Store:
                 d = max(0, ts - row["ts"])
                 conn.execute("UPDATE events SET duration=? WHERE id=?", (d, row["id"]))
                 dur = d
-            conn.execute("INSERT INTO events(token, kind, ts, duration) VALUES(?, 'up', ?, NULL)",
-                         (token, ts))
+            has_any = conn.execute("SELECT 1 FROM events WHERE token=? LIMIT 1", (token,)).fetchone()
+            kind = "register" if not has_any else "up"
+            conn.execute("INSERT INTO events(token, kind, ts, duration) VALUES(?, ?, ?, NULL)",
+                         (token, kind, ts))
             conn.commit()
             return dur
         finally:
@@ -332,7 +336,7 @@ class Store:
         conn = self._conn()
         try:
             row = conn.execute(
-                "SELECT 1 FROM events WHERE token=? AND kind IN ('up','down') LIMIT 1",
+                "SELECT 1 FROM events WHERE token=? AND kind IN ('up','down','register') LIMIT 1",
                 (token,)).fetchone()
             return row is not None
         finally:

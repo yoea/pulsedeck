@@ -1292,12 +1292,13 @@ function render(){
     var bars='<div class="nohistory">暂无动态</div>';
     if(evs.length){
       bars='<div class="bars">'+evs.map(function(e,i){
-        var isUp=(e.kind==='up'); var old=(i>0);
+        var isUp=(e.kind==='up'||e.kind==='register'); var old=(i>0);
+        var evLabel=(e.kind==='register')?'注册':(isUp?'上线':'离线');
         var durTxt = fmtDurFull(e.duration!=null ? e.duration : Date.now()/1000-e.ts);
         var cls='bar '+(isUp?'up':'down')+(old?' old':'')+(i>=2?' e2':'')+(i>=3?' e3':'');
         var dcls='d'+(e.duration==null?' ongoing tick':'');
         var attr=e.duration==null?' data-ts="'+e.ts+'"':'';
-        return'<div class="'+cls+'" aria-label="'+fmtTime(e.ts)+' '+(isUp?'上线':'离线')+' '+durTxt+'"><span class="dot '+(isUp?'up':'down')+'" aria-hidden="true"></span><span class="t">'+fmtTime(e.ts)+'</span><span class="ev">'+(isUp?'上线':'离线')+'</span><span class="'+dcls+'"'+attr+'>'+durTxt+'</span></div>';
+        return'<div class="'+cls+'" aria-label="'+fmtTime(e.ts)+' '+evLabel+' '+durTxt+'"><span class="dot '+(isUp?'up':'down')+'" aria-hidden="true"></span><span class="t">'+fmtTime(e.ts)+'</span><span class="ev">'+evLabel+'</span><span class="'+dcls+'"'+attr+'>'+durTxt+'</span></div>';
       }).join('')+'</div>';
     }else if(d.baseline&&d.baseline.ts){
       var bUp=d.baseline.kind==='up', bDur=fmtDurFull(Date.now()/1000-d.baseline.ts);
@@ -1827,7 +1828,6 @@ async function openHistory(token){
 }
 function renderHistory(){
   var all=HIST.all;
-  var firstTs=all.length?all[0].ts:null;
   var days={}; all.forEach(function(e){var k=histKey(e.ts);(days[k]=days[k]||[]).push(e);});
   var mob=histIsMobile();
   var viewDays=mob?histWeekDays(HIST.wk):histMonthDays(HIST.mo);
@@ -1865,7 +1865,7 @@ function renderHistory(){
     var evs=days[HIST.selDay].slice().reverse();
     list.innerHTML='<div class="hist-day-title">'+HIST.selDay+'</div>'+evs.map(function(e){
       var isUp=(e.kind==='up');var dur=fmtDurFull(e.duration!=null?e.duration:Date.now()/1000-e.ts);
-      var label=(e.ts===firstTs)?'注册':(isUp?'上线':'离线');
+      var label=(e.kind==='register')?'注册':(isUp?'上线':'离线');
       return '<div class="bar '+(isUp?'up':'down')+'" style="font-size:12px"><span class="dot '+(isUp?'up':'down')+'"></span><span class="t">'+fmtTime(e.ts)+'</span><span class="ev">'+label+'</span><span class="d">'+dur+'</span></div>';
     }).join('');
   }else{
@@ -2259,7 +2259,7 @@ async function showSec(sec){
     var allDevs=(DATA&&DATA.devices)||[];
     var devCount=allDevs.length;
     var evCount=allDevs.reduce(function(n,d){return n+((d.events||[]).length);},0);
-    var upDevs=allDevs.filter(function(d){return (d.events||[]).some(function(e){return e.kind==='up';});}).length;
+    var upDevs=allDevs.filter(function(d){return (d.events||[]).some(function(e){return e.kind==='up'||e.kind==='register';});}).length;
     p.innerHTML='<p class="hint">管理设备与历史数据。</p>'+
       '<div class="set-group"><div class="sg-title">新增设备</div>'+
       '<div class="add-form">'+

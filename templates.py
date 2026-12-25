@@ -1816,6 +1816,7 @@ async function openHistory(token){
 }
 function renderHistory(){
   var all=HIST.all;
+  var firstTs=all.length?all[0].ts:null;
   var days={}; all.forEach(function(e){var k=histKey(e.ts);(days[k]=days[k]||[]).push(e);});
   var wkDays=histWeekDays(HIST.wk);
   var hasWeek=wkDays.some(function(k){return !!days[k];});
@@ -1843,7 +1844,8 @@ function renderHistory(){
     var evs=days[HIST.selDay].slice().reverse();
     list.innerHTML='<div class="hist-day-title">'+HIST.selDay+'</div>'+evs.map(function(e){
       var isUp=(e.kind==='up');var dur=fmtDurFull(e.duration!=null?e.duration:Date.now()/1000-e.ts);
-      return '<div class="bar '+(isUp?'up':'down')+'" style="font-size:12px"><span class="dot '+(isUp?'up':'down')+'"></span><span class="t">'+fmtTime(e.ts)+'</span><span class="ev">'+(isUp?'上线':'离线')+'</span><span class="d">'+dur+'</span></div>';
+      var label=(e.ts===firstTs)?'注册':(isUp?'上线':'离线');
+      return '<div class="bar '+(isUp?'up':'down')+'" style="font-size:12px"><span class="dot '+(isUp?'up':'down')+'"></span><span class="t">'+fmtTime(e.ts)+'</span><span class="ev">'+label+'</span><span class="d">'+dur+'</span></div>';
     }).join('');
   }else{
     list.innerHTML='<div class="hist-err">'+(all.length?'选择左侧有颜色的日期':'暂无动态记录')+'</div>';

@@ -251,6 +251,8 @@ window.PDS={SCHEMES:SCHEMES,apply:apply,setScheme:setScheme,tagStyle:tagStyle,na
 :root{color-scheme:light dark;--bg:#f2f2f7;--card:#fff;--ink:#1c1c1e;--sub:#6e6e73;--line:#e3e3e8;
 --blue:#007aff;--green:#34c759;--orange:#ff9500;--red:#ff3b30;--green-bg:rgba(52,199,89,.12);--red-bg:rgba(255,59,48,.11);--orange-bg:rgba(255,149,0,.13);--blue-bg:rgba(0,122,255,.10);
 --tl-up:#2ed8a0;--tl-down:#ff6f91}
+:root{--reg:var(--blue)}
+:root[data-scheme="black"]{--reg:#a3a3a3}
 :root[data-theme="light"]{color-scheme:light}
 @media(prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#181818;--card:#252526;--ink:#f5f5f7;--sub:#9d9d9d;--line:#3c3c3c;--blue:#0a84ff;--green:#30d158;--orange:#ff9f0a;--red:#ff453a;--green-bg:rgba(48,209,88,.15);--red-bg:rgba(255,69,58,.15);--orange-bg:rgba(255,159,10,.15);--blue-bg:rgba(10,132,255,.16);--tl-up:#3be3ae;--tl-down:#ff7d9c}}
 :root[data-theme="dark"]{color-scheme:dark;--bg:#181818;--card:#252526;--ink:#f5f5f7;--sub:#9d9d9d;--line:#3c3c3c;--blue:#0a84ff;--green:#30d158;--orange:#ff9f0a;--red:#ff453a;--green-bg:rgba(48,209,88,.15);--red-bg:rgba(255,69,58,.15);--orange-bg:rgba(255,159,10,.15);--blue-bg:rgba(10,132,255,.16);--tl-up:#3be3ae;--tl-down:#ff7d9c}
@@ -333,6 +335,7 @@ button:focus-visible{outline:2px solid var(--blue);outline-offset:2px}
 .tl-seg{position:absolute;top:0;bottom:0;min-width:1px}
 .tl-seg.up{background:var(--tl-up)}
 .tl-seg.down{background:var(--tl-down)}
+.tl-seg.register{background:var(--reg)}
 .tl-seg.unknown{background:var(--line)}
 .tl-seg.inferred{background-image:repeating-linear-gradient(135deg,var(--hatch) 0 4px,transparent 4px 8px)}
 .tl-legend{display:flex;justify-content:space-between;font-size:9.5px;color:var(--sub);margin-top:3px;opacity:.7}
@@ -387,16 +390,19 @@ button:focus-visible{outline:2px solid var(--blue);outline-offset:2px}
 .bar .dot{width:6px;height:6px;border-radius:50%;flex-shrink:0}
 .bar .dot.up{background:var(--green)}
 .bar .dot.down{background:var(--red)}
+.bar .dot.reg{background:var(--reg)}
 .bar .t{flex:0 0 auto;white-space:nowrap}
 .bar .ev{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;margin-left:2px}
 .bar .d{flex-shrink:0}
 .bar.up .ev{color:var(--green)}
 .bar.down .ev{color:var(--red)}
+.bar.reg .ev{color:var(--reg)}
 .bar .d.ongoing{color:var(--orange)}
 .bar.old{opacity:.45}
 .bar.old .ev{color:var(--sub)}
 .bar.old .dot.up{background:var(--green)}
 .bar.old .dot.down{background:var(--red)}
+.bar.old .dot.reg{background:var(--reg)}
 .nohistory{font-size:11px;color:var(--sub);opacity:.65;margin-top:auto}
 .card-foot{display:flex;justify-content:flex-end;align-items:center;gap:4px;margin-top:5px;flex-shrink:0}
 .card-head .iconbtn{width:28px;height:28px;background:transparent;margin-left:2px}
@@ -1292,13 +1298,14 @@ function render(){
     var bars='<div class="nohistory">暂无动态</div>';
     if(evs.length){
       bars='<div class="bars">'+evs.map(function(e,i){
-        var isUp=(e.kind==='up'||e.kind==='register'); var old=(i>0);
-        var evLabel=(e.kind==='register')?'注册':(isUp?'上线':'离线');
+        var isReg=(e.kind==='register'); var isUp=(e.kind==='up'||isReg); var old=(i>0);
+        var evLabel=isReg?'注册':(isUp?'上线':'离线');
+        var kc=isReg?'reg':(isUp?'up':'down');
         var durTxt = fmtDurFull(e.duration!=null ? e.duration : Date.now()/1000-e.ts);
-        var cls='bar '+(isUp?'up':'down')+(old?' old':'')+(i>=2?' e2':'')+(i>=3?' e3':'');
+        var cls='bar '+kc+(old?' old':'')+(i>=2?' e2':'')+(i>=3?' e3':'');
         var dcls='d'+(e.duration==null?' ongoing tick':'');
         var attr=e.duration==null?' data-ts="'+e.ts+'"':'';
-        return'<div class="'+cls+'" aria-label="'+fmtTime(e.ts)+' '+evLabel+' '+durTxt+'"><span class="dot '+(isUp?'up':'down')+'" aria-hidden="true"></span><span class="t">'+fmtTime(e.ts)+'</span><span class="ev">'+evLabel+'</span><span class="'+dcls+'"'+attr+'>'+durTxt+'</span></div>';
+        return'<div class="'+cls+'" aria-label="'+fmtTime(e.ts)+' '+evLabel+' '+durTxt+'"><span class="dot '+kc+'" aria-hidden="true"></span><span class="t">'+fmtTime(e.ts)+'</span><span class="ev">'+evLabel+'</span><span class="'+dcls+'"'+attr+'>'+durTxt+'</span></div>';
       }).join('')+'</div>';
     }else if(d.baseline&&d.baseline.ts){
       var bUp=d.baseline.kind==='up', bDur=fmtDurFull(Date.now()/1000-d.baseline.ts);
@@ -1864,9 +1871,11 @@ function renderHistory(){
   if(HIST.selDay&&days[HIST.selDay]){
     var evs=days[HIST.selDay].slice().reverse();
     list.innerHTML='<div class="hist-day-title">'+HIST.selDay+'</div>'+evs.map(function(e){
-      var isUp=(e.kind==='up');var dur=fmtDurFull(e.duration!=null?e.duration:Date.now()/1000-e.ts);
-      var label=(e.kind==='register')?'注册':(isUp?'上线':'离线');
-      return '<div class="bar '+(isUp?'up':'down')+'" style="font-size:12px"><span class="dot '+(isUp?'up':'down')+'"></span><span class="t">'+fmtTime(e.ts)+'</span><span class="ev">'+label+'</span><span class="d">'+dur+'</span></div>';
+      var isReg=(e.kind==='register'),isUp=(e.kind==='up'||isReg);
+      var kc=isReg?'reg':(isUp?'up':'down');
+      var dur=fmtDurFull(e.duration!=null?e.duration:Date.now()/1000-e.ts);
+      var label=isReg?'注册':(isUp?'上线':'离线');
+      return '<div class="bar '+kc+'" style="font-size:12px"><span class="dot '+kc+'"></span><span class="t">'+fmtTime(e.ts)+'</span><span class="ev">'+label+'</span><span class="d">'+dur+'</span></div>';
     }).join('');
   }else{
     list.innerHTML='<div class="hist-err">'+(all.length?'选择左侧有颜色的日期':'暂无动态记录')+'</div>';

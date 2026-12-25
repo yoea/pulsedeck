@@ -805,7 +805,7 @@ svg.lucide{width:15px;height:15px;stroke-width:2}
     <div class="ed-title">基本信息</div>
     <div class="ed-kv"><span class="ed-k">设备名称</span><div class="ed-v">
       <div class="inline-field" id="eNameView" onclick="beginEdit('name')"><span id="eNameText"></span><i data-lucide="pencil" aria-hidden="true"></i></div>
-      <div class="inline-edit" id="eNameEdit" style="display:none"><input type="text" id="eName" maxlength="20" data-enter="endEdit('name')" oninput="onNameInput()" onblur="endEdit('name')"><div class="name-err" id="eNameErr"></div></div>
+      <div class="inline-edit" id="eNameEdit" style="display:none"><input type="text" id="eName" maxlength="24" data-enter="endEdit('name')" oninput="onNameInput()" onblur="endEdit('name')"><div class="name-err" id="eNameErr"></div></div>
     </div></div>
     <div class="ed-kv"><span class="ed-k">设备描述</span><div class="ed-v">
       <div class="inline-field" id="eDescView" onclick="beginEdit('desc')"><span id="eDescText"></span><i data-lucide="pencil" aria-hidden="true"></i></div>
@@ -906,6 +906,8 @@ svg.lucide{width:15px;height:15px;stroke-width:2}
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 <script>
 const $=s=>document.querySelector(s);
+const NAME_RE=/^[\w\u4e00-\u9fff .()·-]{1,24}$/;
+function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});}
 let AUTH=localStorage.getItem('pd_token')||'';
 let DATA=null, EDIT_TOKEN='', CFG=null, SEL_TAGS=[];
 function api(path,opt){
@@ -1291,7 +1293,7 @@ function render(){
     var stDesc=(d.is_local?'服务运行中':(st==='up'?'设备在线':st==='down'?'设备离线':st==='late'?'心跳迟到':'尚未上报'));
     var stIcon=(d.is_local?'server':(st==='up'?'circle-check':st==='down'?'circle-x':st==='late'?'clock':'circle-help'));
     var folded=isFolded(d.token);
-    return'<article class="card'+(folded?' collapsed':'')+'" data-token="'+d.token+'" data-st="'+(d.is_local?'up':st)+'" role="article" aria-label="设备 '+d.name+'，状态 '+stDesc+'"><div class="card-head">'+osIcon(osOf(d))+'<span class="card-name" data-tip="编辑设备信息" onclick="openEdit(\''+d.token+'\')" role="button" aria-label="编辑 '+d.name+'">'+d.name+'</span><button class="card-fold" onclick="toggleFold(\''+d.token+'\')" data-tip="'+(folded?'展开':'折叠')+'" aria-expanded="'+(folded?'false':'true')+'" aria-label="'+(folded?'展开':'折叠')+' '+d.name+'"></button><button type="button" class="badge '+st+'" onclick="openHistory(\''+d.token+'\')" data-tip="'+stDesc+' · 点击查看全部动态" aria-label="'+d.name+' 状态：'+stDesc+'，点击查看全部动态"><i data-lucide="'+stIcon+'" aria-hidden="true"></i><span class="bt">'+stText+'</span></button></div><div class="tags" data-token="'+d.token+'">'+tags+'</div>'+cardTimelines(d,allEvs)+bars+cardFoot(d,i,devs.length)+'</article>';
+    return'<article class="card'+(folded?' collapsed':'')+'" data-token="'+d.token+'" data-st="'+(d.is_local?'up':st)+'" role="article" aria-label="设备 '+esc(d.name)+'，状态 '+stDesc+'"><div class="card-head">'+osIcon(osOf(d))+'<span class="card-name" data-tip="编辑设备信息" onclick="openEdit(\''+d.token+'\')" role="button" aria-label="编辑 '+esc(d.name)+'">'+esc(d.name)+'</span><button class="card-fold" onclick="toggleFold(\''+d.token+'\')" data-tip="'+(folded?'展开':'折叠')+'" aria-expanded="'+(folded?'false':'true')+'" aria-label="'+(folded?'展开':'折叠')+' '+esc(d.name)+'"></button><button type="button" class="badge '+st+'" onclick="openHistory(\''+d.token+'\')" data-tip="'+stDesc+' · 点击查看全部动态" aria-label="'+esc(d.name)+' 状态：'+stDesc+'，点击查看全部动态"><i data-lucide="'+stIcon+'" aria-hidden="true"></i><span class="bt">'+stText+'</span></button></div><div class="tags" data-token="'+d.token+'">'+tags+'</div>'+cardTimelines(d,allEvs)+bars+cardFoot(d,i,devs.length)+'</article>';
   }).join('');
   icons();
   document.querySelectorAll('#cards .tags').forEach(function(el){var v=keepTags[el.getAttribute('data-token')];if(v)el.scrollLeft=v;});
@@ -1353,7 +1355,7 @@ function sortedDevices(list){
 }
 function cardFoot(d,i,total){
   if(REORDER){
-    return '<div class="card-foot"><span class="drag-handle" aria-hidden="true"><i data-lucide="grip-vertical"></i></span><button class="iconbtn" onclick="pinDevice(\''+d.token+'\')" data-tip="置顶" aria-label="置顶 '+d.name+'"'+(i===0?' disabled':'')+'><i data-lucide="arrow-up-to-line" aria-hidden="true"></i></button></div>';
+    return '<div class="card-foot"><span class="drag-handle" aria-hidden="true"><i data-lucide="grip-vertical"></i></span><button class="iconbtn" onclick="pinDevice(\''+d.token+'\')" data-tip="置顶" aria-label="置顶 '+esc(d.name)+'"'+(i===0?' disabled':'')+'><i data-lucide="arrow-up-to-line" aria-hidden="true"></i></button></div>';
   }
   return '';
 }
@@ -1900,8 +1902,8 @@ function onNameInput(){
   var nm=$('#eName').value.trim();
   var err=$('#eNameErr');
   if(!nm){err.textContent='设备名称不能为空';return;}
-  if(!/^[A-Za-z0-9_-]{1,20}$/.test(nm)){
-    err.textContent='不支持此字符或格式，仅允许字母、数字、下划线、连字符（1-20 位）';
+  if(!NAME_RE.test(nm)){
+    err.textContent='1-24 位，支持中文、字母、数字、空格、点、括号、下划线、连字符';
   }else{
     err.textContent='';
   }
@@ -1912,7 +1914,7 @@ async function saveNameOnBlur(){
   var d=DATA.devices.find(function(x){return x.token===EDIT_TOKEN;});
   if(!d||d.is_local)return;
   var nm=$('#eName').value.trim();
-  if(!/^[A-Za-z0-9_-]{1,20}$/.test(nm)||nm===d.name)return;
+  if(!NAME_RE.test(nm)||nm===d.name)return;
   try{
     var r=await api('/api/rename',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({token:EDIT_TOKEN,name:nm})});
     var j=await r.json();
@@ -1927,7 +1929,7 @@ function renderNotifyList(){
   $('#swAll').checked=allOn; $('#swAll').indeterminate=!(allOn||allOff); $('#swAll').setAttribute('aria-checked', allOn?'true':(allOff?'false':'mixed'));
   box.innerHTML=DATA.devices.map(function(d){
     var on=(d.notify!==0);
-    return'<div class="set-row"><div><div class="k">'+d.name+'</div></div><label class="sw"><input type="checkbox" role="switch" aria-checked="'+(on?'true':'false')+'" aria-label="'+d.name+' 通知开关" '+(on?'checked':'')+' onchange="toggleNotify(\''+d.token+'\',this.checked)"><span class="sw-track"><span class="sw-thumb"></span></span></label></div>';
+    return'<div class="set-row"><div><div class="k">'+esc(d.name)+'</div></div><label class="sw"><input type="checkbox" role="switch" aria-checked="'+(on?'true':'false')+'" aria-label="'+esc(d.name)+' 通知开关" '+(on?'checked':'')+' onchange="toggleNotify(\''+d.token+'\',this.checked)"><span class="sw-track"><span class="sw-thumb"></span></span></label></div>';
   }).join('');
 }
 async function toggleNotify(token,enabled){
@@ -2020,8 +2022,8 @@ function openAddedDevice(){
 async function addDevice(){
   var el=$('#aName');if(!el)return;
   var name=el.value.trim();
-  if(!/^[A-Za-z0-9_-]{1,20}$/.test(name)){toast('设备名只能用字母、数字、- 和 _，1-20 位');return;}
-  var dup=(DATA&&DATA.devices||[]).some(function(d){return d.name.toLowerCase()===name.toLowerCase();});
+  if(!NAME_RE.test(name)){toast('设备名 1-24 位，支持中文、字母、数字、空格、点、括号、下划线、连字符');return;}
+  var dup=(DATA&&DATA.devices||[]).some(function(d){return d.name.trim().toLowerCase()===name.toLowerCase();});
   if(dup){toast('设备名「'+name+'」已存在，换一个');return;}
   LAST_ADDED=null;renderAddSuccess();
   var btn=$('#aSubmit');if(btn)btn.disabled=true;
@@ -2221,8 +2223,8 @@ async function showSec(sec){
     p.innerHTML='<p class="hint">管理设备与历史数据。</p>'+
       '<div class="set-group"><div class="sg-title">新增设备</div>'+
       '<div class="add-form">'+
-      '<div class="set-row"><div><div class="k">设备名称</div><div class="d">字母、数字、-、_ ，1-20 位</div></div>'+
-      '<div class="sNew-wrap"><input type="text" id="aName" maxlength="20" placeholder="如 Study-NAS" data-enter="addDevice()" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" name="pd-new-device"><button class="btn" id="aSubmit" onclick="addDevice()">新增</button></div></div>'+
+      '<div class="set-row"><div><div class="k">设备名称</div><div class="d">1-24 位，支持中文、字母、数字、空格、. () - _</div></div>'+
+      '<div class="sNew-wrap"><input type="text" id="aName" maxlength="24" placeholder="如 书房 NAS" data-enter="addDevice()" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" name="pd-new-device"><button class="btn" id="aSubmit" onclick="addDevice()">新增</button></div></div>'+
       '<div class="add-result" id="aResult" style="display:none"></div>'+
       '<div class="add-success" id="aSuccess" style="display:none">'+
         '<div class="add-success-head"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"></path><polyline points="22 4 12 14.01 9 11.01"></polyline></svg><span>新增成功</span></div>'+

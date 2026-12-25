@@ -342,7 +342,7 @@ class Store:
         """设备名是否已被占用（不区分大小写）。"""
         conn = self._conn()
         try:
-            row = conn.execute("SELECT 1 FROM devices WHERE LOWER(name)=LOWER(?) LIMIT 1", (name,)).fetchone()
+            row = conn.execute("SELECT 1 FROM devices WHERE LOWER(TRIM(name))=LOWER(TRIM(?)) LIMIT 1", (name,)).fetchone()
             return row is not None
         finally:
             conn.close()
@@ -350,7 +350,7 @@ class Store:
     def token_in_use_by_name(self, token, name):
         conn = self._conn()
         try:
-            row = conn.execute("SELECT 1 FROM devices WHERE name=? AND token<>?", (name, token)).fetchone()
+            row = conn.execute("SELECT 1 FROM devices WHERE LOWER(TRIM(name))=LOWER(TRIM(?)) AND token<>?", (name, token)).fetchone()
             return row is not None
         finally:
             conn.close()

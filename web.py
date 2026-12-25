@@ -234,7 +234,7 @@ class Handler(BaseHTTPRequestHandler):
             period = int(body.get("period") or DEFAULT_PERIOD)
             grace = int(body.get("grace") if body.get("grace") is not None else DEFAULT_GRACE)
             if not valid_name(name):
-                self._json(400, {"ok": False, "error": "设备名只能字母数字下划线连字符，1-20 位，不能中文"})
+                self._json(400, {"ok": False, "error": "设备名 1-24 位，支持中文、字母、数字、空格、点、括号、下划线、连字符，不支持 < > \" ' / \\ 等符号"})
                 return
             if self.store.name_exists(name):
                 self._json(400, {"ok": False, "error": "设备名已存在，请换一个"})
@@ -289,7 +289,7 @@ class Handler(BaseHTTPRequestHandler):
             token = body.get("token", "")
             name = body.get("name", "").strip()
             if not valid_name(name):
-                self._json(400, {"ok": False, "error": "设备名只能字母数字下划线连字符，1-20 位，不能中文"})
+                self._json(400, {"ok": False, "error": "设备名 1-24 位，支持中文、字母、数字、空格、点、括号、下划线、连字符，不支持 < > \" ' / \\ 等符号"})
                 return
             if self.store.token_in_use_by_name(token, name):
                 self._json(400, {"ok": False, "error": "设备名已存在"})

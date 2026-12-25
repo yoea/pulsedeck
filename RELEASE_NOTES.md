@@ -1,3 +1,7 @@
+## 3.6.19
+
+- 修复首次登录默认主题变成 Black：深色模式默认配色由 Black 改回 Apple（与浅色默认一致），Black 移到配色列表最后一位，仅手动选择时生效；已手动选过 Black 的用户不受影响
+
 ## 3.6.18
 
 - 安全加固：所有响应统一加 `X-Content-Type-Options: nosniff`、`X-Frame-Options: DENY`、`Referrer-Policy: no-referrer` 与严格 `Content-Security-Policy`

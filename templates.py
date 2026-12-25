@@ -39,7 +39,6 @@ PAGE = r"""<!DOCTYPE html>
 (function(){
 var SCHEMES=[
 {id:"apple",name:"默认（Apple）",pal:["#1c1c1e","#ff3b30","#34c759","#ffcc00","#007aff","#af52de","#32ade6","#f2f2f7","#8e8e93","#ff6961","#30d158","#ffd60a","#0a84ff","#bf5af2","#64d2ff","#ffffff"],preset:{light:{bg:"#f2f2f7",card:"#ffffff",ink:"#1c1c1e",sub:"#6e6e73",line:"#e3e3e8",blue:"#007aff",green:"#34c759",red:"#ff3b30",orange:"#ff9500",tlUp:"#2ed8a0",tlDown:"#ff6f91",greenBg:"rgba(52,199,89,.12)",redBg:"rgba(255,59,48,.11)",orangeBg:"rgba(255,149,0,.13)",blueBg:"rgba(0,122,255,.10)",onAccent:"#ffffff",hatch:"rgba(0,0,0,.16)"},dark:{bg:"#181818",card:"#252526",ink:"#f5f5f7",sub:"#9d9d9d",line:"#3c3c3c",blue:"#0a84ff",green:"#30d158",red:"#ff453a",orange:"#ff9f0a",tlUp:"#3be3ae",tlDown:"#ff7d9c",greenBg:"rgba(48,209,88,.15)",redBg:"rgba(255,69,58,.15)",orangeBg:"rgba(255,159,10,.15)",blueBg:"rgba(10,132,255,.16)",onAccent:"#ffffff",hatch:"rgba(255,255,255,.34)"}}},
-{id:"black",name:"Black",preset:{light:{bg:"#000000",card:"#1c1c1c",ink:"#ffffff",sub:"#a3a3a3",line:"#404040",blue:"#ffffff",green:"#ffffff",red:"#bdbdbd",orange:"#d4d4d4",tlUp:"#ffffff",tlDown:"#000000",greenBg:"rgba(255,255,255,.16)",redBg:"rgba(189,189,189,.18)",orangeBg:"rgba(212,212,212,.18)",blueBg:"rgba(255,255,255,.14)",onAccent:"#000000",hatch:"rgba(255,255,255,.45)"},dark:{bg:"#000000",card:"#1c1c1c",ink:"#ffffff",sub:"#a3a3a3",line:"#404040",blue:"#ffffff",green:"#ffffff",red:"#bdbdbd",orange:"#d4d4d4",tlUp:"#ffffff",tlDown:"#000000",greenBg:"rgba(255,255,255,.16)",redBg:"rgba(189,189,189,.18)",orangeBg:"rgba(212,212,212,.18)",blueBg:"rgba(255,255,255,.14)",onAccent:"#000000",hatch:"rgba(255,255,255,.45)"}}},
 {id:"dimidium",name:"Dimidium",bg:"#141414",fg:"#BAB7B6",pal:["#000000","#CF494C","#60B442","#DB9C11","#0575D8","#AF5ED2","#1DB6BB","#BAB7B6","#817E7E","#FF643B","#37E57B","#FCCD1A","#688DFD","#ED6FE9","#32E0FB","#DEE3E4"]},
 {id:"one-half-dark",name:"One Half Dark",bg:"#282C34",fg:"#DCDFE4",pal:["#282C34","#E06C75","#98C379","#E5C07B","#61AFEF","#C678DD","#56B6C2","#DCDFE4","#5A6374","#E06C75","#98C379","#E5C07B","#61AFEF","#C678DD","#56B6C2","#DCDFE4"]},
 {id:"solarized-dark",name:"Solarized Dark",bg:"#002B36",fg:"#839496",pal:["#002B36","#DC322F","#859900","#B58900","#268BD2","#D33682","#2AA198","#EEE8D5","#073642","#CB4B16","#586E75","#657B83","#839496","#6C71C4","#93A1A1","#FDF6E3"]},
@@ -47,6 +46,7 @@ var SCHEMES=[
 {id:"vintage",name:"Vintage",bg:"#000000",fg:"#C0C0C0",pal:["#000000","#800000","#008000","#808000","#000080","#800080","#008080","#C0C0C0","#808080","#FF0000","#00FF00","#FFFF00","#0000FF","#FF00FF","#00FFFF","#FFFFFF"]},
 {id:"amber-dusk",name:"琥珀暮橙",preset:{light:{"bg":"#fdf3e7","card":"#fffaf2","ink":"#3d2410","sub":"#8a6a48","line":"#ecd9bf","blue":"#c2410c","green":"#4d7c0f","red":"#b91c1c","orange":"#ea580c","tlUp":"#14b8a6","tlDown":"#f43f5e","greenBg":"rgba(77,124,15,.11)","redBg":"rgba(185,28,28,.10)","orangeBg":"rgba(234,88,12,.12)","blueBg":"rgba(194,65,12,.10)","onAccent":"#ffffff","hatch":"rgba(0,0,0,.16)"},dark:{"bg":"#241609","card":"#332313","ink":"#fcebd6","sub":"#b89371","line":"#4a3220","blue":"#fb923c","green":"#a3e635","red":"#f87171","orange":"#fbbf24","tlUp":"#2dd4bf","tlDown":"#fb7185","greenBg":"rgba(163,230,53,.15)","redBg":"rgba(248,113,113,.15)","orangeBg":"rgba(251,191,36,.15)","blueBg":"rgba(251,146,60,.16)","onAccent":"#1a0e04","hatch":"rgba(255,255,255,.34)"}}},
 {id:"violet-dawn",name:"紫罗兰晨曦",preset:{light:{"bg":"#f5f0fc","card":"#ffffff","ink":"#2e1c47","sub":"#7a6990","line":"#e2d8f0","blue":"#6d28d9","green":"#0f766e","red":"#be123c","orange":"#c2410c","tlUp":"#0d9488","tlDown":"#c026d3","greenBg":"rgba(15,118,110,.11)","redBg":"rgba(190,18,60,.10)","orangeBg":"rgba(194,65,12,.11)","blueBg":"rgba(109,40,217,.10)","onAccent":"#ffffff","hatch":"rgba(0,0,0,.16)"},dark:{"bg":"#180f28","card":"#251a38","ink":"#f0e6ff","sub":"#a492c0","line":"#3a2b52","blue":"#c084fc","green":"#4ade80","red":"#fb7185","orange":"#fbbf24","tlUp":"#4ade80","tlDown":"#f0abfc","greenBg":"rgba(74,222,128,.15)","redBg":"rgba(251,113,133,.15)","orangeBg":"rgba(251,191,36,.15)","blueBg":"rgba(192,132,252,.16)","onAccent":"#160b24","hatch":"rgba(255,255,255,.34)"}}},
+{id:"black",name:"Black",preset:{light:{bg:"#000000",card:"#1c1c1c",ink:"#ffffff",sub:"#a3a3a3",line:"#404040",blue:"#ffffff",green:"#ffffff",red:"#bdbdbd",orange:"#d4d4d4",tlUp:"#ffffff",tlDown:"#000000",greenBg:"rgba(255,255,255,.16)",redBg:"rgba(189,189,189,.18)",orangeBg:"rgba(212,212,212,.18)",blueBg:"rgba(255,255,255,.14)",onAccent:"#000000",hatch:"rgba(255,255,255,.45)"},dark:{bg:"#000000",card:"#1c1c1c",ink:"#ffffff",sub:"#a3a3a3",line:"#404040",blue:"#ffffff",green:"#ffffff",red:"#bdbdbd",orange:"#d4d4d4",tlUp:"#ffffff",tlDown:"#000000",greenBg:"rgba(255,255,255,.16)",redBg:"rgba(189,189,189,.18)",orangeBg:"rgba(212,212,212,.18)",blueBg:"rgba(255,255,255,.14)",onAccent:"#000000",hatch:"rgba(255,255,255,.45)"}}},
 ];
 function h2r(h){h=h.replace('#','');if(h.length===3)h=h[0]+h[0]+h[1]+h[1]+h[2]+h[2];return [parseInt(h.substr(0,2),16),parseInt(h.substr(2,2),16),parseInt(h.substr(4,2),16)];}
 function r2h(r){return '#'+r.map(function(v){v=Math.max(0,Math.min(255,Math.round(v)));var t=v.toString(16);return t.length<2?'0'+t:t;}).join('');}
@@ -136,10 +136,10 @@ function tagColors(sc,v,m){
   out.neutral={bg:mix(v.card,v.sub,dark?0.22:0.14),fg:v.ink,bd:mix(v.card,v.sub,dark?0.40:0.28)};
   return out;
 }
-var CUR={sc:SCHEMES[0],v:null,m:'light',tags:[],light:'apple',dark:'black'};
+var CUR={sc:SCHEMES[0],v:null,m:'light',tags:[],light:'apple',dark:'apple'};
 var SIB={};
 function readPair(){
-  var p={light:'apple',dark:'black'},raw=null;
+  var p={light:'apple',dark:'apple'},raw=null;
   try{raw=localStorage.getItem('pd_scheme_pair');}catch(e){}
   if(raw){
     try{
@@ -162,7 +162,7 @@ function readPair(){
 function savePair(p){try{localStorage.setItem('pd_scheme_pair',JSON.stringify(p));localStorage.removeItem('pd_scheme');}catch(e){}}
 function apply(){
   var m=mode(),p=readPair(),sc=byId(m==='dark'?p.dark:p.light);
-  if(!sc.preset&&nativeMode(sc)!==m)sc=byId(m==='dark'?'black':'apple');
+  if(!sc.preset&&nativeMode(sc)!==m)sc=byId('apple');
   var v=vars(sc,m),st=document.documentElement.style;
   for(var k in KEY)st.setProperty(KEY[k],v[k]);
   document.documentElement.setAttribute('data-scheme',sc.id);

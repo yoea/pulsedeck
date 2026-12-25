@@ -92,6 +92,7 @@ def main():
     for _group in DEFAULT_TAG_GROUPS:
         for _tag in _group:
             store.add_tag(_tag)
+    store.remove_library_tags(["有线", "无线"])
     Handler.cfg = cfg
     Handler.store = store
 

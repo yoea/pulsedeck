@@ -418,6 +418,16 @@ class Store:
         finally:
             conn.close()
 
+    def remove_library_tags(self, names):
+        """仅从候选库移除旧标签，不影响已有设备身上的标签。"""
+        conn = self._conn()
+        try:
+            for name in names:
+                conn.execute("DELETE FROM tag_library WHERE name=?", (name,))
+            conn.commit()
+        finally:
+            conn.close()
+
     def is_fresh_db(self):
         """库是否刚创建（没有任何设备记录）。用于启动时提示用户。"""
         conn = self._conn()

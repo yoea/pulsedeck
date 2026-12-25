@@ -1,6 +1,20 @@
 #!/usr/bin/env python3
 """PulseDeck 页面模板（登录页 + 仪表盘）。"""
 
+import json as _json
+
+DEFAULT_TAG_GROUPS = [
+    ["低性能", "中性能", "高性能"],
+    ["Windows", "Linux", "TencentOS", "Armbian", "OpenWrt", "macOS", "Android"],
+    ["台式机", "笔记本", "服务器", "小主机", "音箱"],
+    ["公网", "局域网"],
+    ["昆明", "嘉兴", "大理", "办公室"],
+    ["ECS", "CVM"],
+    ["ARM", "Intel", "AMD", "Amlogic"],
+    ["无线网", "有线网"],
+    ["开发机", "测试机", "生产机", "备用机"],
+]
+
 LOGIN_PAGE = r"""<!DOCTYPE html>
 <html lang="zh-CN"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 128 128'%3E%3Crect x='6' y='6' width='116' height='116' rx='28' fill='%232f7cf6'/%3E%3Cpath d='M18 66H36L44 44L56 88L66 58L72 66H110' fill='none' stroke='%23fff' stroke-width='7' stroke-linecap='round' stroke-linejoin='round'/%3E%3Ccircle cx='110' cy='66' r='8' fill='%2334c759'/%3E%3C/svg%3E">
 <title>PulseDeck · 登录</title>
@@ -1636,17 +1650,7 @@ document.addEventListener('keydown',function(e){
   if(t.tagName==='TEXTAREA'){if(e.key==='Enter'&&(e.ctrlKey||e.metaKey)){e.preventDefault();eval(t.dataset.enter);}return;}
   if(e.key==='Enter'){e.preventDefault();eval(t.dataset.enter);}
 });
-const TAG_GROUPS=[
-  ['低性能','中性能','高性能'],
-  ['Windows','Linux','TencentOS','Armbian','OpenWrt','macOS','Android'],
-  ['台式机','笔记本','服务器','小主机','音箱'],
-  ['公网','局域网'],
-  ['昆明','嘉兴','大理','办公室'],
-  ['ECS','CVM'],
-  ['ARM','Intel','AMD','Amlogic'],
-  ['无线网','有线网'],
-  ['开发机','测试机','生产机','备用机']
-];
+const TAG_GROUPS=__TAG_GROUPS__;
 function tagDisabled(t){
   if(SEL_TAGS.indexOf(t)>=0)return false;
   for(var i=0;i<TAG_GROUPS.length;i++){
@@ -2497,4 +2501,5 @@ setInterval(function(){
 </script>
 </body>
 </html>"""
+PAGE = PAGE.replace("__TAG_GROUPS__", _json.dumps(DEFAULT_TAG_GROUPS, ensure_ascii=False))
 

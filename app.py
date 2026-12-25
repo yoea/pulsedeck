@@ -7,6 +7,7 @@ from config import C, ROOT, VERSION, default_log_path, log
 from storage import Store
 from watchdog import Watchdog
 from web import Handler
+from templates import DEFAULT_TAG_GROUPS
 
 
 PLACEHOLDER = ("CHANGE_ME", "CHANGE_ME_", "your_key", "example.com")
@@ -88,6 +89,9 @@ def main():
     local = store.ensure_local(socket.gethostname())
     store.local_boot()
     store.seed_baselines()
+    for _group in DEFAULT_TAG_GROUPS:
+        for _tag in _group:
+            store.add_tag(_tag)
     Handler.cfg = cfg
     Handler.store = store
 

@@ -1783,7 +1783,16 @@ function applyTheme(t){
 }
 if(window.matchMedia){var _mq=window.matchMedia('(prefers-color-scheme: dark)');var _onMq=function(){if((localStorage.getItem('pd_theme')||'system')==='system')applyTheme('system');else if(window.PDS)PDS.apply();};if(_mq.addEventListener)_mq.addEventListener('change',_onMq);else if(_mq.addListener)_mq.addListener(_onMq);}
 function setTheme(t){applyTheme(t);}
-var HIST={token:'',all:[],wk:'',selDay:''};
+var HIST={token:'',all:[],wk:'',mo:'',selDay:''};
+function histIsMobile(){return window.matchMedia('(max-width: 640px)').matches;}
+function histMonthKey(ts){var d=new Date(ts*1000);return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0');}
+function histMonthDays(mo){
+  var parts=mo.split('-').map(Number),y=parts[0],m=parts[1],first=new Date(y,m-1,1);
+  var lead=(first.getDay()+6)%7,total=new Date(y,m,0).getDate(),out=[];
+  for(var i=0;i<lead;i++)out.push(null);
+  for(var d=1;d<=total;d++)out.push(y+'/'+String(m).padStart(2,'0')+'/'+String(d).padStart(2,'0'));
+  return out;
+}
 function histKey(ts){var d=new Date(ts*1000);return d.getFullYear()+'/'+String(d.getMonth()+1).padStart(2,'0')+'/'+String(d.getDate()).padStart(2,'0');}
 function histWeekKey(ts){
   var d=new Date(ts*1000);d.setHours(0,0,0,0);
@@ -1807,10 +1816,12 @@ async function openHistory(token){
     var r=await api('/api/events?token2='+encodeURIComponent(token));
     HIST.all=await r.json();
   }catch(e){HIST.all=[];}
-  var now=Date.now()/1000, curWk=histWeekKey(now);
-  // 默认本周；若本周无动态但有历史，定位到最近一次动态所在周
-  var inCur=HIST.all.some(function(e){return histWeekKey(e.ts)===curWk;});
-  HIST.wk=(!inCur&&HIST.all.length)?histWeekKey(HIST.all[HIST.all.length-1].ts):curWk;
+  var now=Date.now()/1000, curWk=histWeekKey(now), curMo=histMonthKey(now);
+  // 默认当前周/月；若当前范围无动态但有历史，定位到最近一次动态所在范围
+  var inCurWk=HIST.all.some(function(e){return histWeekKey(e.ts)===curWk;});
+  var inCurMo=HIST.all.some(function(e){return histMonthKey(e.ts)===curMo;});
+  HIST.wk=(!inCurWk&&HIST.all.length)?histWeekKey(HIST.all[HIST.all.length-1].ts):curWk;
+  HIST.mo=(!inCurMo&&HIST.all.length)?histMonthKey(HIST.all[HIST.all.length-1].ts):curMo;
   renderHistory();
   openModal('histOverlay');
 }
@@ -1818,27 +1829,37 @@ function renderHistory(){
   var all=HIST.all;
   var firstTs=all.length?all[0].ts:null;
   var days={}; all.forEach(function(e){var k=histKey(e.ts);(days[k]=days[k]||[]).push(e);});
-  var wkDays=histWeekDays(HIST.wk);
-  var hasWeek=wkDays.some(function(k){return !!days[k];});
-  // 默认选本周最近一天有动态的记录：在写列表前算好，避免重写列表导致闪烁
-  if(hasWeek&&!HIST.selDay){
-    for(var di=wkDays.length-1;di>=0;di--){if(days[wkDays[di]]){HIST.selDay=wkDays[di];break;}}
+  var mob=histIsMobile();
+  var viewDays=mob?histWeekDays(HIST.wk):histMonthDays(HIST.mo);
+  var hasView=viewDays.some(function(k){return k&&days[k];});
+  // 默认选当前视图最近一天有动态的记录：在写列表前算好，避免重写列表导致闪烁
+  if(hasView&&!HIST.selDay){
+    for(var di=viewDays.length-1;di>=0;di--){if(viewDays[di]&&days[viewDays[di]]){HIST.selDay=viewDays[di];break;}}
   }
   var cells='<div class="cal-grid">';
   ['一','二','三','四','五','六','日'].forEach(function(w){cells+='<div class="cal-dow">'+w+'</div>';});
-  wkDays.forEach(function(k){
+  viewDays.forEach(function(k){
+    if(!k){cells+='<span class="cal-day empty"></span>';return;}
     var has=!!days[k], dd=parseInt(k.slice(8),10);
     var parts=k.split('/'),aria=parts[0]+'年'+(+parts[1])+'月'+dd+'日';
     cells+='<button class="cal-day'+(has?' has':'')+(k===HIST.selDay?' sel':'')+'"'+(has?' onclick="selHistDay(\''+k+'\')"':' disabled')+' aria-label="'+aria+(has?'，有动态':'，无动态')+'"'+(k===HIST.selDay?' aria-pressed="true"':'')+'>'+dd+'</button>';
   });
   cells+='</div>';
-  var [wy,wm,wd]=HIST.wk.split('-').map(Number);
-  var startDt=new Date(wy,wm-1,wd),endDt=new Date(wy,wm-1,wd+6);
-  var f=function(dt){return (dt.getFullYear()!==startDt.getFullYear()?dt.getFullYear()+'/':'')+(dt.getMonth()+1)+'月'+dt.getDate()+'日';};
-  var title=f(startDt)+' - '+f(endDt);
-  var curWk=histWeekKey(Date.now()/1000);
-  var canNext=HIST.wk<curWk;
-  $('#histCal').innerHTML='<div class="cal-month"><button class="cal-nav" onclick="histWeek(-1)" aria-label="上一周" title="上一周">‹</button><span>'+title+'</span><button class="cal-nav" onclick="histWeek(1)" aria-label="下一周" title="下一周" '+(canNext?'':'disabled')+'>›</button></div>'+cells;
+  var title,canNext,unit;
+  if(mob){
+    var [wy,wm,wd]=HIST.wk.split('-').map(Number);
+    var startDt=new Date(wy,wm-1,wd),endDt=new Date(wy,wm-1,wd+6);
+    var f=function(dt){return (dt.getFullYear()!==startDt.getFullYear()?dt.getFullYear()+'/':'')+(dt.getMonth()+1)+'月'+dt.getDate()+'日';};
+    title=f(startDt)+' - '+f(endDt);
+    canNext=HIST.wk<histWeekKey(Date.now()/1000);
+    unit='周';
+  }else{
+    var [my,mm]=HIST.mo.split('-').map(Number);
+    title=my+'年'+mm+'月';
+    canNext=HIST.mo<histMonthKey(Date.now()/1000);
+    unit='月';
+  }
+  $('#histCal').innerHTML='<div class="cal-month"><button class="cal-nav" onclick="histNav(-1)" aria-label="上一'+unit+'" title="上一'+unit+'">‹</button><span>'+title+'</span><button class="cal-nav" onclick="histNav(1)" aria-label="下一'+unit+'" title="下一'+unit+'" '+(canNext?'':'disabled')+'>›</button></div>'+cells;
   var list=$('#histList');
   if(HIST.selDay&&days[HIST.selDay]){
     var evs=days[HIST.selDay].slice().reverse();
@@ -1852,13 +1873,26 @@ function renderHistory(){
   }
   icons();
 }
-function histWeek(delta){
-  var [y,m,d]=HIST.wk.split('-').map(Number);
-  var next=new Date(y,m-1,d+delta*7);
-  HIST.wk=next.getFullYear()+'-'+String(next.getMonth()+1).padStart(2,'0')+'-'+String(next.getDate()).padStart(2,'0');
+function histNav(delta){
+  if(histIsMobile()){
+    var [y,m,d]=HIST.wk.split('-').map(Number);
+    var next=new Date(y,m-1,d+delta*7);
+    HIST.wk=next.getFullYear()+'-'+String(next.getMonth()+1).padStart(2,'0')+'-'+String(next.getDate()).padStart(2,'0');
+  }else{
+    var [my,mm]=HIST.mo.split('-').map(Number);
+    var nm=new Date(my,mm-1+delta,1);
+    HIST.mo=nm.getFullYear()+'-'+String(nm.getMonth()+1).padStart(2,'0');
+  }
   HIST.selDay='';
   renderHistory();
 }
+var _histWasMobile=histIsMobile();
+window.addEventListener('resize',function(){
+  if(!HIST.token||!HIST.all)return;
+  var nowMobile=histIsMobile();
+  if(nowMobile!==_histWasMobile){_histWasMobile=nowMobile;HIST.selDay='';}
+  renderHistory();
+});
 function selHistDay(k){HIST.selDay=k;renderHistory();}
 function onDescInput(){
   var v=$('#eDesc').value, c=$('#eDescCount');

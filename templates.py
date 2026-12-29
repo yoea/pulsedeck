@@ -338,7 +338,8 @@ button:focus-visible{outline:2px solid var(--blue);outline-offset:2px}
 .tl-seg.register{background:var(--reg)}
 .tl-seg.unknown{background:var(--line)}
 .tl-seg.inferred{background-image:repeating-linear-gradient(135deg,var(--hatch) 0 4px,transparent 4px 8px)}
-.tl-legend{display:flex;justify-content:space-between;font-size:9.5px;color:var(--sub);margin-top:3px;opacity:.7}
+.tl-legend{display:flex;justify-content:space-between;gap:8px;font-size:10px;color:var(--sub);margin-top:3px;opacity:.85}
+.tl-legend span:last-child{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .badge{display:inline-flex;align-items:center;gap:5px;font-size:11.5px;font-weight:600;padding:4px 7px;border-radius:999px;white-space:nowrap;flex-shrink:0;border:0;background:transparent;font-family:inherit;cursor:pointer;color:var(--sub)}
 .badge svg{width:16px;height:16px;flex-shrink:0}
 /* PC：图标 + 文字；移动端：只留图标 */
@@ -1028,7 +1029,7 @@ function baseUrl(){return (CFG&&CFG.base_url)?CFG.base_url.replace(/\/$/,''):loc
 function reportUrl(d){return baseUrl()+'/ping/'+d.token;}
 function copyText(t){if(navigator.clipboard&&navigator.clipboard.writeText){return navigator.clipboard.writeText(t).then(function(){toast('复制成功');return true;},function(){return fallbackCopy(t);});}return Promise.resolve(fallbackCopy(t));}
 function fallbackCopy(t){var a=document.createElement('textarea');a.value=t;a.style.position='fixed';a.style.opacity='0';document.body.appendChild(a);a.select();a.setSelectionRange(0,t.length);var ok=false;try{ok=document.execCommand('copy');}catch(e){ok=false;}document.body.removeChild(a);toast(ok?'复制成功':'复制失败，请手动选择');return ok;}
-function renderTimeline(evs,span,label,nowKind,base){
+function renderTimeline(evs,span,label,nowKind,base,ip){
   var now=Date.now()/1000, start=now-span;
   var bts=(base&&base.ts&&base.ts<=now)?base.ts:null, bkind=(base&&base.kind)?base.kind:null;
   var all=(evs||[]);
@@ -1061,14 +1062,15 @@ function renderTimeline(evs,span,label,nowKind,base){
       ? 'left:min('+left+'%,calc(100% - 1px));right:0'
       : 'left:'+left+'%;width:'+(dur/total*100).toFixed(5)+'%');
     return '<span class="tl-seg '+(k||'unknown')+(inferred?' inferred':'')+'" style="'+st+'" data-tip="'+tip+'" data-tip-tap="1"></span>';
-  }).join('')+'</div><div class="tl-legend"><span>'+label+'前</span><span>现在</span></div>';
+  }).join('')+'</div><div class="tl-legend"><span>'+label+'前</span><span'+(ip?' data-tip="最近一次上报的公网来源 IP"':'')+'>'+(ip?'来源 '+ip:'现在')+'</span></div>';
 }
 function cardTimelines(d,allEvs){
   var mode=timelineMode();
   var st=statusOf(d);
   var cur=(st==='up'||st==='late')?'up':(st==='new'?null:'down');
   if(mode==='none')return '';
-  return(mode!=='1h'?renderTimeline(allEvs,86400,'24小时',cur,d.baseline):'')+(mode!=='24h'?renderTimeline(allEvs,3600,'1小时',cur,d.baseline):'');
+  var ip=d.last_ip||'';
+  return(mode!=='1h'?renderTimeline(allEvs,86400,'24小时',cur,d.baseline,ip):'')+(mode!=='24h'?renderTimeline(allEvs,3600,'1小时',cur,d.baseline,''):'');
 }
 /* 状态语义：age<=period 在线；period<age<=period+grace 迟到（宽限期内，不通知）；
    超过 period+grace 即离线（与服务端 watchdog 判定一致，不再出现「已过阈值却显示迟到」） */

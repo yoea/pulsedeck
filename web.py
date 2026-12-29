@@ -51,6 +51,15 @@ class Handler(BaseHTTPRequestHandler):
     def _htoken(self):
         return self.headers.get("X-AUTH-TOKEN", "")
 
+    def _client_ip(self):
+        xr = self.headers.get("X-Real-IP", "").strip()
+        if xr:
+            return xr.split(",")[0].strip()[:64]
+        xff = self.headers.get("X-Forwarded-For", "")
+        if xff:
+            return xff.split(",")[0].strip()[:64]
+        return self.client_address[0] if self.client_address else ""
+
     @staticmethod
     def _mask(tok):
         s = str(tok or "")
@@ -95,7 +104,7 @@ class Handler(BaseHTTPRequestHandler):
                     # 节流：最小接受间隔为 period 的 1/4（至少 3 秒），
                     # 正常按 period 上报不会被拦，高频刷才会被忽略
                     floor = max(3, row["period"] // 4)
-                    ok, throttled = self.store.ping(token, dev_name, min_interval=floor)
+                    ok, throttled = self.store.ping(token, dev_name, min_interval=floor, ip=self._client_ip())
             if ok:
                 row = self.store.device_by_token(token)
                 if row and row["status"] != "up":
@@ -158,6 +167,7 @@ class Handler(BaseHTTPRequestHandler):
                     "hidden": int(d.get("hidden", 0)),
                     "sort_order": int(d.get("sort_order") or 0),
                     "age_seconds": 0 if is_local else (int(time.time() - d["last_seen"]) if d["last_seen"] else None),
+                    "last_ip": d.get("last_ip", ""),
                     "baseline": self.store.baseline(d["token"]),
                     "events": [{"kind": e["kind"], "ts": e["ts"], "duration": e["duration"]}
                                for e in sorted(self.store.events(d["token"], limit=100), key=lambda x: x["ts"])],

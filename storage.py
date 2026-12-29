@@ -16,7 +16,8 @@ CREATE TABLE IF NOT EXISTS devices (
     created_at REAL NOT NULL DEFAULT 0,
     is_local INTEGER NOT NULL DEFAULT 0,
     hidden INTEGER NOT NULL DEFAULT 0,
-    sort_order INTEGER NOT NULL DEFAULT 0
+    sort_order INTEGER NOT NULL DEFAULT 0,
+    last_ip TEXT NOT NULL DEFAULT ''
 );
 CREATE TABLE IF NOT EXISTS events (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -63,6 +64,8 @@ class Store:
                 conn.execute("ALTER TABLE devices ADD COLUMN hidden INTEGER NOT NULL DEFAULT 0")
             if "sort_order" not in cols:
                 conn.execute("ALTER TABLE devices ADD COLUMN sort_order INTEGER NOT NULL DEFAULT 0")
+            if "last_ip" not in cols:
+                conn.execute("ALTER TABLE devices ADD COLUMN last_ip TEXT NOT NULL DEFAULT ''")
             # 系统类型已改为完全按标签识别，旧的 os 字段不再使用
             if "os" in cols:
                 try:
@@ -145,8 +148,8 @@ class Store:
         finally:
             conn.close()
 
-    def ping(self, token, name=None, min_interval=0):
-        """更新 last_seen。min_interval>0 时距上次更新不足该秒数的重复请求被忽略，
+    def ping(self, token, name=None, min_interval=0, ip=""):
+        """更新 last_seen 与 last_ip。min_interval>0 时距上次更新不足该秒数的重复请求被忽略，
         返回 (ok, throttled)。ok 表示设备存在（名/token 匹配）。"""
         conn = self._conn()
         try:
@@ -162,7 +165,10 @@ class Store:
             floor = max(min_interval, 0)
             if last and floor and (now - last) < floor:
                 return True, True
-            conn.execute("UPDATE devices SET last_seen=? WHERE token=?", (now, token))
+            if ip:
+                conn.execute("UPDATE devices SET last_seen=?, last_ip=? WHERE token=?", (now, str(ip)[:64], token))
+            else:
+                conn.execute("UPDATE devices SET last_seen=? WHERE token=?", (now, token))
             conn.commit()
             return True, False
         finally:

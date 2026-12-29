@@ -1,3 +1,7 @@
+## 3.6.31
+
+- 设备卡片显示最近一次上报的公网来源 IP：反代 `X-Real-IP` / `X-Forwarded-For` 优先，落库 `devices.last_ip`，在时间线图例右侧显示「来源 <IP>」（无 IP 时仍显示「现在」），不增加卡片高度
+
 ## 3.6.30
 
 - macOS 心跳脚本改用现代 launchd 命令：`launchctl bootstrap gui/$(id -u)` / `bootout gui/$(id -u)/<label>`，替换已弃用的 `load`/`unload`；查看与删除命令同步更新

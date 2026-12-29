@@ -1,3 +1,7 @@
+## 3.6.30
+
+- macOS 心跳脚本改用现代 launchd 命令：`launchctl bootstrap gui/$(id -u)` / `bootout gui/$(id -u)/<label>`，替换已弃用的 `load`/`unload`；查看与删除命令同步更新
+
 ## 3.6.29
 
 - 「注册」事件独立配色：进入蓝色语义（`--reg`，默认跟随主题的 `--blue`），在线保持绿色、离线保持红色；Black 主题下注册用中灰 `#a3a3a3`，与纯白在线、纯黑离线三档区分

@@ -1193,11 +1193,11 @@ function hbScript(os,url,period,grace,name){
       '</dict></plist>',
       'EOF',
       '',
-      'launchctl unload ~/Library/LaunchAgents/'+label+'.plist 2>/dev/null',
-      'launchctl load   ~/Library/LaunchAgents/'+label+'.plist',
+      'launchctl bootout gui/$(id -u)/'+label+' 2>/dev/null',
+      'launchctl bootstrap gui/$(id -u) ~/Library/LaunchAgents/'+label+'.plist',
       '',
-      '# 查看状态：  launchctl list | grep pulsedeck',
-      '# 停止并删除： launchctl unload ~/Library/LaunchAgents/'+label+'.plist && rm ~/Library/LaunchAgents/'+label+'.plist'
+      '# 查看状态：  launchctl print gui/$(id -u)/'+label+' | head -20',
+      '# 停止并删除： launchctl bootout gui/$(id -u)/'+label+' && rm ~/Library/LaunchAgents/'+label+'.plist'
     ].join('\n');
   }
   // cron 最小粒度是分钟。p 能被 60 整除 → 用 */N；否则（小于 60 或除不尽）

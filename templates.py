@@ -411,6 +411,7 @@ button:focus-visible{outline:2px solid var(--blue);outline-offset:2px}
 .os-ic svg{width:100%;height:100%;fill:currentColor;display:block}
 .card-head .card-fold{flex:1 1 auto;min-width:16px;height:28px;margin:0;padding:0;border:0;background:transparent;border-radius:8px;cursor:pointer;-webkit-tap-highlight-color:transparent;outline:none;-webkit-appearance:none;appearance:none;touch-action:manipulation}
 .card-head .card-fold:focus-visible{box-shadow:0 0 0 2px var(--blue)}
+.card-head .card-fold .fold-ip{font-size:10.5px;font-weight:400;color:var(--sub);opacity:.8;letter-spacing:.2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;user-select:none;-webkit-user-select:none;cursor:pointer}
 @media (hover:hover) and (pointer:fine){.card-head .card-fold:hover{background:var(--bg)}}
 .card-head .iconbtn::after{content:'';position:absolute;inset:-6px}
 .cards.reorder .card-head .iconbtn:not(.card-fold){display:none}
@@ -1029,7 +1030,7 @@ function baseUrl(){return (CFG&&CFG.base_url)?CFG.base_url.replace(/\/$/,''):loc
 function reportUrl(d){return baseUrl()+'/ping/'+d.token;}
 function copyText(t){if(navigator.clipboard&&navigator.clipboard.writeText){return navigator.clipboard.writeText(t).then(function(){toast('复制成功');return true;},function(){return fallbackCopy(t);});}return Promise.resolve(fallbackCopy(t));}
 function fallbackCopy(t){var a=document.createElement('textarea');a.value=t;a.style.position='fixed';a.style.opacity='0';document.body.appendChild(a);a.select();a.setSelectionRange(0,t.length);var ok=false;try{ok=document.execCommand('copy');}catch(e){ok=false;}document.body.removeChild(a);toast(ok?'复制成功':'复制失败，请手动选择');return ok;}
-function renderTimeline(evs,span,label,nowKind,base,ip){
+function renderTimeline(evs,span,label,nowKind,base){
   var now=Date.now()/1000, start=now-span;
   var bts=(base&&base.ts&&base.ts<=now)?base.ts:null, bkind=(base&&base.kind)?base.kind:null;
   var all=(evs||[]);
@@ -1062,15 +1063,14 @@ function renderTimeline(evs,span,label,nowKind,base,ip){
       ? 'left:min('+left+'%,calc(100% - 1px));right:0'
       : 'left:'+left+'%;width:'+(dur/total*100).toFixed(5)+'%');
     return '<span class="tl-seg '+(k||'unknown')+(inferred?' inferred':'')+'" style="'+st+'" data-tip="'+tip+'" data-tip-tap="1"></span>';
-  }).join('')+'</div><div class="tl-legend"><span>'+label+'前</span><span'+(ip?' data-tip="最近一次上报的公网来源 IP"':'')+'>'+(ip?'来源 '+ip:'现在')+'</span></div>';
+  }).join('')+'</div><div class="tl-legend"><span>'+label+'前</span><span>现在</span></div>';
 }
 function cardTimelines(d,allEvs){
   var mode=timelineMode();
   var st=statusOf(d);
   var cur=(st==='up'||st==='late')?'up':(st==='new'?null:'down');
   if(mode==='none')return '';
-  var ip=d.last_ip||'';
-  return(mode!=='1h'?renderTimeline(allEvs,86400,'24小时',cur,d.baseline,ip):'')+(mode!=='24h'?renderTimeline(allEvs,3600,'1小时',cur,d.baseline,''):'');
+  return(mode!=='1h'?renderTimeline(allEvs,86400,'24小时',cur,d.baseline):'')+(mode!=='24h'?renderTimeline(allEvs,3600,'1小时',cur,d.baseline):'');
 }
 /* 状态语义：age<=period 在线；period<age<=period+grace 迟到（宽限期内，不通知）；
    超过 period+grace 即离线（与服务端 watchdog 判定一致，不再出现「已过阈值却显示迟到」） */
@@ -1317,7 +1317,8 @@ function render(){
     var stDesc=(d.is_local?'服务运行中':(st==='up'?'设备在线':st==='down'?'设备离线':st==='late'?'心跳迟到':'尚未上报'));
     var stIcon=(d.is_local?'server':(st==='up'?'circle-check':st==='down'?'circle-x':st==='late'?'clock':'circle-help'));
     var folded=isFolded(d.token);
-    return'<article class="card'+(folded?' collapsed':'')+'" data-token="'+d.token+'" data-st="'+(d.is_local?'up':st)+'" role="article" aria-label="设备 '+esc(d.name)+'，状态 '+stDesc+'"><div class="card-head">'+osIcon(osOf(d))+'<span class="card-name" data-tip="编辑设备信息" onclick="openEdit(\''+d.token+'\')" role="button" aria-label="编辑 '+esc(d.name)+'">'+esc(d.name)+'</span><button class="card-fold" onclick="toggleFold(\''+d.token+'\')" data-tip="'+(folded?'展开':'折叠')+'" aria-expanded="'+(folded?'false':'true')+'" aria-label="'+(folded?'展开':'折叠')+' '+esc(d.name)+'"></button><button type="button" class="badge '+st+'" onclick="openHistory(\''+d.token+'\')" data-tip="'+stDesc+' · 点击查看全部动态" aria-label="'+esc(d.name)+' 状态：'+stDesc+'，点击查看全部动态"><i data-lucide="'+stIcon+'" aria-hidden="true"></i><span class="bt">'+stText+'</span></button></div><div class="tags" data-token="'+d.token+'">'+tags+'</div>'+cardTimelines(d,allEvs)+bars+cardFoot(d,i,devs.length)+'</article>';
+    var ipTxt=d.last_ip?'<span class="fold-ip" data-tip="最近一次上报的来源 IPv4">'+esc(d.last_ip)+'</span>':'';
+    return'<article class="card'+(folded?' collapsed':'')+'" data-token="'+d.token+'" data-st="'+(d.is_local?'up':st)+'" role="article" aria-label="设备 '+esc(d.name)+'，状态 '+stDesc+'"><div class="card-head">'+osIcon(osOf(d))+'<span class="card-name" data-tip="编辑设备信息" onclick="openEdit(\''+d.token+'\')" role="button" aria-label="编辑 '+esc(d.name)+'">'+esc(d.name)+'</span><button class="card-fold" onclick="toggleFold(\''+d.token+'\')" data-tip="'+(folded?'展开':'折叠')+'" aria-expanded="'+(folded?'false':'true')+'" aria-label="'+(folded?'展开':'折叠')+' '+esc(d.name)+'">'+ipTxt+'</button><button type="button" class="badge '+st+'" onclick="openHistory(\''+d.token+'\')" data-tip="'+stDesc+' · 点击查看全部动态" aria-label="'+esc(d.name)+' 状态：'+stDesc+'，点击查看全部动态"><i data-lucide="'+stIcon+'" aria-hidden="true"></i><span class="bt">'+stText+'</span></button></div><div class="tags" data-token="'+d.token+'">'+tags+'</div>'+cardTimelines(d,allEvs)+bars+cardFoot(d,i,devs.length)+'</article>';
   }).join('');
   icons();
   document.querySelectorAll('#cards .tags').forEach(function(el){var v=keepTags[el.getAttribute('data-token')];if(v)el.scrollLeft=v;});

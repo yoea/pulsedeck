@@ -52,13 +52,23 @@ class Handler(BaseHTTPRequestHandler):
         return self.headers.get("X-AUTH-TOKEN", "")
 
     def _client_ip(self):
-        xr = self.headers.get("X-Real-IP", "").strip()
-        if xr:
-            return xr.split(",")[0].strip()[:64]
+        def ipv4_only(raw):
+            try:
+                ip = ipaddress.ip_address(raw.strip())
+                return str(ip) if ip.version == 4 else ""
+            except ValueError:
+                return ""
+        xr = self.headers.get("X-Real-IP", "")
+        for part in xr.split(","):
+            v = ipv4_only(part)
+            if v:
+                return v
         xff = self.headers.get("X-Forwarded-For", "")
-        if xff:
-            return xff.split(",")[0].strip()[:64]
-        return self.client_address[0] if self.client_address else ""
+        for part in xff.split(","):
+            v = ipv4_only(part)
+            if v:
+                return v
+        return ipv4_only(self.client_address[0]) if self.client_address else ""
 
     @staticmethod
     def _mask(tok):

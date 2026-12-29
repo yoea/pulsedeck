@@ -114,7 +114,15 @@ class Handler(BaseHTTPRequestHandler):
                     # 节流：最小接受间隔为 period 的 1/4（至少 3 秒），
                     # 正常按 period 上报不会被拦，高频刷才会被忽略
                     floor = max(3, row["period"] // 4)
-                    ok, throttled = self.store.ping(token, dev_name, min_interval=floor, ip=self._client_ip())
+                    ip = self._client_ip()
+                    # 服务端设备由本机 cron 走 127.0.0.1 上报，回环/私网来源不覆盖启动查到的公网 IP
+                    if int(row.get("is_local", 0)) == 1 and ip:
+                        try:
+                            if ipaddress.ip_address(ip).is_private or ipaddress.ip_address(ip).is_loopback:
+                                ip = ""
+                        except ValueError:
+                            pass
+                    ok, throttled = self.store.ping(token, dev_name, min_interval=floor, ip=ip)
             if ok:
                 row = self.store.device_by_token(token)
                 if row and row["status"] != "up":

@@ -222,6 +222,7 @@ class Handler(BaseHTTPRequestHandler):
                     "name": self.cfg.get("sort_dir", {}).get("name", "asc") if isinstance(self.cfg.get("sort_dir"), dict) else "asc",
                 },
                 "card_fold": self.cfg.get("card_fold", "expanded"),
+                "show_ip": self.cfg.get("show_ip", True) is not False,
             })
         elif path == "/health":
             self._respond(200, "ok")
@@ -393,6 +394,8 @@ class Handler(BaseHTTPRequestHandler):
                     self._json(400, {"ok": False, "error": "卡片默认显示方式无效"})
                     return
                 self.cfg["card_fold"] = cf
+            if "show_ip" in body:
+                self.cfg["show_ip"] = bool(body["show_ip"])
             self._save_config()
             log("CONFIG check_interval=%ss" % self.cfg.get("check_interval"), self.cfg.get("log_file"))
             self._json(200, {"ok": True})

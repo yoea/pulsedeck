@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """PulseDeck 主入口：解析参数、装配服务并启动。"""
-import argparse, json, os, signal, socket, sys, threading
+import argparse, ipaddress, json, os, signal, socket, sys, threading, urllib.request
 from http.server import ThreadingHTTPServer
 
 from config import C, ROOT, VERSION, default_log_path, log
@@ -11,6 +11,20 @@ from templates import DEFAULT_TAG_GROUPS
 
 
 PLACEHOLDER = ("CHANGE_ME", "CHANGE_ME_", "your_key", "example.com")
+
+
+def detect_public_ipv4():
+    """启动时向公开服务查询本机公网 IPv4，失败返回空字符串。"""
+    for url in ("https://api.ipify.org", "https://ipv4.icanhazip.com", "https://ifconfig.me/ip"):
+        try:
+            with urllib.request.urlopen(url, timeout=2) as resp:
+                raw = resp.read(64).decode("utf-8", "ignore").strip()
+            ip = ipaddress.ip_address(raw)
+            if ip.version == 4:
+                return str(ip)
+        except Exception:
+            continue
+    return ""
 
 
 def load_config(path):
@@ -93,6 +107,12 @@ def main():
         for _tag in _group:
             store.add_tag(_tag)
     store.remove_library_tags(["有线", "无线"])
+
+    def _refresh_local_ip():
+        pub = detect_public_ipv4()
+        if pub:
+            store.set_last_ip(local["token"], pub)
+    threading.Thread(target=_refresh_local_ip, daemon=True).start()
     Handler.cfg = cfg
     Handler.store = store
 

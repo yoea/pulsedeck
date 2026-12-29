@@ -132,6 +132,14 @@ class Store:
         finally:
             conn.close()
 
+    def set_last_ip(self, token, ip):
+        conn = self._conn()
+        try:
+            conn.execute("UPDATE devices SET last_ip=? WHERE token=?", (str(ip)[:64], token))
+            conn.commit()
+        finally:
+            conn.close()
+
     def set_hidden(self, token, hidden):
         conn = self._conn()
         try:

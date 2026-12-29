@@ -1317,7 +1317,7 @@ function render(){
     var stDesc=(d.is_local?'服务运行中':(st==='up'?'设备在线':st==='down'?'设备离线':st==='late'?'心跳迟到':'尚未上报'));
     var stIcon=(d.is_local?'server':(st==='up'?'circle-check':st==='down'?'circle-x':st==='late'?'clock':'circle-help'));
     var folded=isFolded(d.token);
-    var ipTxt=d.last_ip?'<span class="fold-ip" data-tip="最近一次上报的来源 IPv4">'+esc(d.last_ip)+'</span>':'';
+    var ipTxt=(CFG&&CFG.show_ip!==false&&d.last_ip)?'<span class="fold-ip">'+esc(d.last_ip)+'</span>':'';
     return'<article class="card'+(folded?' collapsed':'')+'" data-token="'+d.token+'" data-st="'+(d.is_local?'up':st)+'" role="article" aria-label="设备 '+esc(d.name)+'，状态 '+stDesc+'"><div class="card-head">'+osIcon(osOf(d))+'<span class="card-name" data-tip="编辑设备信息" onclick="openEdit(\''+d.token+'\')" role="button" aria-label="编辑 '+esc(d.name)+'">'+esc(d.name)+'</span><button class="card-fold" onclick="toggleFold(\''+d.token+'\')" data-tip="'+(folded?'展开':'折叠')+'" aria-expanded="'+(folded?'false':'true')+'" aria-label="'+(folded?'展开':'折叠')+' '+esc(d.name)+'">'+ipTxt+'</button><button type="button" class="badge '+st+'" onclick="openHistory(\''+d.token+'\')" data-tip="'+stDesc+' · 点击查看全部动态" aria-label="'+esc(d.name)+' 状态：'+stDesc+'，点击查看全部动态"><i data-lucide="'+stIcon+'" aria-hidden="true"></i><span class="bt">'+stText+'</span></button></div><div class="tags" data-token="'+d.token+'">'+tags+'</div>'+cardTimelines(d,allEvs)+bars+cardFoot(d,i,devs.length)+'</article>';
   }).join('');
   icons();
@@ -2236,6 +2236,7 @@ async function showSec(sec){
       '<div class="set-row col"><div><div class="k">状态时间线</div><div class="d">时间线范围</div></div><div class="seg" role="group" aria-label="状态时间线">'+[['both','全部'],['24h','24h'],['1h','1h'],['none','关闭']].map(function(o){return '<button type="button" class="seg-opt'+(timelineMode()===o[0]?' on':'')+'" data-tl-opt="'+o[0]+'" aria-pressed="'+(timelineMode()===o[0]?'true':'false')+'" onclick="setTimelineMode(\''+o[0]+'\')">'+o[1]+'</button>';}).join('')+'</div></div>'+
       '<div class="set-row col"><div><div class="k">卡片默认显示</div><div class="d">默认展开或折叠</div></div><div class="seg" role="group" aria-label="卡片默认显示">'+[['expanded','展开'],['collapsed','折叠']].map(function(o){return '<button type="button" class="seg-opt'+(foldDefault()===o[0]?' on':'')+'" data-fold-opt="'+o[0]+'" aria-pressed="'+(foldDefault()===o[0]?'true':'false')+'" onclick="setFoldDefault(\''+o[0]+'\')">'+o[1]+'</button>';}).join('')+'</div></div>'+
       '<div class="set-row"><div><div class="k">显示服务端设备</div><div class="d">隐藏后仅不在面板显示</div></div><label class="sw"><input type="checkbox" role="switch" aria-checked="false" id="gShowLocal" aria-label="显示服务端设备" onchange="toggleShowLocal(this.checked)"'+((DATA&&DATA.devices.some(function(d){return d.is_local&&!d.hidden;}))?' checked':'')+'><span class="sw-track"><span class="sw-thumb"></span></span></label></div>'+
+      '<div class="set-row"><div><div class="k">显示来源 IP</div><div class="d">在设备名后显示最近上报的 IPv4</div></div><label class="sw"><input type="checkbox" role="switch" aria-checked="'+(CFG.show_ip!==false?'true':'false')+'" id="gShowIp" aria-label="显示来源 IP" onchange="toggleShowIp(this.checked)"'+(CFG.show_ip!==false?' checked':'')+'><span class="sw-track"><span class="sw-thumb"></span></span></label></div>'+
       '</div>'+
       '<div class="set-group"><div class="sg-title">运行参数</div>'+
       '<div class="set-row"><div><div class="k">基础 URL</div><div class="d">上报地址的域名前缀，留空用当前地址</div></div><input type="text" id="gBase" data-enter="saveGeneral()" value="'+((CFG.base_url||'').replace(/"/g,'&quot;'))+'" placeholder="https://你的域名"></div>'+
@@ -2381,6 +2382,11 @@ function toggleShowLocal(on){
   var loc=(DATA&&DATA.devices||[]).find(function(d){return d.is_local;});
   if(!loc)return;
   api('/api/hide',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({token:loc.token,hidden:!on})}).then(function(r){if(r.ok){load();toast(on?'已显示服务端':'已隐藏服务端');}});
+}
+async function toggleShowIp(on){
+  var r=await api('/api/config',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({show_ip:on})});
+  if(r.ok){if(CFG)CFG.show_ip=on;render();toast(on?'已显示来源 IP':'已隐藏来源 IP');}
+  else toast('保存失败');
 }
 function setNotifyLevel(v){
   $('#nLevel').value=v;

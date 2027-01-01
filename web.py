@@ -101,6 +101,13 @@ class Handler(BaseHTTPRequestHandler):
             self.end_headers()
             self.wfile.write(data)
         elif path.startswith("/ping/"):
+            # 只接受心跳客户端（curl / WindowsPowerShell），拒绝浏览器、搜索引擎与爬虫误触
+            ua = self.headers.get("User-Agent", "")
+            accept = self.headers.get("Accept", "")
+            ok_client = ua.startswith("curl/") or ("WindowsPowerShell/" in ua)
+            if (not ok_client) or self.headers.get("Referer") or "text/html" in accept.lower():
+                self._json(403, {"success": False, "error": "invalid ping client"})
+                return
             rest = [urllib.parse.unquote(x) for x in path[len("/ping/"):].strip("/").split("/")]
             # 新格式：/ping/<16位ID>       —— 只按 ID 上报，改名不影响客户端
             # 旧格式：/ping/<任意名>/<ID>  —— 保留兼容，名称仅忽略，只认 ID
@@ -232,6 +239,8 @@ class Handler(BaseHTTPRequestHandler):
                 "card_fold": self.cfg.get("card_fold", "expanded"),
                 "show_ip": self.cfg.get("show_ip", True) is not False,
             })
+        elif path == "/robots.txt":
+            self._respond(200, "User-agent: *\nDisallow: /ping/\n", "text/plain; charset=utf-8")
         elif path == "/health":
             self._respond(200, "ok")
         else:

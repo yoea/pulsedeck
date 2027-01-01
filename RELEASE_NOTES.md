@@ -1,3 +1,8 @@
+## 3.6.35
+
+- `/ping` 加固：仅接受 `curl/*` 与 `WindowsPowerShell/*` 客户端 UA，拒绝带 Referer 或 `Accept: text/html` 的浏览器/爬虫请求，防止搜索引擎误触伪造上线与通知
+- 新增 `/robots.txt` 禁止抓取 `/ping/`
+
 ## 3.6.34
 
 - 修复本机 cron 回环上报覆盖服务端设备公网 IP：服务端设备收到回环/私网来源时只刷新心跳时间，不覆盖 `last_ip`
